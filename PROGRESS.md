@@ -14,12 +14,13 @@
 | Database schema + seed | Hoan thanh (13 bang + 2 view) |
 | Smart Swimming Pool (entry/shower/control) | Hoan thanh |
 | Frontend `smart_campus/` (Next.js, JWT login) | Hoan thanh |
+| Deploy Cloud: Vercel + Railway (SG) + TiDB + EMQX TLS | Hoan thanh |
 | Frontend Smart Classroom (OLED/cam bien/den-quat/voice) | Hoan thanh |
 | Firmware classroom v2.1.0 (mo rong) | Hoan thanh (chua nap thu phan cung) |
 | Tro ly giong noi PC (voice loop) | Hoan thanh (da test parse intent) |
 | Simulator 4 node core (+ expansion) | Hoan thanh |
 | Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh |
-| Kiem thu end-to-end voi phan cung that | Chua lam |
+| Kiem thu end-to-end voi phan cung that | Chua lam (can firmware 4 node core tu repo rieng) |
 
 ---
 
@@ -110,8 +111,15 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 
 ## 4. Con lai / viec tiep theo
 
+0. **Cloud da chay that**: Vercel `https://smartcampus-orpin-two.vercel.app`,
+   Railway region `Southeast Asia`
+   `https://smart-campus-aiot-production.up.railway.app`, TiDB `campus_iot`,
+   EMQX `o0057f6f.ala.us-east-1.emqxsl.com:8883`. API dashboard ~0.2s sau khi
+   doi region tu `iad` sang Singapore.
 1. **Nap firmware that** cho 4 node core: master, parking-01, pool-01,
-   garden-01 (`PubSubClient`, `ArduinoJson`).
+   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** repo nay khong co source
+   4 firmware do (chi co `firmware/classroom_a101`); can lay tu repo/doi ESP32
+   va them cau hinh TLS/auth cho EMQX `:8883` truoc khi nap.
 2. **Kiem thu end-to-end** that: ESP32 -> Mosquitto -> Master -> Frontend +
    voice assistant (mo rong). Kiem tra OLED doi ngay khi bam nut tren web.
 3. **Hieu chinh cam bien**: MQ135 can hieu chuan R0; BH1750 do lux thuc te.

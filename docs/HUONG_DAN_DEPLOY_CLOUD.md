@@ -242,7 +242,20 @@ Domain nay se la gia tri `NEXT_PUBLIC_API_URL` ben Vercel.
 
 ## 7. Seed du lieu 1 lan
 
-Uu tien: mo tab **Shell** cua backend tren web Railway/Render va chay:
+Tu may local, coppy file mau va dien thong tin TiDB Cloud. File `.env.cloud`
+da duoc `.gitignore` chan, khong push len GitHub:
+
+```bash
+copy .env.cloud.example .env.cloud
+# Dien DB_HOST, DB_PORT=4000, DB_USER, DB_PASSWORD, DB_NAME=campus_iot, DB_SSL=true
+python tools/init_db.py --env-file .env.cloud
+```
+
+Lenh tren tao database, nap schema va seed ma khong ghi de `.env` local. Co the
+dung `--schema` hoac `--seed-only` neu can chay lai tung buoc. Script bao loi ro
+rang neu co cau lenh SQL that bai (thieu quyen, constraint, ...).
+
+Neu khong co may local, mo tab **Shell** cua backend tren web Railway/Render va chay:
 
 ```bash
 python tools/init_db.py --seed-only

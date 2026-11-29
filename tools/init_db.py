@@ -4,15 +4,18 @@ Chay:
     python tools/init_db.py              # tao DB + schema + du lieu mau
     python tools/init_db.py --schema     # chi tao DB + schema
     python tools/init_db.py --drop       # XOA HET database roi tao lai
+    python tools/init_db.py --env-file .env.cloud   # dung env cloud (local)
 """
 
 from __future__ import annotations
 
 import argparse
+import os
 import sys
 from pathlib import Path
 
 import pymysql
+from dotenv import dotenv_values
 from pymysql.cursors import Cursor
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -21,8 +24,8 @@ sys.path.insert(0, str(BASE_DIR))
 from backend.config import get_settings  # noqa: E402
 
 
-def run_script(conn, sql_text: str, label: str) -> None:
-    """Chay script SQL theo tung cau lenh (bo qua comment)."""
+def run_script(conn, sql_text: str, label: str) -> int:
+    """Chay script SQL theo tung cau lenh; tra ve so cau lenh that bai."""
     cleaned_lines = []
     for line in sql_text.splitlines():
         stripped = line.strip()
@@ -32,6 +35,7 @@ def run_script(conn, sql_text: str, label: str) -> None:
     script = "\n".join(cleaned_lines)
 
     count = 0
+    failures = 0
     for stmt in script.split(";"):
         stmt = stmt.strip()
         if not stmt:
@@ -41,9 +45,11 @@ def run_script(conn, sql_text: str, label: str) -> None:
                 cur.execute(stmt)
             count += 1
         except Exception as exc:
+            failures += 1
             print(f"  [LOI] {label}: {exc}")
             print(f"         cau lenh: {stmt[:130]}...")
-    print(f"  [OK] {label}: {count} cau lenh")
+    print(f"  [OK] {label}: {count}/{count + failures} cau lenh")
+    return failures
 
 
 def main() -> int:
@@ -51,7 +57,21 @@ def main() -> int:
     parser.add_argument("--schema", action="store_true", help="Chi tao schema, khong nap du lieu mau")
     parser.add_argument("--drop", action="store_true", help="Xoa database truoc khi tao lai")
     parser.add_argument("--seed-only", action="store_true", help="Chi nap du lieu mau")
+    parser.add_argument(
+        "--env-file",
+        type=Path,
+        help="Doc env tu file khac, vi du .env.cloud (khong ghi de .env local)",
+    )
     args = parser.parse_args()
+
+    if args.env_file:
+        if not args.env_file.is_file():
+            print(f"\n[LOI] Khong tim thay env file: {args.env_file}\n")
+            return 1
+        for key, value in dotenv_values(args.env_file).items():
+            if key and value is not None:
+                os.environ[key] = value
+        print(f"  Env file: {args.env_file}")
 
     s = get_settings()
     ssl_args = {"ssl": {"ssl_mode": "REQUIRED"}} if s.db_ssl else {}
@@ -84,6 +104,7 @@ def main() -> int:
         print("  3. Hoac chay voi user root: sua DB_USER/DB_PASSWORD trong .env")
         return 1
 
+    failures = 0
     with conn:
         if not args.seed_only:
             if args.drop:
@@ -91,11 +112,15 @@ def main() -> int:
                 with conn.cursor() as cur:
                     cur.execute(f"DROP DATABASE IF EXISTS `{s.db_name}`")
             print("\n[1/2] Nap schema.sql ...")
-            run_script(conn, (BASE_DIR / "db" / "schema.sql").read_text(encoding="utf-8"), "schema")
+            failures += run_script(
+                conn, (BASE_DIR / "db" / "schema.sql").read_text(encoding="utf-8"), "schema"
+            )
 
         if not args.schema:
             print("\n[2/2] Nap seed.sql ...")
-            run_script(conn, (BASE_DIR / "db" / "seed.sql").read_text(encoding="utf-8"), "seed")
+            failures += run_script(
+                conn, (BASE_DIR / "db" / "seed.sql").read_text(encoding="utf-8"), "seed"
+            )
 
     print("\nKet qua:")
     with pymysql.connect(
@@ -121,6 +146,10 @@ def main() -> int:
             admin = cur.fetchone()
             if admin:
                 print(f"  Admin mac dinh: {admin[0]} ({admin[1]}) / admin123")
+
+    if failures:
+        print(f"\n[LOI] {failures} cau lenh SQL that bai. Xem log o tren truoc khi chay backend.")
+        return 1
 
     print("\nHoan tat! Bay ban chay:  python run.py\n")
     return 0

@@ -5,9 +5,33 @@
 
 ---
 
+## [2026-11-29] - Deploy Cloud chay that va toi uu region
+
+### [Them]
+- Railway service `smart-campus-aiot` chay tai region `Southeast Asia` (doi tu
+  `iad`); replica `us-east=0`, `iad=0`, domain khong doi:
+  `https://smart-campus-aiot-production.up.railway.app`.
+- Vercel project `ntn10/smart_campus`, alias
+  `https://smartcampus-orpin-two.vercel.app`, env `NEXT_PUBLIC_API_URL` tro
+  Railway Production/Preview.
+- Seed TiDB Cloud that bang `python tools/init_db.py --env-file .env.cloud`
+  (15 bang/views). Health cuoi: `database:true, mqtt:true`.
+
+### [Sua]
+- Do latency 6 API dashboard tu ~1-3.3s xuong ~0.17-0.27s sau khi doi Railway
+  tu Virginia sang Singapore (gan TiDB `ap-southeast-1` va nguoi dung).
+- Ghi nhan 4 node core (master, parking-01, pool-01, garden-01) **khong co
+  source firmware trong repo nay**; chi co `firmware/classroom_a101` v2.1.0 va
+  firmware do van dung MQTT plaintext, can them TLS/auth de noi EMQX `:8883`.
+- `smart_campus/.gitignore` them `.env*` de Vercel CLI khong commit OIDC token.
+
+---
+
 ## [2026-11-29] - San sang deploy Cloud va 5 node ESP32
 
 ### [Them]
+- `tools/init_db.py --env-file .env.cloud`: nap schema/seed vao TiDB Cloud tu may
+  local ma khong ghi de `.env` dang dung cho MySQL local.
 - `Dockerfile`, `.dockerignore`, `.env.cloud.example`, `railway.json`,
   `render.yaml` va `smart_campus/vercel.json` để deploy đúng stack:
   Vercel + Railway/Render + TiDB Cloud + EMQX Cloud Serverless.
@@ -22,6 +46,8 @@
 - Node `parking-02`: API dieu khien nhan `node_id`, seed them ESP32 thu 2.
 
 ### [Sua]
+- `tools/init_db.py` dem va bao loi tung cau lenh SQL that bai thay vi van in
+  `[OK]`; huong dan seed cloud cap nhat tai `docs/HUONG_DAN_DEPLOY_CLOUD.md`.
 - README cap nhat 5 node ESP32 core va lien ket huong dan deploy cloud.
 - HiveMQ Cloud Serverless da EOL 31/12/2026 va khong con nhan cluster moi, nen
   chuyen sang EMQX Cloud Serverless (free quota hang thang); code MQTT giu
