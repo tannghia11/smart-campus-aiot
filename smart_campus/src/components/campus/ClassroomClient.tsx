@@ -82,6 +82,7 @@ export function ClassroomClient() {
   const [modeOverride, setModeOverride] = useState<'auto' | 'manual' | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
+  const [voiceText, setVoiceText] = useState('');
   const [voiceSpeaking, setVoiceSpeaking] = useState(true);
   const voicePendingRef = useRef<string | null>(null);
   const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -463,13 +464,41 @@ export function ClassroomClient() {
               <MicOff className="h-3.5 w-3.5" />
               Dừng
             </Button>
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!canControl || !transcript.trim()}
+              onClick={() => handleVoiceFinal(transcript)}
+            >
+              Gửi lời nói
+            </Button>
             <Button size="sm" variant="outline" onClick={() => setVoiceSpeaking((value) => !value)}>
               {voiceSpeaking ? 'Tắt phản hồi tiếng nói' : 'Bật phản hồi tiếng nói'}
             </Button>
           </div>
+          <div className="flex flex-wrap items-center gap-2">
+            <Input
+              className="max-w-xs"
+              placeholder="Hoặc gõ: bật đèn..."
+              value={voiceText}
+              onChange={(event) => setVoiceText(event.target.value)}
+              disabled={!canControl}
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              disabled={!canControl || !voiceText.trim()}
+              onClick={() => {
+                handleVoiceFinal(voiceText);
+                setVoiceText('');
+              }}
+            >
+              Gửi chữ
+            </Button>
+          </div>
           {!voiceSupported && (
             <p className="text-xs text-[#F59E0B]">
-              Trình duyệt không hỗ trợ nhận diện giọng nói. Dùng Chrome/Edge ở http://localhost hoặc HTTPS.
+              Trình duyệt không hỗ trợ nhận diện giọng nói. Dùng Chrome/Edge/Safari HTTPS hoặc gõ lệnh bên trên.
             </p>
           )}
           {!canControl && (
@@ -485,8 +514,9 @@ export function ClassroomClient() {
             </p>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            Mic dùng Web Speech API của trình duyệt; lệnh đi qua API <code>/api/nodes/.../command</code>.
-            ACK <code>classroom.voice</code> qua WebSocket sẽ hiện kết quả ở đây và cập nhật đèn/quạt, OLED.
+            Đợi badge “Đang nghe...” rồi nói trong ~5 giây. Nếu điện thoại không trả kết quả cuối, bấm
+            “Gửi lời nói” hoặc gõ tay. Lệnh đi qua API <code>/api/nodes/.../command</code>; ACK{' '}
+            <code>classroom.voice</code> qua WebSocket sẽ hiện ở đây và cập nhật đèn/quạt, OLED.
           </p>
         </CardContent>
       </Card>

@@ -54,7 +54,7 @@ function errorMessage(code: string): string {
     return 'Trình duyệt chưa cấp quyền microphone. Hãy cho phép truy cập mic rồi thử lại.';
   }
   if (code === 'audio-capture') return 'Không tìm thấy microphone hoặc mic đang bị chiếm dụng.';
-  if (code === 'no-speech') return 'Không nghe thấy giọng nói. Hãy nói lại gần mic hơn.';
+  if (code === 'no-speech') return 'Không nghe thấy giọng nói. Đợi hiện "Đang nghe..." rồi nói lại gần mic hơn.';
   if (code === 'network') return 'Không kết nối được dịch vụ nhận diện giọng nói của trình duyệt.';
   return `Lỗi nhận diện giọng nói: ${code}`;
 }
@@ -67,22 +67,28 @@ export function useVoiceRecognition(onFinal: (transcript: string) => void) {
   const recognitionRef = useRef<Recognition | null>(null);
   const onFinalRef = useRef(onFinal);
   const finalRef = useRef('');
+  const retryRef = useRef(0);
+  const retryTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const retryStartRef = useRef<() => void>(() => {});
 
   useEffect(() => {
     onFinalRef.current = onFinal;
   }, [onFinal]);
 
   const stop = useCallback(() => {
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
+    retryTimerRef.current = null;
     recognitionRef.current?.stop();
   }, []);
 
-  const start = useCallback(() => {
+  const begin = useCallback((isRetry: boolean) => {
     const Constructor = recognitionConstructor();
     if (!Constructor) {
       setError('Trình duyệt này không hỗ trợ nhận diện giọng nói. Hãy dùng Chrome hoặc Edge.');
       return;
     }
 
+    if (!isRetry) retryRef.current = 0;
     recognitionRef.current?.stop();
     const recognition = new Constructor();
     recognition.lang = 'vi-VN';
@@ -114,6 +120,12 @@ export function useVoiceRecognition(onFinal: (transcript: string) => void) {
 
     recognition.onerror = (event) => {
       if (event.error === 'aborted') return;
+      if (event.error === 'no-speech' && retryRef.current < 1 && !finalRef.current) {
+        retryRef.current += 1;
+        setError('Không nghe thấy giọng nói. Đang nghe lại...');
+        retryTimerRef.current = setTimeout(() => retryStartRef.current(), 500);
+        return;
+      }
       setError(errorMessage(event.error));
     };
     recognition.onend = () => {
@@ -130,7 +142,14 @@ export function useVoiceRecognition(onFinal: (transcript: string) => void) {
     }
   }, []);
 
+  const start = useCallback(() => begin(false), [begin]);
+
+  useEffect(() => {
+    retryStartRef.current = () => begin(true);
+  }, [begin]);
+
   useEffect(() => () => {
+    if (retryTimerRef.current) clearTimeout(retryTimerRef.current);
     recognitionRef.current?.stop();
   }, []);
 
