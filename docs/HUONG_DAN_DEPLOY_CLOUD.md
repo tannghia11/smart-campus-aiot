@@ -1,11 +1,11 @@
-# HUONG DAN DEPLOY CLOUD - Vercel + Railway/Render + TiDB Cloud + HiveMQ Cloud
+# HUONG DAN DEPLOY CLOUD - Vercel + Railway/Render + TiDB Cloud + EMQX Cloud
 
 Tai lieu nay mo ta cach chay Smart Campus AIoT khong phu thuoc may ca nhan:
 
 - **Frontend**: Next.js tren Vercel.
 - **Backend**: FastAPI dang container tren Railway hoac Render.
 - **Database**: TiDB Cloud Serverless Free (MySQL protocol, port 4000, SSL).
-- **MQTT**: HiveMQ Cloud Serverless Free (TLS port 8883).
+- **MQTT**: EMQX Cloud Serverless Free (TLS port 8883).
 - **Worker mo phong**: chay tren cloud neu chua co ESP32 that.
 
 ---
@@ -16,14 +16,14 @@ Tai lieu nay mo ta cach chay Smart Campus AIoT khong phu thuoc may ca nhan:
 ESP32 / Simulator cloud
         | MQTT TLS :8883
         v
-HiveMQ Cloud Serverless
+EMQX Cloud Serverless
         | subscribe campus/#
         v
 Railway/Render Backend (Dockerfile)
    |            |            |
    | REST       | WS /ws     | publish campus/control/<node>
    v            v            v
-TiDB Cloud    Vercel Web   HiveMQ Cloud -> ESP32
+TiDB Cloud    Vercel Web   EMQX Cloud -> ESP32
 ```
 
 Luong du lieu giu nguyen nghiep vu:
@@ -41,7 +41,7 @@ Luong du lieu giu nguyen nghiep vu:
 |---|---|
 | `Dockerfile` | Build va chay backend bang uvicorn, doc `PORT` tu Railway/Render |
 | `.dockerignore` | Giam context build, loai `node_modules`, `.next`, `.env` |
-| `.env.cloud.example` | Mau env cho Railway/Render + TiDB + HiveMQ |
+| `.env.cloud.example` | Mau env cho Railway/Render + TiDB + EMQX Cloud |
 | `railway.json` | Cau hinh Railway build Dockerfile + health check |
 | `render.yaml` | Render Blueprint cho web service Docker + env secrets |
 | `smart_campus/vercel.json` | Cau hinh Next.js cho Vercel |
@@ -127,26 +127,36 @@ Dat `DB_SSL=true`; code se truyen `ssl_mode=REQUIRED` cho SQLAlchemy va PyMySQL.
 
 ---
 
-## 4. Chuan bi HiveMQ Cloud Serverless Free
+## 4. Chuan bi EMQX Cloud Serverless Free
 
-1. Dang nhap HiveMQ Cloud, tao cluster **Serverless Free**.
-2. Vao **Access Management**, tao user/password cho backend va (neu co) user rieng cho ESP32.
-3. Lay **Cluster URL** va luu lai; dung port TLS `8883`.
-4. Phan quyen toi thieu:
-   - Backend: subscribe `campus/#`, publish `campus/control/#`.
-   - ESP32: publish topic cua node, subscribe `campus/control/<node_id>`.
+HiveMQ Cloud Serverless da ngung nhan cluster moi va se bi xoa vao 31/12/2026,
+nen dung EMQX Cloud Serverless. Free quota hien tai: 1.000.000 session
+minutes/thang + 1 GB traffic/thang + 1.000.000 rule actions/thang.
+
+1. Dang nhap EMQX Cloud Console.
+2. Neu chua co project: **+ New Project** → dat ten → **Confirm**.
+3. Vao project → **+ New Deployment** → chon **Serverless** → chon region.
+4. Dat ten deployment, giu Spend Limit = 0 de khong bi tinh tien, tick usage
+   terms → **Deploy**. Doi trang thai **Running**.
+5. Mo deployment → tab **Overview**: copy **Address** va port `8883` (mqtts).
+6. Vao **Access Control → Authentication** → **Add** username/password. Tao 1
+   user cho backend va co the them user rieng cho ESP32.
+7. ACL (neu co): backend duoc pub/sub `campus/#`; ESP32 chi pub topic cua node
+   va sub `campus/control/<node_id>`.
 
 Env tuong ung:
 
 ```env
-MQTT_HOST=your-hivemq-cluster-url
+MQTT_HOST=your-emqx-address
 MQTT_PORT=8883
 MQTT_TLS=true
-MQTT_USERNAME=your-hivemq-user
-MQTT_PASSWORD=your-hivemq-password
+MQTT_USERNAME=your-emqx-user
+MQTT_PASSWORD=your-emqx-password
 ```
 
 Code tu dong goi `client.tls_set()` khi `MQTT_PORT=8883` hoac `MQTT_TLS=true`.
+EMQX Serverless bat buoc TLS va SNI; paho tu dong gui SNI theo `MQTT_HOST`.
+Neu deployment bi stop do khong co client 30 ngay, vao console bam start lai.
 
 ---
 
@@ -167,11 +177,11 @@ DB_PASSWORD=your-db-password
 DB_NAME=campus_iot
 DB_SSL=true
 
-MQTT_HOST=your-hivemq-cluster-url
+MQTT_HOST=your-emqx-cluster-url
 MQTT_PORT=8883
 MQTT_TLS=true
-MQTT_USERNAME=your-hivemq-user
-MQTT_PASSWORD=your-hivemq-password
+MQTT_USERNAME=your-emqx-user
+MQTT_PASSWORD=your-emqx-password
 
 AUTH_JWT_SECRET=replace-with-long-random-secret
 ```
@@ -362,7 +372,7 @@ curl -X POST https://<backend-domain>/api/parking/control \
 |---|---|---|
 | CORS blocked | `CORS_ORIGINS` chua co domain Vercel | Cap nhat env backend, restart |
 | WebSocket 403 | Token het han hoac `WS_REQUIRE_AUTH` bat ma khong co token | Dang nhap lai, kiem tra URL co `?token=` |
-| HiveMQ disconnected | Sai Cluster URL, port, credentials hoac ACL | Dung port `8883`, `MQTT_TLS=true`, kiem tra ACL user |
+| EMQX disconnected | Sai Address, port, credentials, SNI hoac ACL | Dung port `8883`, `MQTT_TLS=true`, kiem tra user/password va trang thai Running |
 | TiDB SSL fail | `DB_SSL=false` hoac Public access chua bat | Dat `DB_SSL=true`, bat Public access, restart |
 | Web goi `127.0.0.1:8000` | Vercel chua co `NEXT_PUBLIC_API_URL` hoac chua rebuild | Set env, redeploy |
 | Render sleep | Free plan tu ngu sau khong hoat dong | Do request nguoc lai hoac nang plan |

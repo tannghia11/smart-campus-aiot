@@ -10,8 +10,8 @@
 ### [Them]
 - `Dockerfile`, `.dockerignore`, `.env.cloud.example`, `railway.json`,
   `render.yaml` va `smart_campus/vercel.json` để deploy đúng stack:
-  Vercel + Railway/Render + TiDB Cloud + HiveMQ Cloud.
-- `docs/HUONG_DAN_DEPLOY_CLOUD.md`: huong dan TiDB port 4000/SSL, HiveMQ TLS
+  Vercel + Railway/Render + TiDB Cloud + EMQX Cloud Serverless.
+- `docs/HUONG_DAN_DEPLOY_CLOUD.md`: huong dan TiDB port 4000/SSL, EMQX TLS
   8883, Railway/Render, Vercel, seed va worker mo phong. Luong khuyen dung la
   deploy qua GitHub/web UI, khong can cai CLI.
 - `.gitignore` root chan `.env`, `.env.*`, `.vercel/` nhung van giu cac file
@@ -23,6 +23,9 @@
 
 ### [Sua]
 - README cap nhat 5 node ESP32 core va lien ket huong dan deploy cloud.
+- HiveMQ Cloud Serverless da EOL 31/12/2026 va khong con nhan cluster moi, nen
+  chuyen sang EMQX Cloud Serverless (free quota hang thang); code MQTT giu
+  nguyen vi cung TLS port 8883.
 
 ---
 

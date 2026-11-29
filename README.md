@@ -220,7 +220,7 @@ master_1/
 |-- requirements.txt
 |-- requirements-voice.txt    # Thu vien tro ly giong noi (tuy chon)
 |-- .env / .env.example       # Cau hinh
-|-- .env.cloud.example        # Env mau cho TiDB + HiveMQ + Railway/Render
+|-- .env.cloud.example        # Env mau cho TiDB + EMQX Cloud + Railway/Render
 |-- Dockerfile                # Backend container cho Railway/Render
 |-- railway.json / render.yaml # Cau hinh deploy backend
 |
@@ -273,7 +273,7 @@ master_1/
 |---|---|
 | [HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) | Cai MySQL, Mosquitto, Python, `.env`, khoi tao du lieu |
 | [HUONG_DAN_CHAY_THU.md](docs/HUONG_DAN_CHAY_THU.md) | Chay thu 5 phut, tinh huong loi thuong gap |
-| [HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md) | Deploy qua GitHub/web UI: Vercel + Railway/Render + TiDB Cloud + HiveMQ Cloud |
+| [HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md) | Deploy qua GitHub/web UI: Vercel + Railway/Render + TiDB Cloud + EMQX Cloud |
 | [MQTT_TOPICS.md](docs/MQTT_TOPICS.md) | **20 topic, format JSON, mau lenh** — hop dong voi nhom firmware |
 | [API.md](docs/API.md) | REST API + JWT + WebSocket, vi du curl |
 | [DAU_DAY.md](docs/DAU_DAY.md) | So do dau day ESP32 classroom (mo rong) |
