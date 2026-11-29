@@ -1,0 +1,146 @@
+"""Phan he Master Control: trang thai node, lenh dieu khien, canh bao he thong."""
+
+from __future__ import annotations
+
+import logging
+
+from sqlalchemy.orm import Session
+
+from ..context import AppContext
+from .common import iso, now, raise_alert, upsert_node
+
+log = logging.getLogger("campus.system")
+
+VALID_ROLES = {"parking", "pool", "garden", "expansion", "master"}
+
+
+def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
+    """Heartbeat / trang thai online-offline tu ESP32 gui len (retained)."""
+    parts = topic.split("/")
+    node_id = str(data.get("node_id") or (parts[2] if len(parts) > 2 else "unknown"))
+    role = str(data.get("role") or "unknown")
+    if role not in VALID_ROLES:
+        role = "expansion"
+    status = str(data.get("status") or "online")
+
+    upsert_node(
+        db,
+        node_id,
+        role=role,
+        name=str(data.get("name") or f"Node {node_id}"),
+        firmware=data.get("firmware"),
+        ip_address=data.get("ip"),
+        mac_address=data.get("mac"),
+        rssi=data.get("rssi"),
+        uptime_seconds=data.get("uptime"),
+        free_heap=data.get("free_heap"),
+        status=status,
+    )
+    db.commit()
+
+    ctx.push(
+        "node.status",
+        {
+            "node_id": node_id,
+            "name": data.get("name"),
+            "role": role,
+            "status": status,
+            "ip": data.get("ip"),
+            "rssi": data.get("rssi"),
+            "uptime": data.get("uptime"),
+            "free_heap": data.get("free_heap"),
+            "timestamp": iso(now()),
+        },
+    )
+    log.debug("Heartbeat %s (%s)", node_id, role)
+
+
+def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
+    """Trang thai cua chinh Master (retained) - dung cho giam sat."""
+    upsert_node(
+        db,
+        "master",
+        role="master",
+        name=str(data.get("node_id") or "Smart Campus Master"),
+        ip_address=data.get("ip"),
+        firmware=data.get("firmware"),
+        uptime_seconds=data.get("uptime"),
+        free_heap=data.get("free_heap"),
+        status=str(data.get("status") or "online"),
+    )
+    db.commit()
+    ctx.push("system.status", data)
+
+
+def handle_control_command(ctx: AppContext, db: Session, data: dict) -> None:
+    """
+    Nhan lenh dieu khien tu node gui len (vi du: node bao "gat lai", "dong dong").
+    Master phan tich va phan hoi qua Dashboard.
+    """
+    node_id = str(data.get("node_id") or "unknown")
+    cmd = str(data.get("cmd") or "unknown")
+    if cmd in ("reboot", "restart"):
+        ctx.push(
+            "control.request",
+            {"node_id": node_id, "cmd": cmd, "reason": data.get("reason"), "at": iso(now())},
+        )
+        log.info("Node %s yeu cau %s", node_id, cmd)
+    else:
+        ctx.push("control.request", {"node_id": node_id, "cmd": cmd, "data": data})
+
+
+def handle_register(ctx: AppContext, db: Session, data: dict) -> None:
+    """Node moi bat dau lam viec -> Master tu dong dang ky vao bang `nodes`."""
+    node_id = str(data.get("node_id") or "").strip()
+    if not node_id:
+        return
+    role = str(data.get("role") or "expansion")
+    if role not in VALID_ROLES:
+        role = "expansion"
+    upsert_node(
+        db,
+        node_id,
+        role=role,
+        name=str(data.get("name") or f"Node {node_id}"),
+        location=data.get("location"),
+        firmware=data.get("firmware"),
+        ip_address=data.get("ip"),
+        mac_address=data.get("mac"),
+    )
+    db.commit()
+    log.info("Dang ky node moi: %s role=%s ip=%s", node_id, role, data.get("ip"))
+    ctx.push(
+        "node.status",
+        {
+            "node_id": node_id,
+            "name": data.get("name"),
+            "role": role,
+            "status": "online",
+            "ip": data.get("ip"),
+            "timestamp": iso(now()),
+        },
+    )
+
+
+def handle_system_alert(ctx: AppContext, db: Session, data: dict) -> None:
+    """Bao dong cam bien / canh bao chung cua he thong (topic campus/system/alert)."""
+    raise_alert(
+        ctx,
+        db,
+        subsystem=str(data.get("subsystem") or "system"),
+        level=str(data.get("level") or "info"),
+        code=str(data.get("code") or "SYSTEM_ALERT"),
+        message=str(data.get("message") or "Canh bao he thong"),
+        node_id=data.get("node_id"),
+        payload=data,
+    )
+    db.commit()
+
+
+__all__ = [
+    "handle_node_status",
+    "handle_master_status",
+    "handle_control_command",
+    "handle_register",
+    "handle_system_alert",
+]

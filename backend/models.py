@@ -1,0 +1,370 @@
+"""Mo hinh ORM - Co so du lieu Smart Campus AIoT (MySQL).
+
+Bang chinh:
+    auth_accounts, users, parking_logs, swimming_pool_logs, shower_system_logs,
+    garden_logs, alerts, system_settings
+Bang mo rong:
+    nodes, garden_nodes, classroom_states, classroom_access_logs, control_commands
+"""
+
+from __future__ import annotations
+
+from datetime import datetime
+from decimal import Decimal
+
+from sqlalchemy import (
+    JSON,
+    Boolean,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    Numeric,
+    String,
+    Text,
+    func,
+)
+from sqlalchemy.orm import Mapped, mapped_column, relationship
+
+from .database import Base
+
+
+# --------------------------------------------------------------------------
+# 1. auth_accounts - Tai khoan dang nhap JWT va phan quyen
+# --------------------------------------------------------------------------
+class AuthAccount(Base):
+    __tablename__ = "auth_accounts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    email: Mapped[str] = mapped_column(String(120), unique=True, index=True, nullable=False)
+    password_hash: Mapped[str] = mapped_column(String(255), nullable=False)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    # admin | staff | student
+    role: Mapped[str] = mapped_column(String(16), default="student", index=True)
+    # active | blocked
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# --------------------------------------------------------------------------
+# 2. users - Thong tin nguoi dung (SV / GV / NV / Khach)
+# --------------------------------------------------------------------------
+class User(Base):
+    __tablename__ = "users"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_code: Mapped[str] = mapped_column(String(32), unique=True, index=True)
+    full_name: Mapped[str] = mapped_column(String(120), nullable=False)
+    user_type: Mapped[str] = mapped_column(String(20), default="student", index=True)
+    # student | teacher | staff | visitor
+    rfid_uid: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
+    # ID template van tay R305 tai node classroom (0 = chua dang ky)
+    finger_id: Mapped[int | None] = mapped_column(Integer, unique=True, index=True)
+    plate_number: Mapped[str | None] = mapped_column(String(16), index=True)
+    balance: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
+    phone: Mapped[str | None] = mapped_column(String(20))
+    email: Mapped[str | None] = mapped_column(String(120))
+    department: Mapped[str | None] = mapped_column(String(100), index=True)
+    face_image: Mapped[str | None] = mapped_column(String(255))
+    # active | blocked
+    status: Mapped[str] = mapped_column(String(16), default="active", index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+    parking_logs: Mapped[list["ParkingLog"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+    pool_logs: Mapped[list["SwimmingPoolLog"]] = relationship(
+        back_populates="user", cascade="all, delete-orphan"
+    )
+
+
+# --------------------------------------------------------------------------
+# 3. parking_logs - Lich su xe ra vao
+# --------------------------------------------------------------------------
+class ParkingLog(Base):
+    __tablename__ = "parking_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    node_id: Mapped[str] = mapped_column(String(32), default="parking-01", index=True)
+    rfid_uid: Mapped[str | None] = mapped_column(String(32), index=True)
+    plate_number: Mapped[str | None] = mapped_column(String(16), index=True)
+    user_type: Mapped[str | None] = mapped_column(String(20))
+    event: Mapped[str] = mapped_column(String(10), index=True)  # entry | exit
+    event_time: Mapped[datetime] = mapped_column(DateTime, index=True, nullable=False)
+    entry_time: Mapped[datetime | None] = mapped_column(DateTime)
+    exit_time: Mapped[datetime | None] = mapped_column(DateTime)
+    duration_minutes: Mapped[int | None] = mapped_column(Integer)
+    fee: Mapped[Decimal] = mapped_column(Numeric(12, 2), default=Decimal("0.00"))
+    # open | closed | denied
+    barrier_status: Mapped[str] = mapped_column(String(10), default="open")
+    # granted | denied
+    auth_result: Mapped[str] = mapped_column(String(10), index=True)
+    # rfid_only | plate_only | rfid_and_plate | unknown
+    match_type: Mapped[str] = mapped_column(String(20), default="rfid_only")
+    face_recognized: Mapped[str | None] = mapped_column(String(64))
+    image_path: Mapped[str | None] = mapped_column(String(255))
+    note: Mapped[str | None] = mapped_column(String(255))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+    user: Mapped["User | None"] = relationship(back_populates="parking_logs")
+
+    __table_args__ = (
+        Index("ix_parking_plate_event", "plate_number", "event"),
+        Index("ix_parking_time_event", "event_time", "event"),
+    )
+
+
+# --------------------------------------------------------------------------
+# 4. swimming_pool_logs - Lich su do chieu cao / mo cua ho boi
+# --------------------------------------------------------------------------
+class SwimmingPoolLog(Base):
+    __tablename__ = "swimming_pool_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str] = mapped_column(String(32), default="pool-01", index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    height_cm: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    # small | large
+    pool_type: Mapped[str] = mapped_column(String(10), index=True)
+    min_required_cm: Mapped[Decimal] = mapped_column(Numeric(5, 2), nullable=False)
+    # granted | denied_height
+    access_result: Mapped[str] = mapped_column(String(16), index=True)
+    # open | closed
+    gate_status: Mapped[str] = mapped_column(String(10), default="closed")
+    note: Mapped[str | None] = mapped_column(String(255))
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+    user: Mapped["User | None"] = relationship(back_populates="pool_logs")
+
+    __table_args__ = (Index("ix_pool_node_time", "node_id", "recorded_at"),)
+
+
+# --------------------------------------------------------------------------
+# 5. shower_system_logs - Cam bien nguoi va van phun tam trang
+# --------------------------------------------------------------------------
+class ShowerSystemLog(Base):
+    __tablename__ = "shower_system_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str] = mapped_column(String(32), default="pool-01", index=True)
+    person_detected: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    # on | off
+    sprayer_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
+    # auto | manual
+    trigger_mode: Mapped[str] = mapped_column(String(10), default="auto")
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (Index("ix_shower_node_time", "node_id", "recorded_at"),)
+
+
+# --------------------------------------------------------------------------
+# 6. system_settings - Nguong co the chinh tu Dashboard
+# --------------------------------------------------------------------------
+class SystemSetting(Base):
+    __tablename__ = "system_settings"
+
+    setting_key: Mapped[str] = mapped_column(String(64), primary_key=True)
+    setting_value: Mapped[str] = mapped_column(String(64), nullable=False)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# --------------------------------------------------------------------------
+# 7. garden_logs - Du lieu moi truong
+# --------------------------------------------------------------------------
+class GardenLog(Base):
+    __tablename__ = "garden_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str] = mapped_column(String(32), default="garden-01", index=True)
+    soil_moisture: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    temperature: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    humidity: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    light_intensity: Mapped[float | None] = mapped_column(Numeric(8, 2))
+    water_level: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    # auto | manual | off
+    pump_mode: Mapped[str | None] = mapped_column(String(12))
+    pump_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
+    recorded_at: Mapped[datetime] = mapped_column(DateTime, index=True, nullable=False)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+
+    __table_args__ = (Index("ix_garden_node_time", "node_id", "recorded_at"),)
+
+
+# --------------------------------------------------------------------------
+# 8. alerts - Danh sach canh bao
+# --------------------------------------------------------------------------
+class Alert(Base):
+    __tablename__ = "alerts"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str | None] = mapped_column(String(32), index=True)
+    # parking | pool | garden | system
+    subsystem: Mapped[str] = mapped_column(String(20), index=True)
+    # info | warning | critical
+    level: Mapped[str] = mapped_column(String(10), default="info", index=True)
+    code: Mapped[str] = mapped_column(String(50), index=True)
+    message: Mapped[str] = mapped_column(Text, nullable=False)
+    payload: Mapped[dict | None] = mapped_column(JSON)
+    acknowledged: Mapped[bool] = mapped_column(Boolean, default=False, index=True)
+    acknowledged_at: Mapped[datetime | None] = mapped_column(DateTime)
+    acknowledged_by: Mapped[str | None] = mapped_column(String(64))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True, nullable=False
+    )
+
+
+# ==========================================================================
+# Bang mo rong
+# ==========================================================================
+
+
+# --------------------------------------------------------------------------
+# nodes - Registry + trang thai thiet bi (heartbeat)
+# --------------------------------------------------------------------------
+class Node(Base):
+    __tablename__ = "nodes"
+
+    node_id: Mapped[str] = mapped_column(String(32), primary_key=True)
+    name: Mapped[str] = mapped_column(String(80), nullable=False)
+    # parking | pool | garden | master | expansion
+    role: Mapped[str] = mapped_column(String(20), index=True)
+    location: Mapped[str | None] = mapped_column(String(80))
+    firmware: Mapped[str | None] = mapped_column(String(32))
+    ip_address: Mapped[str | None] = mapped_column(String(45))
+    mac_address: Mapped[str | None] = mapped_column(String(23))
+    rssi: Mapped[int | None] = mapped_column(Integer)
+    # online | offline
+    status: Mapped[str] = mapped_column(String(10), default="offline", index=True)
+    uptime_seconds: Mapped[int | None] = mapped_column(Integer)
+    free_heap: Mapped[int | None] = mapped_column(Integer)
+    last_seen: Mapped[datetime | None] = mapped_column(DateTime, index=True)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# --------------------------------------------------------------------------
+# classroom_states - Trang thai hien tai cua phong hoc (OLED + Dashboard)
+# --------------------------------------------------------------------------
+class ClassroomState(Base):
+    __tablename__ = "classroom_states"
+
+    room_id: Mapped[str] = mapped_column(String(16), primary_key=True)
+    node_id: Mapped[str] = mapped_column(String(32), default="classroom_a101", index=True)
+    room_name: Mapped[str | None] = mapped_column(String(80))
+    # WAITING | IN_CLASS | BREAK | EMPTY | MAINTENANCE | OFFLINE
+    status: Mapped[str] = mapped_column(String(20), default="WAITING", index=True)
+    subject: Mapped[str | None] = mapped_column(String(80))
+    teacher: Mapped[str | None] = mapped_column(String(80))
+    students: Mapped[str | None] = mapped_column(String(20))
+    temp: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    humidity: Mapped[float | None] = mapped_column(Numeric(5, 2))
+    # Trang thai thiet bi node bao ve (relay 4 kenh + che do)
+    light_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
+    fan_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
+    # auto | manual
+    device_mode: Mapped[str] = mapped_column(String(10), default="auto")
+    # Chi so chat luong khong khi tuong doi tu MQ135 (0-100, khong phai ppm)
+    air_quality: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), nullable=False
+    )
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# --------------------------------------------------------------------------
+# classroom_access_logs - Su kien quet van tay R305 tai phong hoc
+# --------------------------------------------------------------------------
+class ClassroomAccessLog(Base):
+    __tablename__ = "classroom_access_logs"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    room_id: Mapped[str] = mapped_column(String(16), index=True)
+    node_id: Mapped[str] = mapped_column(String(32), default="classroom_a101", index=True)
+    finger_id: Mapped[int | None] = mapped_column(Integer, index=True)
+    user_id: Mapped[int | None] = mapped_column(
+        ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    # granted | denied
+    result: Mapped[str] = mapped_column(String(10), default="denied", index=True)
+    confidence: Mapped[int | None] = mapped_column(Integer)
+    created_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True, nullable=False
+    )
+
+    user: Mapped["User | None"] = relationship()
+
+    __table_args__ = (
+        Index("ix_classroom_access_room_time", "room_id", "created_at"),
+    )
+
+
+# --------------------------------------------------------------------------
+# garden_nodes - Cau hinh dieu khien tuoi tu dong cho tung zone
+# --------------------------------------------------------------------------
+class GardenNode(Base):
+    __tablename__ = "garden_nodes"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str] = mapped_column(
+        String(32), ForeignKey("nodes.node_id", ondelete="CASCADE"), unique=True, index=True
+    )
+    zone_name: Mapped[str] = mapped_column(String(80), default="Khu vườn")
+    # auto | manual
+    mode: Mapped[str] = mapped_column(String(10), default="auto")
+    pump_state: Mapped[str] = mapped_column(String(6), default="off")
+    soil_threshold: Mapped[float] = mapped_column(Numeric(6, 2), default=30.0)
+    last_watered_at: Mapped[datetime | None] = mapped_column(DateTime)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )
+
+
+# --------------------------------------------------------------------------
+# control_commands - Nhat ky lenh Master gui xuong Node
+# --------------------------------------------------------------------------
+class ControlCommand(Base):
+    __tablename__ = "control_commands"
+
+    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
+    node_id: Mapped[str] = mapped_column(String(32), index=True)
+    command: Mapped[str] = mapped_column(String(40), nullable=False)
+    payload: Mapped[dict | None] = mapped_column(JSON)
+    source: Mapped[str] = mapped_column(String(20), default="dashboard")
+    # sent | ack | failed
+    result: Mapped[str] = mapped_column(String(10), default="sent")
+    issued_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), index=True, nullable=False
+    )

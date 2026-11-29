@@ -1,0 +1,47 @@
+{
+  "name": "smart-campus-aiot-os",
+  "version": "1.0.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "lint": "next lint",
+    "typecheck": "tsc --noEmit",
+    "set:lan": "node set-api-host.mjs"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.9",
+    "@radix-ui/react-slot": "1.5.0",
+    "@tanstack/react-query": "5.108.4",
+    "class-variance-authority": "0.7.1",
+    "clsx": "2.1.1",
+    "date-fns": "4.4.0",
+    "lucide-react": "1.79.0",
+    "next": "15.5.29",
+    "next-themes": "0.4.6",
+    "react": "19.1.1",
+    "react-dom": "19.1.1",
+    "react-hook-form": "7.92.0",
+    "recharts": "^2.15.4",
+    "tailwind-merge": "3.7.1",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "4.0.0",
+    "@types/node": "20.19.9",
+    "@types/react": "19.1.8",
+    "@types/react-dom": "19.1.6",
+    "eslint": "8.57.1",
+    "eslint-config-next": "15.5.29",
+    "postcss": "8.5.33",
+    "tailwindcss": "4.0.0",
+    "typescript": "5.9.2"
+  },
+  "overrides": {
+    "postcss": "8.5.33",
+    "@tailwindcss/node": "4.0.0",
+    "@tailwindcss/oxide": "4.0.0",
+    "tailwindcss": "4.0.0"
+  }
+}

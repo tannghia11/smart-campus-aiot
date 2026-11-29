@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Smart Campus AIoT - Dashboard</title>
+<link rel="stylesheet" href="/assets/css/app.css">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>&#127891;</text></svg>">
+</head>
+<body>
+
+<!-- ================= HEADER ================= -->
+<header class="topbar">
+  <div class="brand">
+    <div class="brand-logo">SC</div>
+    <div>
+      <h1>Smart Campus AIoT</h1>
+      <p>Master Control Center &middot; He sinh thai ESP32 phan tan</p>
+    </div>
+  </div>
+
+  <div class="topbar-right">
+    <div class="stat-pill" id="pillClock">
+      <span class="pill-label">Server time</span>
+      <strong id="serverClock">--:--:--</strong>
+    </div>
+    <div class="conn" id="connBox">
+      <span class="dot" id="connDot"></span>
+      <div>
+        <strong id="connText">Dang ket noi...</strong>
+        <small id="connSub">Master / MQTT</small>
+      </div>
+    </div>
+  </div>
+</header>
+
+<!-- ================= KPI STRIP ================= -->
+<section class="kpi-strip" id="kpiStrip"></section>
+
+<!-- ================= MAIN GRID ================= -->
+<main class="grid">
+
+  <!-- ---------- PARKING ---------- -->
+  <section class="card span-6" id="cardParking">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge parking">P</span>
+        <div>
+          <h2>Smart Parking</h2>
+          <small>Nha xe thong minh - RFID + nhan dien bien so</small>
+        </div>
+      </div>
+      <span class="chip" id="parkingChip">--</span>
+    </div>
+
+    <div class="card-body">
+      <div class="occupancy">
+        <div class="occ-ring">
+          <canvas id="occCanvas" width="150" height="150"></canvas>
+          <div class="occ-center">
+            <strong id="occPct">0%</strong>
+            <small>Occupancy</small>
+          </div>
+        </div>
+        <div class="occ-info">
+          <div class="mini"><span>Xe trong bai</span><b id="parkInside">0</b></div>
+          <div class="mini"><span>Suc chua</span><b id="parkCapacity">0</b></div>
+          <div class="mini"><span>Vao hom nay</span><b id="parkEntries">0</b></div>
+          <div class="mini"><span>Ra hom nay</span><b id="parkExits">0</b></div>
+          <div class="mini alert-mini"><span>Tu choi</span><b id="parkDenied">0</b></div>
+        </div>
+      </div>
+
+      <div class="bar-legend" id="parkTypeLegend"></div>
+
+      <h3 class="sub-title">Lich su phien xe <small>( moi nhat )</small></h3>
+      <div class="table-wrap short">
+        <table class="tbl" id="parkingTable">
+          <thead><tr>
+            <th>Thoi gian</th><th>Bien so</th><th>Ho ten</th>
+            <th>Loai</th><th>RFID</th><th>Ket qua</th><th>Thoi luong</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- SMART SWIMMING POOL ---------- -->
+  <section class="card span-6" id="cardPool">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge pool">P</span>
+        <div>
+          <h2>Smart Swimming Pool</h2>
+          <small>Khu boi loni - do chieu cao &amp; tam trang</small>
+        </div>
+      </div>
+      <span class="chip" id="poolChip">--</span>
+    </div>
+
+    <div class="card-body">
+      <div class="mini-grid">
+        <div class="metric big">
+          <small>Chieu cao gan nhat</small>
+          <strong id="poolHeight">-- <i>cm</i></strong>
+        </div>
+        <div class="metric">
+          <small>Lo ho</small>
+          <strong id="poolType">--</strong>
+        </div>
+        <div class="metric">
+          <small>Ket qua</small>
+          <strong id="poolResult">--</strong>
+        </div>
+        <div class="metric">
+          <small>So luot hom nay</small>
+          <strong id="poolEntries">0</strong>
+        </div>
+        <div class="metric">
+          <small>Tu choi chieu cao</small>
+          <strong id="poolDenied">0</strong>
+        </div>
+        <div class="metric">
+          <small>Trang thai cua</small>
+          <strong id="poolGate">--</strong>
+        </div>
+        <div class="metric">
+          <small>Voi phun</small>
+          <strong id="poolSprayer">--</strong>
+        </div>
+      </div>
+
+      <h3 class="sub-title">Trang thai tam trang <small>( moi nhat )</small></h3>
+      <div class="shower-box" id="poolShowerBox">
+        <p class="muted">Chua co du lieu voi phun.</p>
+      </div>
+
+      <h3 class="sub-title">Lich su vao ho <small>( moi nhat )</small></h3>
+      <div class="table-wrap short">
+        <table class="tbl" id="poolEntryTable">
+          <thead><tr>
+            <th>Thoi gian</th><th>Ho ten</th><th>Chieu cao</th>
+            <th>Lo ho</th><th>Yeu cau</th><th>Ket qua</th><th>Cua</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+
+      <h3 class="sub-title">Lich su tam trang <small>( moi nhat )</small></h3>
+      <div class="table-wrap short">
+        <table class="tbl" id="poolShowerTable">
+          <thead><tr>
+            <th>Thoi gian</th><th>Cam bien nguoi</th><th>Voi phun</th><th>Che do</th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- GARDEN ---------- -->
+  <section class="card span-7" id="cardGarden">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge garden">G</span>
+        <div>
+          <h2>Smart Garden</h2>
+          <small>Khu vuon thong minh - Tuoi tu dong &amp; giam sat</small>
+        </div>
+      </div>
+      <span class="chip" id="gardenChip">--</span>
+    </div>
+
+    <div class="card-body">
+      <div class="sensor-row" id="sensorRow"></div>
+
+      <h3 class="sub-title">
+        Bien do moi truong 24h
+        <span class="chart-legend" id="gardenLegend"></span>
+      </h3>
+      <canvas id="gardenChart" height="230"></canvas>
+
+      <h3 class="sub-title">Dieu khien thu cong</h3>
+      <div class="control-box" id="gardenControl"></div>
+    </div>
+  </section>
+
+  <!-- ---------- NODES + ACTIVITY ---------- -->
+  <section class="card span-5" id="cardNodes">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge system">N</span>
+        <div>
+          <h2>Thiet bi &amp; Master</h2>
+          <small>Trang thai mang ESP32 phan tan</small>
+        </div>
+      </div>
+    </div>
+
+    <div class="card-body">
+      <div class="node-list" id="nodeList"></div>
+
+      <h3 class="sub-title">Nhat ky hoat dong</h3>
+      <div class="feed" id="activityFeed"></div>
+    </div>
+  </section>
+
+  <!-- ---------- SMART CLASSROOM ---------- -->
+  <section class="card span-12" id="cardClassroom">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge classroom">A</span>
+        <div>
+          <h2>Smart Classroom</h2>
+          <small>Phong A101 &middot; OLED SSD1306 + dieu khien trang thai</small>
+        </div>
+      </div>
+      <span class="chip" id="classroomChip">--</span>
+    </div>
+
+    <div class="card-body">
+      <div class="classroom-layout">
+        <div class="classroom-oled">
+          <div class="oled">
+            <div class="oled-head">
+              <span id="oledRoom">PHONG A101</span>
+              <i class="oled-dot" id="oledDot"></i>
+            </div>
+            <div class="oled-row oled-status"><span>TRANG THAI:</span><b id="oledStatus">--</b></div>
+            <div class="oled-row"><span>MON:</span><b id="oledSubject">--</b></div>
+            <div class="oled-row"><span>GV:</span><b id="oledTeacher">--</b></div>
+            <div class="oled-row oled-bottom">
+              <span>SV: <b id="oledStudents">--</b></span>
+              <span>T: <b id="oledTemp">--</b>C</span>
+            </div>
+          </div>
+          <div class="oled-meta">
+            <span>Node: <b id="classroomNode">classroom_a101</b></span>
+            <span>Cap nhat: <b id="classroomUpdated">--</b></span>
+          </div>
+        </div>
+
+        <div class="classroom-control">
+          <div class="mini-grid">
+            <div class="metric"><small>Trang thai</small><strong id="classroomStatus">--</strong></div>
+            <div class="metric"><small>Si so</small><strong id="classroomStudents">--</strong></div>
+            <div class="metric"><small>Nhiet do</small><strong id="classroomTemp">--</strong></div>
+            <div class="metric"><small>Do am</small><strong id="classroomHumidity">--</strong></div>
+            <div class="metric"><small>Den phong</small><strong id="classroomLight">--</strong></div>
+            <div class="metric"><small>Quat</small><strong id="classroomFan">--</strong></div>
+            <div class="metric"><small>Che do thiet bi</small><strong id="classroomMode">--</strong></div>
+            <div class="metric"><small>Chi so khong khi</small><strong id="classroomAir">--</strong></div>
+          </div>
+
+          <div class="quick-status" id="classroomQuick">
+            <button class="btn" data-classroom-status="IN_CLASS">Dang hoc</button>
+            <button class="btn" data-classroom-status="BREAK">Giai lao</button>
+            <button class="btn" data-classroom-status="EMPTY">Trong</button>
+            <button class="btn" data-classroom-status="MAINTENANCE">Bao tri</button>
+          </div>
+
+          <div class="device-control">
+            <button class="btn device-btn" id="btnLightToggle" data-device="light" data-state="on">Den: BAT</button>
+            <button class="btn device-btn" id="btnFanToggle" data-device="fan" data-state="on">Quat: BAT</button>
+            <button class="btn" id="btnModeToggle">Che do: AUTO</button>
+            <small class="muted">Dieu khien qua MQTT -> node -> ACK</small>
+          </div>
+
+          <form class="classroom-form" id="classroomForm">
+            <label>Trang thai
+              <select id="classroomStatusInput">
+                <option value="WAITING">Cho du lieu</option>
+                <option value="IN_CLASS">Dang hoc</option>
+                <option value="BREAK">Giai lao</option>
+                <option value="EMPTY">Trong</option>
+                <option value="MAINTENANCE">Bao tri</option>
+                <option value="OFFLINE">Offline</option>
+              </select>
+            </label>
+            <label>Mon hoc<input id="classroomSubjectInput" maxlength="80" placeholder="VD: IoT Campus"></label>
+            <label>Giang vien<input id="classroomTeacherInput" maxlength="80" placeholder="VD: TS. Nguyen Van A"></label>
+            <label>Si so<input id="classroomStudentsInput" maxlength="20" placeholder="VD: 35/40"></label>
+            <label>Nhiet do (C)<input id="classroomTempInput" type="number" step="0.1" min="-20" max="80" placeholder="28.5"></label>
+            <label>Do am (%)<input id="classroomHumidityInput" type="number" step="0.1" min="0" max="100" placeholder="65"></label>
+            <div class="classroom-form-actions">
+              <button class="btn btn-primary" type="submit">Cap nhat OLED</button>
+              <button class="btn btn-ghost" type="button" id="btnClassroomRefresh">Tai lai</button>
+            </div>
+          </form>
+        </div>
+      </div>
+
+      <div class="classroom-live">
+        <div class="classroom-voice">
+          <h3 class="sub-title">Hoat dong giong noi <small>( voice assistant )</small></h3>
+          <div class="feed voice-feed" id="voiceFeed"></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ---------- ALERTS ---------- -->
+  <section class="card span-12" id="cardAlerts">
+    <div class="card-head">
+      <div class="card-title">
+        <span class="badge alert">!</span>
+        <div>
+          <h2>Alert Center</h2>
+          <small>Xe khong hop le &middot; Thieu nuoc &middot; Mat ket noi &middot; Loi thiet bi</small>
+        </div>
+      </div>
+      <div class="head-actions">
+        <div class="tabs" id="alertTabs">
+          <button class="tab active" data-filter="all">Tat ca</button>
+          <button class="tab" data-filter="critical">Critical</button>
+          <button class="tab" data-filter="warning">Warning</button>
+          <button class="tab" data-filter="info">Info</button>
+        </div>
+        <button class="btn btn-ghost" id="btnAckAll">Xac nhan tat ca</button>
+      </div>
+    </div>
+    <div class="card-body">
+      <div class="table-wrap tall">
+        <table class="tbl" id="alertTable">
+          <thead><tr>
+            <th>Muc do</th><th>Thoi gian</th><th>Phan he</th>
+            <th>Ma</th><th>Noi dung</th><th>Thiet bi</th><th></th>
+          </tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="footer">
+  <span>Smart Campus AIoT &mdash; Master Backend: FastAPI + MQTT (Mosquitto) + MySQL</span>
+  <span id="footerStat"></span>
+</footer>
+
+<div class="toast-wrap" id="toastWrap"></div>
+
+<script src="/assets/js/charts.js"></script>
+<script src="/assets/js/api.js"></script>
+<script src="/assets/js/ws.js"></script>
+<script src="/assets/js/app.js"></script>
+</body>
+</html>

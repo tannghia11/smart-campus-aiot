@@ -1,0 +1,56 @@
+'use client';
+
+import { useState } from 'react';
+import type { WorkspaceModuleId } from '@/lib/workspace';
+import { Header } from './Header';
+import { Sidebar } from './Sidebar';
+
+interface AppShellProps {
+  userEmail: string;
+  userName: string;
+  timezone: string;
+  activeModule: WorkspaceModuleId;
+  onNavigate: (module: WorkspaceModuleId) => void;
+  children: React.ReactNode;
+}
+
+export function AppShell({
+  userEmail,
+  userName,
+  timezone,
+  activeModule,
+  onNavigate,
+  children,
+}: AppShellProps) {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  return (
+    <div className="min-h-screen">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[60] focus:rounded-lg focus:bg-[#6366F1] focus:px-4 focus:py-2 focus:text-white"
+      >
+        Chuyển tới nội dung chính
+      </a>
+      <Sidebar
+        mobileOpen={mobileOpen}
+        onCloseMobile={() => setMobileOpen(false)}
+        activeModule={activeModule}
+        onNavigate={onNavigate}
+      />
+      <div className="lg:pl-64">
+        <Header
+          onOpenMobileMenu={() => setMobileOpen(true)}
+          userEmail={userEmail}
+          userName={userName}
+          timezone={timezone}
+          activeModule={activeModule}
+          onNavigate={onNavigate}
+        />
+        <main id="main-content" className="px-4 py-6 lg:px-8 lg:py-8">
+          {children}
+        </main>
+      </div>
+    </div>
+  );
+}

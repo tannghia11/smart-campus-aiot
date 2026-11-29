@@ -1,0 +1,290 @@
+"""REST API - Alert Center + System status + WebSocket."""
+
+from __future__ import annotations
+
+import jwt
+from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
+from pydantic import BaseModel, Field
+from sqlalchemy import desc, func, select
+from sqlalchemy.orm import Session
+
+from .. import models as m
+from ..context import AppContext
+from ..database import get_db
+from ..handlers.common import iso, now
+from ..models import Alert, AuthAccount, ControlCommand, Node
+from ..security import require_controller
+from .deps import get_ctx
+
+router = APIRouter(tags=["System"])
+
+
+# ------------------------------------------------------------------- Alerts
+@router.get("/api/alerts")
+def list_alerts(
+    level: str | None = None,
+    subsystem: str | None = None,
+    acknowledged: bool | None = None,
+    limit: int = Query(50, ge=1, le=500),
+    offset: int = Query(0, ge=0),
+    db: Session = Depends(get_db),
+) -> dict:
+    stmt = select(Alert)
+    if level:
+        stmt = stmt.where(Alert.level == level)
+    if subsystem:
+        stmt = stmt.where(Alert.subsystem == subsystem)
+    if acknowledged is not None:
+        stmt = stmt.where(Alert.acknowledged.is_(acknowledged))
+    rows = db.execute(stmt.order_by(desc(Alert.id)).limit(limit).offset(offset)).scalars().all()
+
+    counts = {
+        "total": db.execute(select(func.count(Alert.id))).scalar_one(),
+        "unacknowledged": db.execute(
+            select(func.count(Alert.id)).where(Alert.acknowledged.is_(False))
+        ).scalar_one(),
+        "critical": db.execute(
+            select(func.count(Alert.id)).where(
+                Alert.level == "critical", Alert.acknowledged.is_(False)
+            )
+        ).scalar_one(),
+        "warning": db.execute(
+            select(func.count(Alert.id)).where(
+                Alert.level == "warning", Alert.acknowledged.is_(False)
+            )
+        ).scalar_one(),
+    }
+    return {
+        "counts": {k: int(v) for k, v in counts.items()},
+        "items": [
+            {
+                "id": a.id,
+                "node_id": a.node_id,
+                "subsystem": a.subsystem,
+                "level": a.level,
+                "code": a.code,
+                "message": a.message,
+                "payload": a.payload,
+                "acknowledged": a.acknowledged,
+                "acknowledged_at": iso(a.acknowledged_at),
+                "created_at": iso(a.created_at),
+            }
+            for a in rows
+        ],
+    }
+
+
+@router.post("/api/alerts/{alert_id}/ack")
+def ack_alert(
+    alert_id: int,
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    alert = db.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="Khong tim thay canh bao")
+    alert.acknowledged = True
+    alert.acknowledged_at = now()
+    alert.acknowledged_by = user.email
+    db.commit()
+    ctx.push("alert.update", {"id": alert_id, "acknowledged": True})
+    return {"id": alert_id, "acknowledged": True}
+
+
+@router.post("/api/alerts/ack-all")
+def ack_all(
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    rows = db.execute(select(Alert).where(Alert.acknowledged.is_(False))).scalars().all()
+    for a in rows:
+        a.acknowledged = True
+        a.acknowledged_at = now()
+        a.acknowledged_by = user.email
+    db.commit()
+    ctx.push("alert.update", {"ack_all": True, "count": len(rows)})
+    return {"acknowledged": len(rows)}
+
+
+@router.delete("/api/alerts/{alert_id}")
+def delete_alert(
+    alert_id: int,
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
+    _user: AuthAccount = Depends(require_controller),
+) -> dict:
+    alert = db.get(Alert, alert_id)
+    if alert is None:
+        raise HTTPException(status_code=404, detail="Khong tim thay canh bao")
+    db.delete(alert)
+    db.commit()
+    ctx.push("alert.delete", {"id": alert_id})
+    return {"id": alert_id, "deleted": True}
+
+
+# ------------------------------------------------------------------- System
+@router.get("/api/system/status")
+def system_status(
+    db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
+) -> dict:
+    counts = {
+        "users": int(db.execute(select(func.count(m.User.id))).scalar_one()),
+        "parking_logs": int(db.execute(select(func.count(m.ParkingLog.id))).scalar_one()),
+        "swimming_pool_logs": int(
+            db.execute(select(func.count(m.SwimmingPoolLog.id))).scalar_one()
+        ),
+        "shower_system_logs": int(
+            db.execute(select(func.count(m.ShowerSystemLog.id))).scalar_one()
+        ),
+        "garden_logs": int(db.execute(select(func.count(m.GardenLog.id))).scalar_one()),
+        "classrooms": int(db.execute(select(func.count(m.ClassroomState.room_id))).scalar_one()),
+        "alerts": int(db.execute(select(func.count(m.Alert.id))).scalar_one()),
+    }
+    online = db.execute(
+        select(func.count(Node.node_id)).where(Node.status == "online")
+    ).scalar_one()
+    return {
+        "app": ctx.settings.app_name,
+        "mqtt": ctx.mqtt.stats(),
+        "database": {
+            "host": ctx.settings.db_host,
+            "name": ctx.settings.db_name,
+            "user": ctx.settings.db_user,
+        },
+        "uptime_seconds": int((now() - ctx.started_at).total_seconds()),
+        "started_at": iso(ctx.started_at),
+        "counts": counts,
+        "nodes_online": int(online),
+        "nodes_total": int(db.execute(select(func.count(Node.node_id))).scalar_one()),
+        "dashboards_connected": ctx.ws.count,
+        "server_time": iso(now()),
+    }
+
+
+@router.get("/api/nodes")
+def list_nodes(db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(select(Node).order_by(Node.role, Node.node_id)).scalars().all()
+    return {
+        "items": [
+            {
+                "node_id": n.node_id,
+                "name": n.name,
+                "role": n.role,
+                "location": n.location,
+                "firmware": n.firmware,
+                "ip_address": n.ip_address,
+                "mac_address": n.mac_address,
+                "rssi": n.rssi,
+                "status": n.status,
+                "uptime_seconds": n.uptime_seconds,
+                "free_heap": n.free_heap,
+                "last_seen": iso(n.last_seen),
+            }
+            for n in rows
+        ]
+    }
+
+
+class CommandIn(BaseModel):
+    cmd: str = Field(min_length=1, max_length=40)
+    reason: str | None = None
+    params: dict = Field(default_factory=dict)
+
+
+@router.post("/api/nodes/{node_id}/command")
+def send_node_command(
+    node_id: str,
+    payload: CommandIn,
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
+    _user: AuthAccount = Depends(require_controller),
+) -> dict:
+    from ..rules import send_command
+
+    command = {"cmd": payload.cmd, "reason": payload.reason, **payload.params}
+    ok = send_command(ctx, db, node_id, command, source="dashboard")
+    return {"node_id": node_id, "topic": f"campus/control/{node_id}", "delivered": ok}
+
+
+@router.get("/api/control/log")
+def control_log(limit: int = Query(50, ge=1, le=300), db: Session = Depends(get_db)) -> dict:
+    rows = db.execute(
+        select(ControlCommand).order_by(desc(ControlCommand.id)).limit(limit)
+    ).scalars().all()
+    return {
+        "items": [
+            {
+                "id": c.id,
+                "node_id": c.node_id,
+                "command": c.command,
+                "payload": c.payload,
+                "source": c.source,
+                "result": c.result,
+                "issued_at": iso(c.issued_at),
+            }
+            for c in rows
+        ]
+    }
+
+
+@router.get("/api/health")
+def health(db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)) -> dict:
+    try:
+        db.execute(select(1))
+        db_ok = True
+    except Exception:
+        db_ok = False
+    return {
+        "status": "ok" if db_ok else "degraded",
+        "database": db_ok,
+        "mqtt": ctx.mqtt.is_connected,
+        "time": iso(now()),
+    }
+
+
+# ---------------------------------------------------------------- WebSocket
+ws_router = APIRouter()
+
+
+def _valid_ws_token(token: str, secret: str) -> bool:
+    try:
+        payload = jwt.decode(token, secret, algorithms=["HS256"])
+        return int(payload.get("sub", 0)) > 0
+    except (jwt.PyJWTError, TypeError, ValueError):
+        return False
+
+
+@ws_router.websocket("/ws")
+async def dashboard_ws(websocket: WebSocket, token: str | None = Query(default=None)) -> None:
+    ctx: AppContext = websocket.app.state.ctx
+    manager = ctx.ws
+    if ctx.settings.ws_require_auth and not token:
+        await websocket.close(code=4401, reason="Missing token")
+        return
+    if token and not _valid_ws_token(token, ctx.settings.auth_jwt_secret):
+        await websocket.close(code=4401, reason="Invalid token")
+        return
+    await manager.connect(websocket)
+    try:
+        await manager.send(
+            websocket,
+            "hello",
+            {
+                "app": ctx.settings.app_name,
+                "mqtt_connected": ctx.mqtt.is_connected,
+                "dashboards": manager.count,
+                "server_time": iso(now()),
+            },
+        )
+        while True:
+            text = await websocket.receive_text()
+            if text.strip() in ("ping", '{"type":"ping"}'):
+                await manager.send(websocket, "pong", {"t": iso(now())})
+    except WebSocketDisconnect:
+        pass
+    except Exception:
+        pass
+    finally:
+        await manager.disconnect(websocket)

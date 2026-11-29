@@ -1,0 +1,17 @@
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.env
+.env.*
+!.env.example
+!.env.cloud.example
+.vercel/
+.pytest_cache/
+.mypy_cache/
+*.log
+logs/
+.DS_Store
+Thumbs.db

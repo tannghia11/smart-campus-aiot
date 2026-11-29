@@ -1,0 +1,339 @@
+export type CampusRole = 'admin' | 'staff' | 'student';
+
+export interface CampusUser {
+  id: string | number;
+  email: string;
+  full_name: string;
+  role: CampusRole;
+  status: 'active' | 'blocked';
+}
+
+export interface AuthResponse {
+  access_token: string;
+  token_type: string;
+  user: CampusUser;
+}
+
+export interface MqttStatus {
+  connected: boolean;
+  broker: string;
+  client_id: string;
+  qos: number;
+  published: number;
+  received: number;
+  errors: number;
+  reconnects: number;
+  last_error: string | null;
+}
+
+export interface DatabaseStatus {
+  host: string;
+  name: string;
+  user: string;
+}
+
+export interface SystemStatus {
+  app: string;
+  mqtt: MqttStatus;
+  database: DatabaseStatus;
+  uptime_seconds: number;
+  started_at: string;
+  counts: Record<string, number>;
+  nodes_online: number;
+  nodes_total: number;
+  dashboards_connected: number;
+  server_time: string;
+}
+
+export interface CampusNode {
+  node_id: string;
+  name: string;
+  role: string;
+  location: string;
+  firmware: string;
+  ip_address: string;
+  mac_address: string;
+  rssi: number | null;
+  status: string;
+  uptime_seconds: number;
+  free_heap: number | null;
+  last_seen: string | null;
+}
+
+export interface NodesResponse {
+  items: CampusNode[];
+}
+
+export interface AlertItem {
+  id: string | number;
+  level: string;
+  subsystem: string;
+  node_id: string;
+  message: string;
+  acknowledged: boolean;
+  created_at: string;
+  acknowledged_at?: string | null;
+  acknowledged_by?: string | null;
+}
+
+export interface AlertsResponse {
+  counts: { total: number; unacknowledged: number; critical: number; warning: number };
+  items: AlertItem[];
+}
+
+export interface ControlLogItem {
+  id: string | number;
+  node_id: string;
+  command: string;
+  payload: string | Record<string, unknown> | null;
+  source: string;
+  result: string;
+  issued_at: string;
+}
+
+export interface ControlLogResponse {
+  items: ControlLogItem[];
+}
+
+export interface ParkingSummary {
+  inside_now: number;
+  capacity: number;
+  occupancy_pct: number;
+  entries_today: number;
+  exits_today: number;
+  denied_today: number;
+  revenue_today: number;
+  by_user_type: Record<string, number>;
+}
+
+export interface ParkingLog {
+  id: string | number;
+  recorded_at: string;
+  event: string;
+  user_id?: string | null;
+  user_code?: string | null;
+  full_name?: string | null;
+  department?: string | null;
+  plate_number?: string | null;
+  rfid_uid?: string | null;
+  face_recognized?: boolean | string | null;
+  auth_result?: string | null;
+  barrier_status?: string | null;
+}
+
+export interface ParkingLogsResponse {
+  total: number;
+  items: ParkingLog[];
+}
+
+export interface OccupiedVehicle {
+  id: string | number;
+  plate_number: string;
+  full_name?: string | null;
+  user_code?: string | null;
+  entry_time?: string | null;
+  department?: string | null;
+}
+
+export interface OccupiedResponse {
+  total: number;
+  items: OccupiedVehicle[];
+}
+
+export interface ParkingUsersResponse {
+  items: Array<{
+    id: string | number;
+    user_code: string;
+    full_name: string;
+    user_type: string;
+    department?: string | null;
+    plate_number?: string | null;
+  }>;
+}
+
+export interface PoolSummary {
+  node_id: string;
+  gate_status: string;
+  sprayer_state: string;
+  person_detected: boolean;
+  last_height_cm: number | null;
+  last_pool_type: string | null;
+  entries_today: number;
+  granted_today: number;
+  denied_today: number;
+  small_today: number;
+  large_today: number;
+}
+
+export interface PoolEntry {
+  id: string | number;
+  user_id?: string | number | null;
+  full_name?: string | null;
+  height_cm: number;
+  pool_type: string;
+  min_required_cm: number;
+  access_result: string;
+  gate_status: string;
+  note?: string | null;
+  recorded_at: string;
+}
+
+export interface ShowerLog {
+  id: string | number;
+  person_detected: boolean;
+  sprayer_state: string;
+  trigger_mode: string;
+  recorded_at: string;
+}
+
+export interface PoolLogsResponse {
+  total: number;
+  entries: PoolEntry[];
+  showers: ShowerLog[];
+}
+
+export interface GardenLatest {
+  soil_moisture: number | null;
+  temperature: number | null;
+  humidity: number | null;
+  light_intensity: number | null;
+  water_level: number | null;
+  pump_state: string;
+  recorded_at: string | null;
+}
+
+export interface GardenZone {
+  node_id: string;
+  zone_name: string;
+  mode: string;
+  pump_state: string;
+  soil_threshold: number | null;
+  last_watered_at: string | null;
+  latest: GardenLatest | null;
+}
+
+export interface GardenSummary {
+  zones: GardenZone[];
+  thresholds: Record<string, number>;
+}
+
+export interface GardenHistoryItem {
+  id: string | number;
+  node_id: string;
+  soil_moisture: number | null;
+  temperature: number | null;
+  humidity: number | null;
+  light_intensity: number | null;
+  water_level: number | null;
+  pump_state?: string | null;
+  recorded_at: string;
+}
+
+export interface GardenHistoryResponse {
+  items: GardenHistoryItem[];
+}
+
+export interface GardenLogItem {
+  id: string | number;
+  node_id: string;
+  action: string;
+  detail?: string | null;
+  recorded_at: string;
+}
+
+export interface GardenLogsResponse {
+  items: GardenLogItem[];
+}
+
+export interface CampusUserRecord {
+  id: string | number;
+  user_code: string;
+  full_name: string;
+  user_type: string;
+  department: string | null;
+  rfid_uid: string | null;
+  plate_number: string | null;
+  face_image: string | null;
+  email: string | null;
+  phone: string | null;
+  status: string;
+}
+
+export interface UsersResponse {
+  items: CampusUserRecord[];
+}
+
+export interface CampusSettings {
+  pool_small_min_cm: number;
+  pool_large_min_cm: number;
+  garden_soil_min: number;
+  garden_soil_max: number;
+}
+
+export interface ClassroomState {
+  room_id: string;
+  node_id: string;
+  room: string;
+  room_name: string | null;
+  status: string | null;
+  subject: string | null;
+  teacher: string | null;
+  students: string | null;
+  temp: number | null;
+  humidity: number | null;
+  light_state: string | null;
+  fan_state: string | null;
+  device_mode: string | null;
+  air_quality: number | null;
+  node_status: string | null;
+  last_seen: string | null;
+  updated_at: string | null;
+  topic?: string;
+  delivered?: boolean;
+}
+
+export interface ClassroomAccessLog {
+  id: string | number;
+  room_id: string;
+  node_id: string;
+  finger_id: number | null;
+  user_id: string | number | null;
+  user_code: string | null;
+  full_name: string | null;
+  user_type: string | null;
+  result: string;
+  confidence: number | null;
+  created_at: string;
+}
+
+export interface ClassroomListResponse {
+  items: ClassroomState[];
+}
+
+export type ClassroomStateResponse = ClassroomState;
+
+export interface ClassroomAccessResponse {
+  room_id: string;
+  items: ClassroomAccessLog[];
+}
+
+export interface ClassroomCommandResult {
+  room_id: string;
+  node_id?: string;
+  command?: Record<string, unknown>;
+  topic?: string;
+  delivered: boolean;
+}
+
+export type ClassroomControlBody = Partial<
+  Pick<
+    ClassroomState,
+    'status' | 'subject' | 'teacher' | 'students' | 'temp' | 'humidity' | 'room_name'
+  >
+>;
+
+export interface ClassroomDeviceBody {
+  device: 'light' | 'fan';
+  state: 'on' | 'off';
+  mode?: 'auto' | 'manual';
+}

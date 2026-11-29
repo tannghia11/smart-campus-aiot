@@ -1,0 +1,15 @@
+.git
+.env
+.env.*
+!.env.example
+!.env.cloud.example
+__pycache__
+*.py[cod]
+*.log
+.DS_Store
+node_modules
+smart_campus/node_modules
+.next
+smart_campus/.next
+.vercel
+smart_campus/.vercel

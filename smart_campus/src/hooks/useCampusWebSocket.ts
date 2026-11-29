@@ -1,0 +1,101 @@
+'use client';
+
+import { useEffect, useRef, useState } from 'react';
+import { useQueryClient } from '@tanstack/react-query';
+import { API_BASE_URL, getToken } from '@/lib/api';
+
+const RELEVANT_EVENT = /(?:^|[./_-])(pool|parking|garden|classroom|alert|node|control|voice|access)(?:[./_-]|$)/i;
+const MAX_BACKOFF_MS = 30_000;
+
+function websocketUrl(): string {
+  const url = new URL(API_BASE_URL);
+  url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
+  url.pathname = '/ws';
+  url.search = '';
+  url.hash = '';
+  const token = getToken();
+  if (token) url.searchParams.set('token', token);
+  return url.toString();
+}
+
+export function useCampusWebSocket(): { connected: boolean } {
+  const queryClient = useQueryClient();
+  const [connected, setConnected] = useState(false);
+  const attemptRef = useRef(0);
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    let socket: WebSocket | null = null;
+    let disposed = false;
+
+    const connect = () => {
+      if (disposed) return;
+      try {
+        socket = new WebSocket(websocketUrl());
+      } catch {
+        scheduleReconnect();
+        return;
+      }
+
+      socket.onopen = () => {
+        attemptRef.current = 0;
+        if (!disposed) setConnected(true);
+      };
+
+      socket.onmessage = (event: MessageEvent<string>) => {
+        if (disposed) return;
+        try {
+          const payload: unknown = JSON.parse(event.data);
+          const record = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
+          const candidates = record
+            ? [record.type, record.event, record.topic, record.subsystem]
+                .filter((value): value is string => typeof value === 'string')
+                .map((value) => value.toLowerCase())
+            : [String(event.data).toLowerCase()];
+
+          if (candidates.some((value) => RELEVANT_EVENT.test(value))) {
+            void queryClient.invalidateQueries({ queryKey: ['campus'] });
+          }
+        } catch {
+          // ignore malformed frames
+        }
+      };
+
+      socket.onclose = () => {
+        if (!disposed) {
+          setConnected(false);
+          scheduleReconnect();
+        }
+      };
+
+      socket.onerror = () => {
+        socket?.close();
+      };
+    };
+
+    const scheduleReconnect = () => {
+      if (disposed || timerRef.current) return;
+      const delay = Math.min(1_000 * 2 ** attemptRef.current, MAX_BACKOFF_MS);
+      attemptRef.current += 1;
+      timerRef.current = setTimeout(() => {
+        timerRef.current = null;
+        connect();
+      }, delay);
+    };
+
+    connect();
+
+    return () => {
+      disposed = true;
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = null;
+      if (socket) {
+        socket.onclose = null;
+        socket.onerror = null;
+        socket.close();
+      }
+    };
+  }, [queryClient]);
+
+  return { connected };
+}

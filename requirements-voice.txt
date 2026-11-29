@@ -1,0 +1,8 @@
+# Thu vien rieng cho Voice Assistant (tools/voice_assistant.py)
+# Cach cai: pip install -r requirements-voice.txt
+# (khong dua vao requirements.txt chinh de backend van chay duoc khong can mic)
+
+vosk>=0.3.45          # STT ngoai tuong (offline)
+sounddevice>=0.4.6    # doc mic (can DLL ASIO/MME, Windows co san)
+pyttsx3>=2.90         # TTS Windows SAPI5
+# paho-mqtt da co trong requirements.txt chinh
