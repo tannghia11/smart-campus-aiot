@@ -333,7 +333,7 @@ export type ClassroomControlBody = Partial<
 >;
 
 export interface ClassroomDeviceBody {
-  device: 'light' | 'fan';
-  state: 'on' | 'off';
+  device: 'light' | 'fan' | 'mode';
+  state: 'on' | 'off' | 'auto' | 'manual';
   mode?: 'auto' | 'manual';
 }

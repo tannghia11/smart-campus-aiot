@@ -7,6 +7,16 @@ import { API_BASE_URL, getToken } from '@/lib/api';
 const RELEVANT_EVENT = /(?:^|[./_-])(pool|parking|garden|classroom|alert|node|control|voice|access)(?:[./_-]|$)/i;
 const MAX_BACKOFF_MS = 30_000;
 
+type CampusEventHandler = (type: string, payload: Record<string, unknown>) => void;
+const eventHandlers = new Set<CampusEventHandler>();
+
+export function subscribeCampusEvent(handler: CampusEventHandler): () => void {
+  eventHandlers.add(handler);
+  return () => {
+    eventHandlers.delete(handler);
+  };
+}
+
 function websocketUrl(): string {
   const url = new URL(API_BASE_URL);
   url.protocol = url.protocol === 'https:' ? 'wss:' : 'ws:';
@@ -53,6 +63,8 @@ export function useCampusWebSocket(): { connected: boolean } {
                 .map((value) => value.toLowerCase())
             : [String(event.data).toLowerCase()];
 
+          const type = typeof record?.type === 'string' ? record.type : null;
+          if (type && record) eventHandlers.forEach((handler) => handler(type, record));
           if (candidates.some((value) => RELEVANT_EVENT.test(value))) {
             void queryClient.invalidateQueries({ queryKey: ['campus'] });
           }

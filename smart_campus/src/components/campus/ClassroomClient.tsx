@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, BookOpen, Fan, Lightbulb, Monitor, Radio, Users } from 'lucide-react';
+import { Activity, BookOpen, Fan, Lightbulb, Mic, MicOff, Monitor, Radio } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,7 +18,10 @@ import {
   formatValue,
   useCampusQuery,
 } from '@/components/campus/shared';
+import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
+import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { api, toErrorMessage } from '@/lib/api';
+import { parseVoiceIntent, voiceAckReply, type VoiceAck, type VoiceIntent } from '@/lib/voice';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
   ClassroomControlBody,
@@ -57,17 +60,32 @@ function text(value: string | null | undefined): string {
   return value && value.trim() ? value : '--';
 }
 
+function speak(text: string): void {
+  if (typeof window === 'undefined' || !('speechSynthesis' in window)) return;
+  window.speechSynthesis.cancel();
+  const utterance = new SpeechSynthesisUtterance(text);
+  utterance.lang = 'vi-VN';
+  window.speechSynthesis.speak(utterance);
+}
+
 export function ClassroomClient() {
   const queryClient = useQueryClient();
   const { canControl } = useAuth();
   const [busy, setBusy] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [subject, setSubject] = useState('');
-  const [teacher, setTeacher] = useState('');
-  const [students, setStudents] = useState('');
-  const [temp, setTemp] = useState('');
-  const [humidity, setHumidity] = useState('');
+  const [subject, setSubject] = useState<string | null>(null);
+  const [teacher, setTeacher] = useState<string | null>(null);
+  const [students, setStudents] = useState<string | null>(null);
+  const [temp, setTemp] = useState<string | null>(null);
+  const [humidity, setHumidity] = useState<string | null>(null);
+  const [modeOverride, setModeOverride] = useState<'auto' | 'manual' | null>(null);
+  const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
+  const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
+  const [voiceSpeaking, setVoiceSpeaking] = useState(true);
+  const voicePendingRef = useRef<string | null>(null);
+  const voiceTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const voiceIntentRef = useRef<VoiceIntent | null>(null);
 
   const query = useCampusQuery<ClassroomData>(['classroom'], async () => {
     const rooms = await api.classroom.list();
@@ -77,13 +95,114 @@ export function ClassroomClient() {
   });
 
   const roomId = query.data?.state.room_id ?? 'A101';
+  const nodeId = query.data?.state.node_id ?? 'classroom_a101';
+
+  useEffect(() => {
+    if (modeOverride && text(query.data?.state.device_mode).toLowerCase() === modeOverride) {
+      setModeOverride(null);
+    }
+  }, [query.data?.state.device_mode, modeOverride]);
+
+  const sendVoiceCommand = async (intent: VoiceIntent, requestId: string) => {
+    const params: Record<string, unknown> = {
+      request_id: requestId,
+      source: 'voice_assistant',
+      intent: intent.intent,
+      timestamp: new Date().toISOString(),
+      ...(intent.state ? { state: intent.state } : {}),
+      ...(intent.scene ? { scene: intent.scene } : {}),
+      ...(intent.device ? { device: intent.device } : {}),
+      ...(intent.mode ? { mode: intent.mode } : {}),
+    };
+    const clearPending = () => {
+      if (voiceTimerRef.current) {
+        clearTimeout(voiceTimerRef.current);
+        voiceTimerRef.current = null;
+      }
+      voicePendingRef.current = null;
+    };
+    try {
+      const result = await api.post<{ delivered: boolean }>(
+        `/api/nodes/${encodeURIComponent(nodeId)}/command`,
+        { cmd: intent.cmd, reason: 'voice_web', params }
+      );
+      if (!result.delivered && voicePendingRef.current === requestId) {
+        clearPending();
+        setVoiceStatus('MQTT chưa xác nhận gói tin. Kiểm tra broker.');
+      }
+    } catch (cause) {
+      if (voicePendingRef.current === requestId) {
+        clearPending();
+        setVoiceStatus(toErrorMessage(cause));
+      }
+    }
+  };
+
+  const handleVoiceFinal = (raw: string) => {
+    const command = raw.trim();
+    setVoiceTranscript(command);
+    const intent = parseVoiceIntent(command);
+    if (!intent) {
+      setVoiceStatus(`Chưa hiểu "${command}". Thử: bật đèn, tắt quạt, nhiệt độ, bắt đầu lớp, chế độ auto.`);
+      return;
+    }
+    if (!canControl) {
+      setVoiceStatus('Tài khoản này không có quyền điều khiển thiết bị.');
+      return;
+    }
+
+    const requestId = `web-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    voicePendingRef.current = requestId;
+    voiceIntentRef.current = intent;
+    setVoiceStatus('Đang gửi lệnh tới node...');
+    if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+    voiceTimerRef.current = setTimeout(() => {
+      if (voicePendingRef.current !== requestId) return;
+      voicePendingRef.current = null;
+      voiceTimerRef.current = null;
+      setVoiceStatus('Không nhận được xác nhận từ node sau 8 giây. Kiểm tra ESP32 hoặc trình mô phỏng.');
+    }, 8000);
+    void sendVoiceCommand(intent, requestId);
+  };
+
+  const {
+    supported: voiceSupported,
+    listening,
+    transcript,
+    error: voiceError,
+    start: startListening,
+    stop: stopListening,
+  } = useVoiceRecognition(handleVoiceFinal);
+
+  useEffect(() => subscribeCampusEvent((type, payload) => {
+    if (type !== 'classroom.voice') return;
+    const body = payload.data && typeof payload.data === 'object' ? payload.data : payload;
+    const ack = body as VoiceAck & { request_id?: unknown };
+    if (!voicePendingRef.current || ack.request_id !== voicePendingRef.current) return;
+    voicePendingRef.current = null;
+    if (voiceTimerRef.current) {
+      clearTimeout(voiceTimerRef.current);
+      voiceTimerRef.current = null;
+    }
+    const intent = voiceIntentRef.current;
+    const reply = intent
+      ? voiceAckReply(intent, ack)
+      : typeof ack.message === 'string' ? ack.message : 'Đã nhận xác nhận từ node.';
+    setVoiceStatus(reply);
+    if (voiceSpeaking) speak(reply);
+    void queryClient.invalidateQueries({ queryKey: ['campus'] });
+  }), [queryClient, voiceSpeaking]);
+
+  useEffect(() => () => {
+    if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
+  }, []);
 
   const runAction = async (
     label: string,
-    action: () => Promise<{ delivered: boolean }>
+    action: () => Promise<{ delivered: boolean }>,
+    onSuccess?: () => void
   ) => {
     setBusy(label);
-    setSuccess(null);
     setError(null);
     try {
       const result = await action();
@@ -93,8 +212,11 @@ export function ClassroomClient() {
           : `Lệnh ${label} đã lưu nhưng MQTT chưa xác nhận.`
       );
       void queryClient.invalidateQueries({ queryKey: ['campus'] });
+      onSuccess?.();
+      return true;
     } catch (cause) {
       setError(toErrorMessage(cause));
+      return false;
     } finally {
       setBusy(null);
     }
@@ -103,8 +225,11 @@ export function ClassroomClient() {
   const handleControl = (body: ClassroomControlBody, label: string) =>
     void runAction(label, () => api.classroom.control(roomId, body));
 
-  const handleDevice = (body: ClassroomDeviceBody, label: string) =>
-    void runAction(label, () => api.classroom.device(roomId, body));
+  const handleDevice = (
+    body: ClassroomDeviceBody,
+    label: string,
+    onSuccess?: () => void
+  ) => void runAction(label, () => api.classroom.device(roomId, body), onSuccess);
 
   if (query.isPending) return <ModuleLoading title="Smart Classroom" />;
   if (query.isError || !query.data) {
@@ -112,14 +237,14 @@ export function ClassroomClient() {
   }
 
   const { state } = query.data;
-  const isAuto = text(state.device_mode).toLowerCase() === 'auto';
+  const isAuto = (modeOverride ?? text(state.device_mode)).toLowerCase() === 'auto';
   const isLightOn = text(state.light_state).toLowerCase() === 'on';
   const isFanOn = text(state.fan_state).toLowerCase() === 'on';
-  const effectiveSubject = subject || text(state.subject);
-  const effectiveTeacher = teacher || text(state.teacher);
-  const effectiveStudents = students || text(state.students);
-  const effectiveTemp = temp || (state.temp === null ? '' : String(state.temp));
-  const effectiveHumidity = humidity || (state.humidity === null ? '' : String(state.humidity));
+  const effectiveSubject = subject ?? text(state.subject);
+  const effectiveTeacher = teacher ?? text(state.teacher);
+  const effectiveStudents = students ?? text(state.students);
+  const effectiveTemp = temp ?? (state.temp === null ? '' : String(state.temp));
+  const effectiveHumidity = humidity ?? (state.humidity === null ? '' : String(state.humidity));
 
   return (
     <>
@@ -207,10 +332,10 @@ export function ClassroomClient() {
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'light', state: 'on', mode: 'auto' }, 'bat Auto')}>
+              <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'auto' }, 'bat Auto', () => setModeOverride('auto'))}>
                 Auto
               </Button>
-              <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'light', state: 'on', mode: 'manual' }, 'chuyen Manual')}>
+              <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'manual' }, 'chuyen Manual', () => setModeOverride('manual'))}>
                 Manual
               </Button>
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'light', state: isLightOn ? 'off' : 'on' }, isLightOn ? 'tat den' : 'bat den')}>
@@ -278,15 +403,23 @@ export function ClassroomClient() {
               size="sm"
               disabled={!canControl || busy !== null}
               onClick={() =>
-                handleControl(
-                  {
-                    subject: effectiveSubject,
-                    teacher: effectiveTeacher,
-                    students: effectiveStudents,
-                    temp: optionalNumber(effectiveTemp),
-                    humidity: optionalNumber(effectiveHumidity),
-                  },
-                  'cap nhat OLED'
+                void runAction(
+                  'cap nhat OLED',
+                  () =>
+                    api.classroom.control(roomId, {
+                      subject: effectiveSubject,
+                      teacher: effectiveTeacher,
+                      students: effectiveStudents,
+                      temp: optionalNumber(effectiveTemp),
+                      humidity: optionalNumber(effectiveHumidity),
+                    }),
+                  () => {
+                    setSubject(null);
+                    setTeacher(null);
+                    setStudents(null);
+                    setTemp(null);
+                    setHumidity(null);
+                  }
                 )
               }
             >
@@ -302,8 +435,8 @@ export function ClassroomClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Users className="h-4 w-4 text-[#F59E0B]" />
-            Tro ly giong noi & ket noi node
+            <Mic className="h-4 w-4 text-[#F59E0B]" />
+            Trợ lý giọng nói trên web
           </CardTitle>
         </CardHeader>
         <CardContent className="space-y-3 text-sm">
@@ -311,16 +444,49 @@ export function ClassroomClient() {
             <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
               Node: {text(state.node_status)}
             </Badge>
+            <Badge tone={listening ? 'green' : 'slate'}>{listening ? 'Đang nghe...' : 'Sẵn sàng'}</Badge>
             <Badge tone="slate">Lan cuoi: {formatDate(state.last_seen)}</Badge>
           </div>
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 font-mono text-xs dark:border-slate-800 dark:bg-[#161E2E]">
-            python tools/voice_assistant.py --text
-            <br />
-            &gt; bat den • tat quat • che do manual
+          <div className="flex flex-wrap items-center gap-2">
+            <Button
+              size="sm"
+              disabled={!voiceSupported || !canControl || listening}
+              onClick={() => {
+                setVoiceStatus(null);
+                startListening();
+              }}
+            >
+              <Mic className="h-3.5 w-3.5" />
+              Nói lệnh
+            </Button>
+            <Button size="sm" variant="outline" disabled={!listening} onClick={stopListening}>
+              <MicOff className="h-3.5 w-3.5" />
+              Dừng
+            </Button>
+            <Button size="sm" variant="outline" onClick={() => setVoiceSpeaking((value) => !value)}>
+              {voiceSpeaking ? 'Tắt phản hồi tiếng nói' : 'Bật phản hồi tiếng nói'}
+            </Button>
+          </div>
+          {!voiceSupported && (
+            <p className="text-xs text-[#F59E0B]">
+              Trình duyệt không hỗ trợ nhận diện giọng nói. Dùng Chrome/Edge ở http://localhost hoặc HTTPS.
+            </p>
+          )}
+          {!canControl && (
+            <p className="text-xs text-[#F59E0B]">
+              Tài khoản của bạn chỉ có quyền xem, không thể gửi lệnh điều khiển.
+            </p>
+          )}
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#161E2E]">
+            <p className="text-[11px] uppercase tracking-widest text-slate-400">Lệnh vừa nói</p>
+            <p className="mt-1 font-mono text-xs">{(voiceTranscript ?? transcript) || '—'}</p>
+            <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+              {voiceError ?? voiceStatus ?? 'Ví dụ: bật đèn • tắt quạt • nhiệt độ • bắt đầu lớp • chế độ auto'}
+            </p>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
-            ACK tu node duoc day qua WebSocket <code>classroom.voice</code>, ket qua hien o log cua
-            Master. Trang thai den/quat cap nhat o khung cam bien ben tren.
+            Mic dùng Web Speech API của trình duyệt; lệnh đi qua API <code>/api/nodes/.../command</code>.
+            ACK <code>classroom.voice</code> qua WebSocket sẽ hiện kết quả ở đây và cập nhật đèn/quạt, OLED.
           </p>
         </CardContent>
       </Card>
