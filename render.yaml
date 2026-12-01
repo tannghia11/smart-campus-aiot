@@ -17,7 +17,7 @@ services:
       - key: AUTO_CREATE_TABLES
         value: true
       - key: CORS_ORIGINS
-        value: https://your-app.vercel.app
+        value: https://smartcampus-orpin-two.vercel.app
       - key: WS_REQUIRE_AUTH
         value: true
       - key: DB_HOST
