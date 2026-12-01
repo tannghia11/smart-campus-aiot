@@ -5,6 +5,7 @@ import { Activity, BellRing, CarFront, Cpu, GraduationCap, Waves, Wifi, WifiOff 
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { AIAssistantPanel } from '@/components/campus/AIAssistantPanel';
 import { EmptyState } from '@/components/shared/Feedback';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
@@ -128,6 +129,10 @@ export function DashboardClient({
           accent="#EF4444"
           subtitle={`${formatValue(alerts.counts.critical)} critical • ${formatValue(alerts.counts.warning)} warning`}
         />
+      </div>
+
+      <div className="mt-6">
+        <AIAssistantPanel />
       </div>
 
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">

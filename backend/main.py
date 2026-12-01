@@ -13,6 +13,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
 
+from .api import assistant as api_assistant
 from .api import auth as api_auth
 from .api import classroom as api_classroom
 from .api import garden as api_garden
@@ -27,7 +28,7 @@ from .database import init_db, ping_db, session_scope
 from .dispatch import register_handlers
 from .mqtt_bus import MQTTBus
 from .rules import check_offline_nodes
-from .topics import SUBSCRIBE_TOPICS
+from .topics import SUBSCRIBE_ALL
 from .ws_manager import ConnectionManager
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -103,9 +104,7 @@ async def lifespan(app: FastAPI):
     def on_state_change(connected: bool, error: str | None) -> None:
         ctx.push("mqtt.status", {"connected": connected, "error": error})
         if connected:
-            # SUBSCRIBE_TOPICS da bao gom ca cac topic dang ky san
-            for topic in SUBSCRIBE_TOPICS:
-                mqtt.subscribe(topic)
+            mqtt.subscribe(SUBSCRIBE_ALL)
 
     mqtt.on_state_change = on_state_change
     mqtt.start()
@@ -152,6 +151,7 @@ app.include_router(api_parking.router)
 app.include_router(api_pool.router)
 app.include_router(api_garden.router)
 app.include_router(api_classroom.router)
+app.include_router(api_assistant.router)
 
 
 @app.get("/", include_in_schema=False)

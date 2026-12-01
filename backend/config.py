@@ -58,10 +58,6 @@ class Settings(BaseSettings):
     garden_water_high: float = 85.0
     garden_temp_high: float = 38.0
 
-    # ---------------- Smart Classroom ----------------
-    # Si so toi da dung khi tu dong diem danh van tay: "35/40"
-    classroom_total_students: int = 40
-
     # ---------------- Auth ----------------
     auth_jwt_secret: str = "smart-campus-dev-secret-change-me"
     auth_token_minutes: int = 1440
@@ -69,6 +65,10 @@ class Settings(BaseSettings):
     # ---------------- Smart Swimming Pool ----------------
     pool_small_min_cm: float = 120.0
     pool_large_min_cm: float = 160.0
+
+    # ---------------- AI Assistant (Gemini) ----------------
+    gemini_api_key: str = ""
+    gemini_model: str = "gemini-2.0-flash"
 
     # ---------------- Chung ----------------
     node_offline_seconds: int = 90

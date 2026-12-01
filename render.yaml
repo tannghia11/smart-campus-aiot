@@ -54,5 +54,9 @@ services:
         sync: false
       - key: AUTH_TOKEN_MINUTES
         value: 1440
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: GEMINI_MODEL
+        value: gemini-2.0-flash
       - key: NODE_OFFLINE_SECONDS
         value: 90
