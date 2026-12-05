@@ -76,10 +76,6 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         with session_scope() as db:
             classroom.handle_classroom_ack(ctx, db, topic, data)
 
-    def _classroom_access(topic: str, data: dict) -> None:
-        with session_scope() as db:
-            classroom.handle_classroom_access(ctx, db, topic, data)
-
     # ---------------- Master / System ----------------
     def _node_status(topic: str, data: dict) -> None:
         with session_scope() as db:
@@ -119,7 +115,6 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         T.NODES_STATUS: _node_status,
         T.CLASSROOM_DATA: _classroom_data,
         T.CLASSROOM_ACK: _classroom_ack,
-        T.CLASSROOM_ACCESS: _classroom_access,
         # Node mo rong (ngoai 3 phan he chinh) - handler chung
         T.EXPANSION_REGISTER: _register,
     }
