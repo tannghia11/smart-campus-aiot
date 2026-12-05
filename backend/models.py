@@ -4,7 +4,7 @@ Bang chinh:
     auth_accounts, users, parking_logs, swimming_pool_logs, shower_system_logs,
     garden_logs, alerts, system_settings
 Bang mo rong:
-    nodes, garden_nodes, classroom_states, classroom_access_logs, control_commands
+    nodes, garden_nodes, classroom_states, control_commands
 """
 
 from __future__ import annotations
@@ -63,8 +63,6 @@ class User(Base):
     user_type: Mapped[str] = mapped_column(String(20), default="student", index=True)
     # student | teacher | staff | visitor
     rfid_uid: Mapped[str | None] = mapped_column(String(32), unique=True, index=True)
-    # ID template van tay R305 tai node classroom (0 = chua dang ky)
-    finger_id: Mapped[int | None] = mapped_column(Integer, unique=True, index=True)
     plate_number: Mapped[str | None] = mapped_column(String(16), index=True)
     balance: Mapped[Decimal] = mapped_column(Numeric(14, 2), default=Decimal("0.00"))
     phone: Mapped[str | None] = mapped_column(String(20))
@@ -296,38 +294,15 @@ class ClassroomState(Base):
     device_mode: Mapped[str] = mapped_column(String(10), default="auto")
     # Chi so chat luong khong khi tuong doi tu MQ135 (0-100, khong phai ppm)
     air_quality: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    # HC-SR04 (khoang cach truoc cua) + servo MG996R (trang thai cua)
+    distance_cm: Mapped[float | None] = mapped_column(Numeric(6, 2))
+    person_near: Mapped[bool] = mapped_column(Boolean, default=False)
+    door_state: Mapped[str] = mapped_column(String(8), default="closed", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False
     )
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
-    )
-
-
-# --------------------------------------------------------------------------
-# classroom_access_logs - Su kien quet van tay R305 tai phong hoc
-# --------------------------------------------------------------------------
-class ClassroomAccessLog(Base):
-    __tablename__ = "classroom_access_logs"
-
-    id: Mapped[int] = mapped_column(Integer, primary_key=True, autoincrement=True)
-    room_id: Mapped[str] = mapped_column(String(16), index=True)
-    node_id: Mapped[str] = mapped_column(String(32), default="classroom_a101", index=True)
-    finger_id: Mapped[int | None] = mapped_column(Integer, index=True)
-    user_id: Mapped[int | None] = mapped_column(
-        ForeignKey("users.id", ondelete="SET NULL"), index=True
-    )
-    # granted | denied
-    result: Mapped[str] = mapped_column(String(10), default="denied", index=True)
-    confidence: Mapped[int | None] = mapped_column(Integer)
-    created_at: Mapped[datetime] = mapped_column(
-        DateTime, server_default=func.now(), index=True, nullable=False
-    )
-
-    user: Mapped["User | None"] = relationship()
-
-    __table_args__ = (
-        Index("ix_classroom_access_room_time", "room_id", "created_at"),
     )
 
 

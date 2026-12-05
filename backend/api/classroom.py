@@ -1,10 +1,10 @@
-"""REST API - Smart Classroom (OLED + trang thai phong hoc + voice + van tay)."""
+"""REST API - Smart Classroom (OLED + trang thai phong hoc + voice + cua)."""
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, select
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
@@ -12,11 +12,12 @@ from ..database import get_db
 from ..handlers.classroom import (
     apply_classroom_update,
     get_classroom,
+    lock_dashboard_mode,
     normalize_room_id,
-    serialize_access,
     serialize_classroom,
 )
-from ..models import ClassroomAccessLog, ClassroomState
+from ..handlers.common import now
+from ..models import ClassroomState
 from ..rules import send_command
 from ..topics import classroom_display_topic
 from .deps import get_ctx
@@ -37,8 +38,8 @@ class ClassroomUpdateIn(BaseModel):
 class ClassroomDeviceIn(BaseModel):
     """Lenh dieu khien thiet bi tu Dashboard -> MQTT -> node phong hoc."""
 
-    device: str = Field(pattern="^(light|fan)$")
-    state: str = Field(pattern="^(on|off)$")
+    device: str = Field(pattern="^(light|fan|door|mode)$")
+    state: str = Field(pattern="^(on|off|open|close|closed|auto|manual)$")
     mode: str | None = Field(default=None, pattern="^(auto|manual)$")
 
 
@@ -61,27 +62,6 @@ def get_classroom_state(room_id: str, db: Session = Depends(get_db)) -> dict:
     row = get_classroom(db, room_id)
     db.commit()
     return serialize_classroom(db, row)
-
-
-@router.get("/{room_id}/access")
-def classroom_access_log(
-    room_id: str,
-    limit: int = Query(20, ge=1, le=200),
-    db: Session = Depends(get_db),
-) -> dict:
-    """Lich su quet van tay R305 tai phong (diem danh / ra vao)."""
-    rid = normalize_room_id(room_id)
-    rows = (
-        db.execute(
-            select(ClassroomAccessLog)
-            .where(ClassroomAccessLog.room_id == rid)
-            .order_by(desc(ClassroomAccessLog.id))
-            .limit(limit)
-        )
-        .scalars()
-        .all()
-    )
-    return {"room_id": rid, "items": [serialize_access(db, r) for r in rows]}
 
 
 @router.post("/{room_id}/control")
@@ -127,17 +107,33 @@ def control_classroom_device(
     db: Session = Depends(get_db),
     ctx: AppContext = Depends(get_ctx),
 ) -> dict:
-    """Dashboard dieu khien den / quat phong hoc qua MQTT len node."""
+    """Dashboard dieu khien den / quat / cua phong hoc qua MQTT len node."""
     row = get_classroom(db, room_id)
     rid = row.room_id
-    command = {
-        "cmd": payload.device,
-        "state": payload.state,
-        "source": "dashboard",
-    }
-    if payload.mode:
-        command["mode"] = payload.mode
+    if payload.device == "mode":
+        command = {
+            "cmd": "mode",
+            "mode": payload.state,
+            "source": "dashboard",
+        }
+        row.device_mode = payload.state
+        row.updated_at = now()
+        db.flush()
+        lock_dashboard_mode(rid)
+    else:
+        state = payload.state
+        if payload.device == "door" and state == "close":
+            state = "closed"
+        command = {
+            "cmd": payload.device,
+            "state": state,
+            "source": "dashboard",
+        }
+        if payload.mode:
+            command["mode"] = payload.mode
     ok = send_command(ctx, db, row.node_id, command, source="dashboard")
+    if payload.device == "mode":
+        ctx.push("classroom.update", serialize_classroom(db, row))
     return {
         "room_id": rid,
         "node_id": row.node_id,

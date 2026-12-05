@@ -68,7 +68,7 @@ class Settings(BaseSettings):
 
     # ---------------- AI Assistant (Gemini) ----------------
     gemini_api_key: str = ""
-    gemini_model: str = "gemini-2.0-flash"
+    gemini_model: str = "gemini-3.5-flash"
 
     # ---------------- Chung ----------------
     node_offline_seconds: int = 90

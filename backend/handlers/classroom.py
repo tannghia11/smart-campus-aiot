@@ -1,32 +1,44 @@
-"""Smart Classroom - dong bo trang thai phong hoc, lenh voice va quet van tay."""
+"""Smart Classroom - dong bo trang thai phong hoc, lenh voice va dieu khien cua."""
 
 from __future__ import annotations
 
 import logging
+import time
 from typing import Any
 
-from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
 from ..models import (
-    ClassroomAccessLog,
     ClassroomState,
     ControlCommand,
     Node,
-    User,
 )
 from ..topics import classroom_ack_topic, classroom_display_topic
-from .common import day_start, iso, now, to_float, upsert_node
+from .common import iso, now, to_float, upsert_node
 
 log = logging.getLogger("campus.classroom")
 
 DEFAULT_ROOM_ID = "A101"
 DEFAULT_STATUS = "WAITING"
 VALID_STATUSES = {"WAITING", "IN_CLASS", "BREAK", "EMPTY", "MAINTENANCE", "OFFLINE"}
+MODE_LOCK_SECONDS = 60
+_mode_lock_until: dict[str, float] = {}
+
+
+def lock_dashboard_mode(room_id: str) -> None:
+    _mode_lock_until[normalize_room_id(room_id)] = time.monotonic() + MODE_LOCK_SECONDS
 
 FIELDS = ("status", "subject", "teacher", "students", "temp", "humidity", "room_name")
-DEVICE_FIELDS = ("light_state", "fan_state", "device_mode", "air_quality")
+DEVICE_FIELDS = (
+    "light_state",
+    "fan_state",
+    "device_mode",
+    "air_quality",
+    "distance_cm",
+    "person_near",
+    "door_state",
+)
 # Noi dung phong (status/mon/GV/si so) do Master lam nguon su that. Telemetry
 # tu node KHONG duoc ghi de cac truong nay de tranh node gui gia tri cu lam
 # mat noi dung vua cap nhat tu Dashboard.
@@ -79,6 +91,9 @@ def serialize_classroom(db: Session, row: ClassroomState) -> dict[str, Any]:
         "fan_state": row.fan_state or "off",
         "device_mode": row.device_mode or "auto",
         "air_quality": float(row.air_quality) if row.air_quality is not None else None,
+        "distance_cm": float(row.distance_cm) if row.distance_cm is not None else None,
+        "person_near": bool(row.person_near) if row.person_near is not None else False,
+        "door_state": row.door_state or "closed",
         "node_status": node.status if node else None,
         "last_seen": iso(node.last_seen) if node else None,
         "updated_at": iso(row.updated_at),
@@ -179,6 +194,23 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
                 fields[key] = str(data[alias]).lower()
                 break
 
+    for alias in ("distance_cm", "distance"):
+        if data.get(alias) is not None:
+            fields["distance_cm"] = to_float(data[alias], None)
+            break
+    if data.get("person_near") is not None:
+        fields["person_near"] = str(data["person_near"]).lower() in ("1", "true", "yes", "on")
+    door_value = data.get("door") if data.get("door") is not None else data.get("door_state")
+    if door_value is not None:
+        door_state = str(door_value).lower()
+        if door_state == "close":
+            door_state = "closed"
+        if door_state in ("open", "closed"):
+            fields["door_state"] = door_state
+
+    if time.monotonic() < _mode_lock_until.get(normalize_room_id(str(room_id)), 0):
+        fields.pop("device_mode", None)
+
     row, _ = apply_classroom_update(ctx, db, str(room_id), fields, source="mqtt")
     log.debug("Classroom data %s: %s", row.room_id, fields)
 
@@ -219,6 +251,18 @@ def handle_classroom_ack(ctx: AppContext, db: Session, topic: str, data: dict) -
             _publish_display(ctx, db, row, source=source)
             ctx.push("classroom.update", serialize_classroom(db, row))
 
+    if cmd == "door" and result == "SUCCESS":
+        door_state = str(data.get("state") or "").lower()
+        if door_state == "close":
+            door_state = "closed"
+        if door_state in ("open", "closed"):
+            row = get_classroom(db, str(room_id))
+            row.node_id = node_id
+            row.door_state = door_state
+            row.updated_at = now()
+            db.flush()
+            ctx.push("classroom.update", serialize_classroom(db, row))
+
     db.commit()
 
     event = {
@@ -242,95 +286,6 @@ def handle_classroom_ack(ctx: AppContext, db: Session, topic: str, data: dict) -
     )
 
 
-# ---------------------------------------------------------------------------
-# Fingerprint access: campus/classroom/<room>/access
-# ---------------------------------------------------------------------------
-def serialize_access(db: Session, row: ClassroomAccessLog) -> dict[str, Any]:
-    user = db.get(User, row.user_id) if row.user_id else None
-    return {
-        "id": row.id,
-        "room_id": row.room_id,
-        "node_id": row.node_id,
-        "finger_id": row.finger_id,
-        "user_id": row.user_id,
-        "user_code": user.user_code if user else None,
-        "full_name": user.full_name if user else None,
-        "user_type": user.user_type if user else None,
-        "result": row.result,
-        "confidence": row.confidence,
-        "created_at": iso(row.created_at) or now().isoformat(timespec="seconds"),
-    }
-
-
-def _count_present_students(db: Session, room_id: str) -> int:
-    stmt = (
-        select(func.count(func.distinct(ClassroomAccessLog.user_id)))
-        .join(User, User.id == ClassroomAccessLog.user_id)
-        .where(
-            ClassroomAccessLog.room_id == room_id,
-            ClassroomAccessLog.result == "granted",
-            ClassroomAccessLog.created_at >= day_start(),
-            User.user_type == "student",
-        )
-    )
-    return int(db.execute(stmt).scalar_one() or 0)
-
-
-def handle_classroom_access(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
-    """Quet van tay R305: ghi nhan ra vao, cap nhat diem danh / hien dien GV."""
-    parts = topic.split("/")
-    room_id = normalize_room_id(str(data.get("room") or (parts[2] if len(parts) > 2 else "")))
-    node_id = str(data.get("node_id") or default_node_id(room_id))
-    finger_id = data.get("finger_id")
-    result = str(data.get("result") or "denied").lower()
-
-    user: User | None = None
-    if result == "granted" and finger_id is not None:
-        user = db.execute(
-            select(User).where(User.finger_id == int(finger_id))
-        ).scalar_one_or_none()
-        if user is None:
-            result = "denied"
-
-    log_row = ClassroomAccessLog(
-        room_id=room_id,
-        node_id=node_id,
-        finger_id=finger_id if isinstance(finger_id, int) else None,
-        user_id=user.id if user else None,
-        result=result,
-        confidence=data.get("confidence") if isinstance(data.get("confidence"), int) else None,
-    )
-    db.add(log_row)
-    db.flush()
-
-    if user is not None:
-        if user.user_type == "teacher":
-            row = get_classroom(db, room_id)
-            row.teacher = user.full_name
-            if row.status in ("WAITING", "EMPTY", "BREAK"):
-                row.status = "IN_CLASS"
-            row.updated_at = now()
-            db.flush()
-            _publish_display(ctx, db, row, source="fingerprint")
-            ctx.push("classroom.update", serialize_classroom(db, row))
-        elif user.user_type == "student":
-            present = _count_present_students(db, room_id)
-            row = get_classroom(db, room_id)
-            row.students = f"{present}/{ctx.settings.classroom_total_students}"
-            row.updated_at = now()
-            db.flush()
-            _publish_display(ctx, db, row, source="fingerprint")
-            ctx.push("classroom.update", serialize_classroom(db, row))
-
-    db.commit()
-    ctx.push(
-        "classroom.access",
-        serialize_access(db, log_row),
-    )
-    name = user.full_name if user else f"finger_id={finger_id}"
-    log.info("Classroom access %s: %s -> %s", room_id, name, result)
-
-
 __all__ = [
     "DEFAULT_ROOM_ID",
     "apply_classroom_update",
@@ -339,8 +294,6 @@ __all__ = [
     "get_classroom",
     "handle_classroom_data",
     "handle_classroom_ack",
-    "handle_classroom_access",
     "normalize_room_id",
     "serialize_classroom",
-    "serialize_access",
 ]

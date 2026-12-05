@@ -54,6 +54,7 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
     settings = ctx.settings
     nodes = db.execute(select(m.Node).order_by(m.Node.role, m.Node.node_id)).scalars().all()
     online = sum(1 for n in nodes if (n.status or "").lower() == "online")
+    node_status_by_id = {n.node_id: n.status for n in nodes}
 
     alerts = db.execute(
         select(m.Alert).where(m.Alert.acknowledged.is_(False)).order_by(desc(m.Alert.id)).limit(8)
@@ -156,7 +157,7 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
                 "fan_state": c.fan_state,
                 "device_mode": c.device_mode,
                 "door_state": c.door_state,
-                "node_status": c.node_status,
+                "node_status": node_status_by_id.get(c.node_id),
             }
             for c in classrooms
         ],

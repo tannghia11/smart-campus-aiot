@@ -75,7 +75,6 @@ def init_db() -> None:
 
 _COLUMNS_V2 = {
     "users": {
-        "finger_id": "INT NULL",
         "department": "VARCHAR(100) NULL",
         "face_image": "VARCHAR(255) NULL",
     },
@@ -85,6 +84,9 @@ _COLUMNS_V2 = {
         "fan_state": "VARCHAR(6) NOT NULL DEFAULT 'off'",
         "device_mode": "VARCHAR(10) NOT NULL DEFAULT 'auto'",
         "air_quality": "DECIMAL(6,2) NULL",
+        "distance_cm": "DECIMAL(6,2) NULL",
+        "person_near": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "door_state": "VARCHAR(8) NOT NULL DEFAULT 'closed'",
     },
 }
 
@@ -98,7 +100,6 @@ def _migrate_schema() -> None:
 
     inspector = inspect(engine)
     tables = set(inspector.get_table_names())
-    added_finger = False
     with engine.begin() as conn:
         for table, columns in _COLUMNS_V2.items():
             if table not in tables:
@@ -109,23 +110,6 @@ def _migrate_schema() -> None:
                     continue
                 conn.execute(text(f"ALTER TABLE `{table}` ADD COLUMN `{name}` {ddl}"))
                 log.info("Migration: them cot %s.%s", table, name)
-                if table == "users" and name == "finger_id":
-                    added_finger = True
-
-        if added_finger:
-            indexes = inspector.get_indexes("users")
-            has_unique = any(
-                idx.get("unique") and idx.get("column_names") == ["finger_id"]
-                for idx in indexes
-            )
-            if not has_unique:
-                conn.execute(
-                    text(
-                        "ALTER TABLE `users` ADD UNIQUE INDEX "
-                        "`ix_users_finger_id` (`finger_id`)"
-                    )
-                )
-                log.info("Migration: them unique index users.finger_id")
 
 
 def ping_db() -> bool:

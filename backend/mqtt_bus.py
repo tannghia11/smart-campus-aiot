@@ -11,6 +11,7 @@ from typing import Any, Callable
 import paho.mqtt.client as mqtt
 
 from .config import Settings
+from . import topics as T
 
 log = logging.getLogger("campus.mqtt")
 
@@ -174,8 +175,7 @@ class MQTTBus:
         self._connect_count += 1
         self._set_state(True, None)
         log.info("MQTT da ket noi. reason=%s", reason_code)
-        for topic in list(self._handlers.keys()):
-            self.subscribe(topic)
+        self.subscribe(T.SUBSCRIBE_ALL)
         self.publish(
             "campus/system/status",
             {
