@@ -22,7 +22,6 @@ GARDEN_ACK = "campus/garden/ack"
 CLASSROOM_DATA = "campus/classroom/+/data"
 CLASSROOM_DISPLAY = "campus/classroom/+/display"
 CLASSROOM_ACK = "campus/classroom/+/ack"
-CLASSROOM_ACCESS = "campus/classroom/+/access"
 
 # --- Master Control --------------------------------------------------------
 CONTROL = "campus/control"
@@ -42,6 +41,8 @@ REGISTER_TOPICS: list[str] = [
     EXPANSION_REGISTER,
 ]
 
+SUBSCRIBE_ALL = "campus/#"
+
 SUBSCRIBE_TOPICS: list[str] = [
     PARKING_ENTRY,
     PARKING_EXIT,
@@ -58,7 +59,6 @@ SUBSCRIBE_TOPICS: list[str] = [
     NODES_STATUS,
     CLASSROOM_DATA,
     CLASSROOM_ACK,
-    CLASSROOM_ACCESS,
 ] + REGISTER_TOPICS
 
 
@@ -80,7 +80,3 @@ def classroom_display_topic(room_id: str) -> str:
 
 def classroom_ack_topic(room_id: str) -> str:
     return f"campus/classroom/{room_id.strip().lower()}/ack"
-
-
-def classroom_access_topic(room_id: str) -> str:
-    return f"campus/classroom/{room_id.strip().lower()}/access"
