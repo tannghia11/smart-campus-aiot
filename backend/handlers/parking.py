@@ -257,7 +257,7 @@ def handle_parking_alert(ctx: AppContext, db: Session, data: dict) -> None:
 
 def handle_parking_register(ctx: AppContext, db: Session, data: dict) -> None:
     node_id = str(data.get("node_id") or "parking-01")
-    upsert_node(
+    node = upsert_node(
         db,
         node_id,
         role="parking",
@@ -265,10 +265,11 @@ def handle_parking_register(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
         ip_address=data.get("ip"),
         mac_address=data.get("mac"),
+        touch=False,
     )
     db.commit()
-    ctx.push("node.status", {"node_id": node_id, "status": "online", "role": "parking"})
-    log.info("Dang ky thiet bi moi: %s (%s)", node_id, data.get("ip"))
+    ctx.push("node.status", {"node_id": node_id, "status": node.status, "role": "parking"})
+    log.info("Dang ky thiet bi: %s (%s) status=%s", node_id, data.get("ip"), node.status)
 
 
 __all__ = [

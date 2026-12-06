@@ -261,9 +261,11 @@ async def dashboard_ws(websocket: WebSocket, token: str | None = Query(default=N
     ctx: AppContext = websocket.app.state.ctx
     manager = ctx.ws
     if ctx.settings.ws_require_auth and not token:
+        await websocket.accept()
         await websocket.close(code=4401, reason="Missing token")
         return
     if token and not _valid_ws_token(token, ctx.settings.auth_jwt_secret):
+        await websocket.accept()
         await websocket.close(code=4401, reason="Invalid token")
         return
     await manager.connect(websocket)

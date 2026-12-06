@@ -17,7 +17,7 @@ services:
       - key: AUTO_CREATE_TABLES
         value: true
       - key: CORS_ORIGINS
-        value: https://smartcampus-orpin-two.vercel.app
+        value: https://smartcampus-orpin-two.vercel.app,https://smartcampus-ntn10.vercel.app
       - key: WS_REQUIRE_AUTH
         value: true
       - key: DB_HOST
@@ -45,7 +45,7 @@ services:
       - key: MQTT_PASSWORD
         sync: false
       - key: MQTT_CLIENT_ID
-        value: smart-campus-master-cloud
+        value: smart-campus-master-render
       - key: MQTT_KEEPALIVE
         value: 60
       - key: MQTT_QOS

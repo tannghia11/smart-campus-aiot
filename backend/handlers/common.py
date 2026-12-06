@@ -147,10 +147,19 @@ def upsert_node(
     *,
     role: str = "unknown",
     name: str | None = None,
+    touch: bool = True,
     **fields: Any,
 ) -> Any:
-    """Tao hoac cap nhat dong trong bang `nodes` (dung cho heartbeat/status)."""
+    """Tao hoac cap nhat dong trong bang `nodes` (dung cho heartbeat/status).
+
+    `touch=True` (mac dinh) danh dau node vua gui du lieu that su => online.
+    `touch=False` chi cap nhat metadata (VD registration retained), khong lam
+    moi `last_seen`/`status` de tranh bien retained message cu thanh online.
+    """
     from ..models import Node
+
+    explicit_status = fields.pop("status", None)
+    explicit_last_seen = fields.pop("last_seen", None)
 
     node = db.get(Node, node_id)
     if node is None:
@@ -163,8 +172,14 @@ def upsert_node(
     for key, value in fields.items():
         if value is not None and hasattr(node, key):
             setattr(node, key, value)
-    node.last_seen = now()
-    node.status = "online"
+    if explicit_last_seen is not None:
+        node.last_seen = explicit_last_seen
+    elif touch:
+        node.last_seen = now()
+    if explicit_status is not None:
+        node.status = explicit_status
+    elif touch:
+        node.status = "online"
     db.flush()
     return node
 

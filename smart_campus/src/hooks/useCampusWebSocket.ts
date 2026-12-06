@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { API_BASE_URL, getToken } from '@/lib/api';
+import { API_BASE_URL, clearToken, getToken } from '@/lib/api';
 
 const RELEVANT_EVENT = /(?:^|[./_-])(pool|parking|garden|classroom|alert|node|control|voice|access)(?:[./_-]|$)/i;
 const MAX_BACKOFF_MS = 30_000;
@@ -73,11 +73,17 @@ export function useCampusWebSocket(): { connected: boolean } {
         }
       };
 
-      socket.onclose = () => {
-        if (!disposed) {
-          setConnected(false);
-          scheduleReconnect();
+      socket.onclose = (event: CloseEvent) => {
+        if (disposed) return;
+        setConnected(false);
+        if (event.code === 4401) {
+          if (getToken()) {
+            clearToken();
+            window.location.reload();
+          }
+          return;
         }
+        scheduleReconnect();
       };
 
       socket.onerror = () => {

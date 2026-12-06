@@ -65,7 +65,7 @@ def _resolve_user(db: Session, user_id: object, rfid_uid: object) -> User | None
 def handle_pool_register(ctx: AppContext, db: Session, data: dict) -> None:
     """Dang ky node pool-01 vao registry va day trang thai len Dashboard."""
     node_id = str(data.get("node_id") or DEFAULT_NODE_ID)
-    upsert_node(
+    node = upsert_node(
         db,
         node_id,
         role="pool",
@@ -74,10 +74,11 @@ def handle_pool_register(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
         ip_address=data.get("ip"),
         mac_address=data.get("mac"),
+        touch=False,
     )
     db.commit()
-    ctx.push("node.status", {"node_id": node_id, "status": "online", "role": "pool"})
-    log.info("Dang ky pool node: %s", node_id)
+    ctx.push("node.status", {"node_id": node_id, "status": node.status, "role": "pool"})
+    log.info("Dang ky pool node: %s status=%s", node_id, node.status)
 
 
 def handle_pool_entry(ctx: AppContext, db: Session, data: dict) -> None:

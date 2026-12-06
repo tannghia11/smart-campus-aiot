@@ -3,15 +3,24 @@
 from __future__ import annotations
 
 import logging
+from datetime import datetime
 
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
-from .common import iso, now, raise_alert, upsert_node
+from .common import iso, now, parse_dt, raise_alert, upsert_node
 
 log = logging.getLogger("campus.system")
 
 VALID_ROLES = {"parking", "pool", "garden", "expansion", "master"}
+
+
+def _seen_at(value) -> datetime:
+    """Timestamp thiet bi gui len; bo qua gia tri loi/1970 do NTP chua dong bo."""
+    seen = parse_dt(value, default=now())
+    if seen.year < 2020:
+        return now()
+    return seen
 
 
 def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
@@ -22,6 +31,9 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
     if role not in VALID_ROLES:
         role = "expansion"
     status = str(data.get("status") or "online")
+    seen_at = _seen_at(data.get("timestamp"))
+    if (now() - seen_at).total_seconds() > ctx.settings.node_offline_seconds:
+        status = "offline"
 
     upsert_node(
         db,
@@ -35,6 +47,7 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
         uptime_seconds=data.get("uptime"),
         free_heap=data.get("free_heap"),
         status=status,
+        last_seen=seen_at,
     )
     db.commit()
 
@@ -50,13 +63,18 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
             "uptime": data.get("uptime"),
             "free_heap": data.get("free_heap"),
             "timestamp": iso(now()),
+            "last_seen": iso(seen_at),
         },
     )
-    log.debug("Heartbeat %s (%s)", node_id, role)
+    log.debug("Heartbeat %s (%s) status=%s", node_id, role, status)
 
 
 def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
     """Trang thai cua chinh Master (retained) - dung cho giam sat."""
+    seen_at = _seen_at(data.get("timestamp"))
+    status = str(data.get("status") or "online")
+    if (now() - seen_at).total_seconds() > ctx.settings.node_offline_seconds:
+        status = "offline"
     upsert_node(
         db,
         "master",
@@ -66,10 +84,11 @@ def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
         uptime_seconds=data.get("uptime"),
         free_heap=data.get("free_heap"),
-        status=str(data.get("status") or "online"),
+        status=status,
+        last_seen=seen_at,
     )
     db.commit()
-    ctx.push("system.status", data)
+    ctx.push("system.status", {**data, "status": status, "last_seen": iso(seen_at)})
 
 
 def handle_control_command(ctx: AppContext, db: Session, data: dict) -> None:
@@ -97,7 +116,7 @@ def handle_register(ctx: AppContext, db: Session, data: dict) -> None:
     role = str(data.get("role") or "expansion")
     if role not in VALID_ROLES:
         role = "expansion"
-    upsert_node(
+    node = upsert_node(
         db,
         node_id,
         role=role,
@@ -106,16 +125,23 @@ def handle_register(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
         ip_address=data.get("ip"),
         mac_address=data.get("mac"),
+        touch=False,
     )
     db.commit()
-    log.info("Dang ky node moi: %s role=%s ip=%s", node_id, role, data.get("ip"))
+    log.info(
+        "Dang ky node: %s role=%s ip=%s status=%s",
+        node_id,
+        role,
+        data.get("ip"),
+        node.status,
+    )
     ctx.push(
         "node.status",
         {
             "node_id": node_id,
             "name": data.get("name"),
             "role": role,
-            "status": "online",
+            "status": node.status,
             "ip": data.get("ip"),
             "timestamp": iso(now()),
         },

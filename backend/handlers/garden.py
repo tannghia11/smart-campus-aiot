@@ -166,7 +166,7 @@ def handle_garden_alert(ctx: AppContext, db: Session, data: dict) -> None:
 def handle_garden_register(ctx: AppContext, db: Session, data: dict) -> None:
     node_id = str(data.get("node_id") or "garden-01")
     name = str(data.get("name") or "Smart Garden Node")
-    upsert_node(
+    node = upsert_node(
         db,
         node_id,
         role="garden",
@@ -174,11 +174,12 @@ def handle_garden_register(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
         ip_address=data.get("ip"),
         mac_address=data.get("mac"),
+        touch=False,
     )
     get_garden_config(db, node_id).zone_name = str(data.get("zone") or name)
     db.commit()
-    ctx.push("node.status", {"node_id": node_id, "status": "online", "role": "garden"})
-    log.info("Dang ky Smart Garden node: %s", node_id)
+    ctx.push("node.status", {"node_id": node_id, "status": node.status, "role": "garden"})
+    log.info("Dang ky Smart Garden node: %s status=%s", node_id, node.status)
 
 
 __all__ = [
