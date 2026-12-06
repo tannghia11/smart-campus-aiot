@@ -37,6 +37,12 @@ def parse_dt(value: Any, default: datetime | None = None) -> datetime:
     if isinstance(value, datetime):
         return value.replace(tzinfo=None)
     text = str(value).strip()
+    numeric = text.lstrip("-").replace(".", "", 1)
+    if numeric.isdigit():
+        ts = float(text)
+        if ts > 1e11:  # milliseconds
+            ts /= 1000.0
+        return datetime.fromtimestamp(ts, tz=timezone.utc).astimezone().replace(tzinfo=None)
     if text.endswith("Z"):
         text = text[:-1] + "+00:00"
     try:
