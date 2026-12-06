@@ -1,11 +1,11 @@
 /*
  * =====================================================================
  *  SMART CAMPUS AIoT - SMART CLASSROOM A101 (Node ESP32)
- *  Firmware 2.1.0
+ *  Firmware 2.2.0
  *
  *  Chuc nang:
- *   - Cam bien: DHT22, BH1750, MQ135, PIR, flame, vibration
- *   - Relay 4 kenh (den + quat) + 2 nut nhan tai cho
+ *   - Cam bien: MQ135, PIR, HC-SR04, flame
+ *   - Relay 4 kenh (den + quat) + servo MG996R (cua) + 2 nut nhan tai cho
  *   - OLED SSD1306: trang thai phong + popup lenh giong noi
  *   - MQTT: telemetry 5s, heartbeat 6s, ACK lenh voice
  *   - Nhan noi dung OLED (status/mon/GV/si so/nhiet do/do am) tu Master
@@ -20,8 +20,7 @@
  *
  *  Thu vien can (Arduino IDE Library Manager):
  *   Adafruit GFX, Adafruit SSD1306,
- *   Adafruit DHT sensor library (+ Adafruit Unified Sensor),
- *   BH1750 (by claws), PubSubClient, ArduinoJson (v6 hoac v7).
+ *   PubSubClient, ArduinoJson (v6 hoac v7).
  *
  *  So do day: xem docs/DAU_DAY.md
  *  Hop dong topic: xem docs/MQTT_TOPICS.md muc 6, 7
@@ -35,6 +34,7 @@
 #include "oled_manager.h"
 #include "sensor_manager.h"
 #include "relay_manager.h"
+#include "door_manager.h"
 #include "classroom_logic.h"
 
 static void on_message(const String& topic, const String& payload) {
@@ -65,6 +65,7 @@ void setup() {
   Serial.println(F("===== SMART CLASSROOM A101 v" FIRMWARE_VERSION " ====="));
 
   relays_init();     // tat het relay truoc khi lam gi khac (an toan)
+  door_init();
   sensors_init();
   oled_init();
   wifi_init();

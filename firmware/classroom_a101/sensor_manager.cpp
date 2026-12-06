@@ -1,17 +1,12 @@
 #include <Wire.h>
-#include <DHT.h>
-#include <BH1750.h>
 #include "config.h"
 #include "sensor_manager.h"
 
-static DHT dht(PIN_DHT, DHT22);
-static BH1750 lightMeter;
-
 static SensorData current;
-static unsigned long lastSensorRead = 0;
-static unsigned long lastLuxRead = 0;
+static unsigned long lastAirRead = 0;
+static unsigned long lastUsRead = 0;
+static unsigned long lastDistanceMs = 0;
 static unsigned long lastMotionMs = 0;
-static bool bh1750Ok = false;
 static int airRawSmoothed = 0;
 
 static int readAirIndex() {
@@ -27,22 +22,44 @@ static int readAirIndex() {
   return constrain(idx, 0, 100);
 }
 
+static float readDistanceCm() {
+  digitalWrite(PIN_US_TRIG, LOW);
+  delayMicroseconds(2);
+  digitalWrite(PIN_US_TRIG, HIGH);
+  delayMicroseconds(10);
+  digitalWrite(PIN_US_TRIG, LOW);
+
+  unsigned long us = pulseIn(PIN_US_ECHO, HIGH, ULTRASONIC_TIMEOUT_US);
+  if (us == 0) return -1.0f;
+  float cm = (float)us * 0.0343f / 2.0f;
+  if (cm < 2.0f || cm > 400.0f) return -1.0f;
+  return cm;
+}
+
+static void updateDistance() {
+  float d = readDistanceCm();
+  if (d < 0) return;
+  if (current.distanceCm < 0) {
+    current.distanceCm = d;
+  } else {
+    current.distanceCm = (current.distanceCm * 3.0f + d) / 4.0f;
+  }
+  lastDistanceMs = millis();
+}
+
 void sensors_init() {
-  current.temperature = NAN;
-  current.humidity = NAN;
-  current.lux = -1;
   current.airIndex = 0;
   current.airRaw = 0;
   current.flame = false;
-  current.vibration = false;
   current.motion = false;
+  current.distanceCm = -1.0f;
+  current.personNear = false;
 
-  dht.begin();
-  bh1750Ok = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
-  if (!bh1750Ok) Serial.println(F("BH1750 init failed"));
   pinMode(PIN_PIR, INPUT);
+  pinMode(PIN_US_TRIG, OUTPUT);
+  digitalWrite(PIN_US_TRIG, LOW);
+  pinMode(PIN_US_ECHO, INPUT);
   pinMode(PIN_FLAME, INPUT);
-  pinMode(PIN_VIBRATION, INPUT);
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
 
@@ -50,18 +67,11 @@ void sensors_init() {
 }
 
 void sensors_force_read() {
-  float t = dht.readTemperature();
-  float h = dht.readHumidity();
-  if (!isnan(t)) current.temperature = t;
-  if (!isnan(h)) current.humidity = h;
-
-  if (bh1750Ok) {
-    float lux = lightMeter.readLightLevel();
-    if (lux >= 0) current.lux = lux;
-  }
-
   current.airIndex = readAirIndex();
   current.airRaw = airRawSmoothed;
+  updateDistance();
+  current.personNear = current.distanceCm > 0 &&
+                       current.distanceCm <= ULTRASONIC_PERSON_CM;
 }
 
 void sensors_update() {
@@ -69,27 +79,22 @@ void sensors_update() {
 
   // Chan so (doc lien tuc moi vong loop - nhe)
   current.flame = (digitalRead(PIN_FLAME) == FLAME_ACTIVE_LEVEL);
-  current.vibration = (digitalRead(PIN_VIBRATION) == VIBRATION_ACTIVE_LEVEL);
   bool pir = digitalRead(PIN_PIR) == HIGH;
   current.motion = pir;
   if (pir) lastMotionMs = now;
 
-  // DHT22 + MQ135 moi 2s
-  if (now - lastSensorRead >= SENSOR_READ_MS) {
-    lastSensorRead = now;
-    float t = dht.readTemperature();
-    float h = dht.readHumidity();
-    if (!isnan(t)) current.temperature = t;
-    if (!isnan(h)) current.humidity = h;
-    current.airIndex = readAirIndex();
-    current.airRaw = airRawSmoothed;
+  if (now - lastUsRead >= ULTRASONIC_READ_MS) {
+    lastUsRead = now;
+    updateDistance();
+    bool fresh = current.distanceCm > 0 && (now - lastDistanceMs) < 3000UL;
+    current.personNear = fresh && current.distanceCm <= ULTRASONIC_PERSON_CM;
   }
 
-  // BH1750 moi 1s
-  if (bh1750Ok && now - lastLuxRead >= LUX_READ_MS) {
-    lastLuxRead = now;
-    float lux = lightMeter.readLightLevel();
-    if (lux >= 0) current.lux = lux;
+  // MQ135 moi 2s
+  if (now - lastAirRead >= AIR_READ_MS) {
+    lastAirRead = now;
+    current.airIndex = readAirIndex();
+    current.airRaw = airRawSmoothed;
   }
 }
 
@@ -100,4 +105,8 @@ SensorData sensors_get() {
 bool sensors_motion_active() {
   if (current.motion) return true;
   return (millis() - lastMotionMs) < PRESENCE_TIMEOUT_MS;
+}
+
+bool sensors_person_near() {
+  return current.personNear;
 }

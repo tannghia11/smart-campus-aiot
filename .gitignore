@@ -15,3 +15,5 @@ env/
 logs/
 .DS_Store
 Thumbs.db
+firmware/**/config.local.h
+firmware/**/secrets.h

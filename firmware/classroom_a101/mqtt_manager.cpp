@@ -1,9 +1,14 @@
 #include <WiFi.h>
+#include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include "config.h"
 #include "mqtt_manager.h"
 
+#if MQTT_USE_TLS
+static WiFiClientSecure wifiClient;
+#else
 static WiFiClient wifiClient;
+#endif
 static PubSubClient mqtt(wifiClient);
 static unsigned long lastMqttAttempt = 0;
 
@@ -20,6 +25,13 @@ static void mqtt_callback(char* topic, byte* payload, unsigned int length) {
 }
 
 void mqtt_init() {
+#if MQTT_USE_TLS
+  if (String(MQTT_ROOT_CA).length() > 0) {
+    wifiClient.setCACert(MQTT_ROOT_CA);
+  } else {
+    wifiClient.setInsecure();
+  }
+#endif
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(mqtt_callback);
   mqtt.setBufferSize(MQTT_BUFFER_SIZE);
@@ -36,7 +48,14 @@ void mqtt_ensure() {
   lastMqttAttempt = now;
   String clientId = String(NODE_ID) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
 
-  if (mqtt.connect(clientId.c_str())) {
+  bool connected = false;
+  if (String(MQTT_USER).length() > 0) {
+    connected = mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS);
+  } else {
+    connected = mqtt.connect(clientId.c_str());
+  }
+
+  if (connected) {
     mqtt.subscribe(TOPIC_DISPLAY, 1);
     mqtt.subscribe(TOPIC_CONTROL, 1);
     Serial.println(F("MQTT connected"));

@@ -1,6 +1,10 @@
 #ifndef CLASSROOM_CONFIG_H
 #define CLASSROOM_CONFIG_H
 
+#if __has_include("config.local.h")
+#include "config.local.h"
+#endif
+
 // =====================================================================
 //  SMART CLASSROOM A101 - CAU HINH CHUNG
 //  Node dieu khien phong hoc: cam bien + relay 4 kenh
@@ -11,18 +15,38 @@
 // ----------------------- Danh tinh node -----------------------
 #define NODE_ID            "classroom_a101"
 #define NODE_NAME          "Classroom A101 Control Node"
-#define FIRMWARE_VERSION   "2.1.0"
+#define FIRMWARE_VERSION   "2.2.0"
 #define DEFAULT_ROOM       "A101"
 #define ROOM_LOCATION      "Phong hoc A101"
 
 // ----------------------- WiFi -----------------------
+#ifndef WIFI_SSID
 #define WIFI_SSID          "YOUR_WIFI_SSID"
+#endif
+#ifndef WIFI_PASSWORD
 #define WIFI_PASSWORD      "YOUR_WIFI_PASSWORD"
+#endif
 #define WIFI_RETRY_MS      10000UL
 
 // ----------------------- MQTT -----------------------
-#define MQTT_HOST          "192.168.1.100"
-#define MQTT_PORT          1883
+#ifndef MQTT_HOST
+#define MQTT_HOST          "o0057f6f.ala.us-east-1.emqxsl.com"
+#endif
+#ifndef MQTT_PORT
+#define MQTT_PORT          8883
+#endif
+#ifndef MQTT_USER
+#define MQTT_USER          ""
+#endif
+#ifndef MQTT_PASS
+#define MQTT_PASS          ""
+#endif
+#ifndef MQTT_USE_TLS
+#define MQTT_USE_TLS       1
+#endif
+#ifndef MQTT_ROOT_CA
+#define MQTT_ROOT_CA       ""
+#endif
 #define MQTT_RETRY_MS      5000UL
 #define MQTT_BUFFER_SIZE   1024
 #define MQTT_KEEPALIVE_S   15
@@ -35,20 +59,34 @@
 #define TOPIC_DATA         "campus/classroom/a101/data"       // node -> Master (telemetry)
 #define TOPIC_ACK          "campus/classroom/a101/ack"        // node -> Master/PC (xac nhan lenh voice)
 #define TOPIC_ALERT        "campus/system/alert"              // node -> Master (canh bao)
+#define TOPIC_MASTER_STATUS "campus/system/status"            // node master dung chung -> Master
+#define MASTER_NODE_ID     "master"
+#ifndef SHARED_MASTER
+#define SHARED_MASTER      1
+#endif
 
 // ----------------------- Chan cam bien / thiet bi (ESP32 DevKit) -----------------------
-// Bus I2C dung chung: OLED SSD1306 (0x3C) + BH1750 (0x23)
+// Bus I2C dung cho OLED SSD1306 (0x3C)
 #define I2C_SDA            21
 #define I2C_SCL            22
 #define OLED_ADDRESS       0x3C
 #define OLED_WIDTH         128
 #define OLED_HEIGHT        64
 
-#define PIN_DHT            4      // DHT22: nhiet do / do am
 #define PIN_PIR            13     // PIR HC-SR501: phat hien chuyen dong
 #define PIN_MQ135          34     // MQ135: khoi / chat luong khong khi (ADC1, chi input)
 #define PIN_FLAME          27     // Cam bien lua (digital out)
-#define PIN_VIBRATION      14     // Cam bien rung SW-520 (digital out)
+#define PIN_US_TRIG        12
+#define PIN_US_ECHO        5
+
+#define PIN_DOOR_SERVO     15
+#define DOOR_SERVO_FREQ_HZ 50
+#define DOOR_SERVO_CHANNEL 3
+#define DOOR_SERVO_RESOLUTION 16
+#define DOOR_SERVO_CLOSED_ANGLE 0
+#define DOOR_SERVO_OPEN_ANGLE 90
+#define DOOR_SERVO_PULSE_MIN_US 500
+#define DOOR_SERVO_PULSE_MAX_US 2500
 
 // Relay 4 kenh ACTIVE-LOW (muc 0 = BAT)
 #define PIN_RELAY_LIGHT    25     // IN1 - DEN phong hoc
@@ -66,8 +104,11 @@
 #define PIN_LED_ALERT      2      // LED tren board ESP32 (canh bao lua)
 
 // ----------------------- Chu ky lam viec -----------------------
-#define SENSOR_READ_MS       2000UL   // DHT22 doc moi 2s
-#define LUX_READ_MS          1000UL   // BH1750 doc moi 1s
+#define AIR_READ_MS          2000UL   // MQ135 doc moi 2s
+#define ULTRASONIC_READ_MS   500UL    // HC-SR04 doc moi 0.5s
+#define ULTRASONIC_TIMEOUT_US 30000UL
+#define ULTRASONIC_PERSON_CM 120.0
+#define DOOR_AUTO_CLOSE_MS   8000UL
 #define DATA_PUBLISH_MS      5000UL   // publish telemetry moi 5s
 #define HEARTBEAT_MS         6000UL   // heartbeat moi 6s (retained)
 #define OLED_REFRESH_MS      1000UL   // ve lai OLED moi 1s
@@ -75,13 +116,9 @@
 #define ALERT_BANNER_MS     10000UL   // dong canh bao giu tren OLED
 
 // ----------------------- Nguong logic AUTO -----------------------
-#define LIGHT_ON_LUX          100.0    // bat den khi co nguoi va lux < 100
-#define LIGHT_OFF_LUX         150.0    // tat den khi sang ban ngoai vuot muc nay
 #define PRESENCE_TIMEOUT_MS   60000UL  // sau 60s khong co chuyen dong = khong con nguoi
-#define FAN_ON_TEMP           30.0     // bat quat khi nhiet do >= 30C
-#define FAN_ON_AIR            60       // hoac chi so khong khi >= 60/100
-#define FAN_OFF_TEMP          28.5     // tat quat khi nhiet do <= 28.5C
-#define FAN_OFF_AIR           50       // VA chi so khong khi <= 50/100
+#define FAN_ON_AIR            60       // bat quat khi chi so khong khi >= 60/100
+#define FAN_OFF_AIR           50       // tat quat khi chi so khong khi <= 50/100
 #define MANUAL_TIMEOUT_MS     1800000UL // dieu khien tay 30 phut roi tu ve AUTO
 #define AIR_ALERT_LEVEL       80       // canh bao chat luong khong khi khi >= 80/100
 
@@ -92,7 +129,6 @@
 
 // Muc logic cua chan canh bao (phu thuoc module, kiem tra DAU_DAY.md)
 #define FLAME_ACTIVE_LEVEL     LOW     // LOW = phat hien lua (module IR flame thuong)
-#define VIBRATION_ACTIVE_LEVEL LOW     // LOW = phat hien rung
 #define ALERT_DEDUP_MS         60000UL // moi ma canh bao chi gui lai sau 60s
 
 #endif  // CLASSROOM_CONFIG_H

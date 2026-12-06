@@ -6,12 +6,14 @@
 #include "wifi_manager.h"
 #include "sensor_manager.h"
 #include "relay_manager.h"
+#include "door_manager.h"
 #include "oled_manager.h"
 
 // ===================== Trang thai noi bo =====================
 static String scene = "WAITING";
 static String deviceMode = "auto";        // auto | manual
 static unsigned long manualUntil = 0;     // het han override manual
+static unsigned long doorManualUntil = 0;
 
 // Noi dung OLED tu Master (topic display)
 static OledData oled;
@@ -25,7 +27,6 @@ static unsigned long lastOledPush = 0;
 
 // Canh bao + dedup
 static unsigned long lastFireAlert = 0;
-static unsigned long lastVibAlert = 0;
 static unsigned long lastAirAlert = 0;
 
 // Buzzer (non-blocking)
@@ -87,13 +88,35 @@ static void publish_registration() {
   doc["firmware"] = FIRMWARE_VERSION;
   doc["ip"] = WiFi.localIP().toString();
   doc["mac"] = WiFi.macAddress();
-  doc["sensors"] = "dht22,bh1750,mq135,pir,flame,vibration";
-  doc["devices"] = "light,fan";
+  doc["sensors"] = "mq135,pir,hcsr04,flame";
+  doc["devices"] = "light,fan,door";
 
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_REGISTER, out, true);
 }
+
+#if SHARED_MASTER
+static void publish_master_heartbeat() {
+  DynamicJsonDocument doc(512);
+  doc["node_id"] = MASTER_NODE_ID;
+  doc["role"] = "master";
+  doc["status"] = "online";
+  doc["name"] = "Smart Campus Master (classroom shared)";
+  doc["firmware"] = String(FIRMWARE_VERSION) + "+master";
+  doc["ip"] = WiFi.localIP().toString();
+  doc["mac"] = WiFi.macAddress();
+  doc["rssi"] = WiFi.RSSI();
+  doc["uptime"] = millis() / 1000UL;
+  doc["free_heap"] = ESP.getFreeHeap();
+  doc["source"] = NODE_ID;
+  doc["timestamp"] = epochText();
+
+  String out;
+  serializeJson(doc, out);
+  mqtt_publish(TOPIC_MASTER_STATUS, out, true);
+}
+#endif
 
 static void publish_heartbeat() {
   unsigned long now = millis();
@@ -118,12 +141,16 @@ static void publish_heartbeat() {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_STATUS, out, true);
+
+#if SHARED_MASTER
+  publish_master_heartbeat();
+#endif
 }
 
 static void publish_data() {
   SensorData s = sensors_get();
 
-  DynamicJsonDocument doc(768);
+  DynamicJsonDocument doc(1024);
   doc["node_id"] = NODE_ID;
   doc["room"] = DEFAULT_ROOM;
   doc["name"] = NODE_NAME;
@@ -135,14 +162,14 @@ static void publish_data() {
   doc["free_heap"] = ESP.getFreeHeap();
   // KHONG gui "status": Master la nguon su that cho trang thai phong.
   // Gui status tu telemetry se ghi de noi dung OLED vua cap nhat tu web.
-  if (!isnan(s.temperature)) doc["temp"] = s.temperature;
-  if (!isnan(s.humidity)) doc["humidity"] = s.humidity;
   doc["air"] = s.airIndex;
-  if (s.lux >= 0) doc["lux"] = (int)s.lux;
   doc["light"] = relay_light_on() ? "on" : "off";
   doc["fan"] = relay_fan_on() ? "on" : "off";
+  doc["door"] = door_is_open() ? "open" : "closed";
   doc["mode"] = deviceMode;
-  doc["presence"] = s.motion;
+  doc["presence"] = sensors_motion_active() || s.personNear;
+  doc["person_near"] = s.personNear;
+  if (s.distanceCm > 0) doc["distance_cm"] = (int)s.distanceCm;
   doc["timestamp"] = epochText();
 
   String out;
@@ -189,26 +216,26 @@ static void publish_alert(const char* level, const char* code, const String& mes
 
 // ===================== Dieu khien AUTO =====================
 static void apply_auto_control() {
-  if (deviceMode != "auto") return;
-  if (scene == "MAINTENANCE") return;   // bao tri: tam dung logic tu dong
-
   SensorData s = sensors_get();
-  if (isnan(s.temperature)) return;
+
+  if (scene != "MAINTENANCE") {
+    bool doorHold = millis() < doorManualUntil;
+    bool doorKeepOpen = doorHold ? door_is_open() : s.personNear;
+    door_update(doorKeepOpen);
+  }
+
+  if (deviceMode != "auto") return;
 
   bool someone = sensors_motion_active();
 
-  // Den: co nguoi + thieu sang -> bat; khong nguoi / sang ban ngoai -> tat
-  if (someone && s.lux >= 0 && s.lux < LIGHT_ON_LUX) {
-    relay_set_light(true);
-  } else if (!someone || (s.lux >= 0 && s.lux > LIGHT_OFF_LUX)) {
-    relay_set_light(false);
-  }
+  // Den: co nguoi -> bat; khong con nguoi -> tat (PIR, khong co cam bien lux)
+  relay_set_light(someone);
 
-  // Quat: nong / khong khi kem -> bat; lanh lai + khong khi tot -> tat (hysteresis)
+  // Quat: khong khi kem -> bat; khong khi tot -> tat (hysteresis)
   bool fanOn = relay_fan_on();
-  if (!fanOn && (s.temperature >= FAN_ON_TEMP || s.airIndex >= FAN_ON_AIR)) {
+  if (!fanOn && s.airIndex >= FAN_ON_AIR) {
     relay_set_fan(true);
-  } else if (fanOn && s.temperature <= FAN_OFF_TEMP && s.airIndex <= FAN_OFF_AIR) {
+  } else if (fanOn && s.airIndex <= FAN_OFF_AIR) {
     relay_set_fan(false);
   }
 }
@@ -231,14 +258,6 @@ static void check_alerts() {
   } else if (ledAlertOn) {
     digitalWrite(PIN_LED_ALERT, LOW);
     ledAlertOn = false;
-  }
-
-  // RUNG - warning
-  if (s.vibration && now - lastVibAlert > ALERT_DEDUP_MS) {
-    lastVibAlert = now;
-    publish_alert("warning", "CLASSROOM_VIBRATION",
-                  "A101: Phat hien rung dong");
-    buzz(2, 120, 120);
   }
 
   // KHONG KHI - warning (chi so tuong doi, khong phai ppm)
@@ -273,19 +292,48 @@ static void handle_control(DynamicJsonDocument& doc) {
       return;
     }
     bool on = (state == "on");
-    if (cmd == "light") relay_set_light(on); else relay_set_fan(on);
+    String device = (cmd == "light") ? "DEN" : "QUAT";
+    String msg;
+    if (modeField == "auto") {
+      deviceMode = "auto";
+      manualUntil = 0;
+      apply_auto_control();
+      msg = "CHE DO AUTO " + device;
+    } else {
+      if (cmd == "light") relay_set_light(on); else relay_set_fan(on);
 
-    // Dieu khien truc tiep = override manual (tu ve auto sau MANUAL_TIMEOUT)
-    if (modeField != "auto") {
+      // Dieu khien truc tiep = override manual (tu ve auto sau MANUAL_TIMEOUT)
       deviceMode = "manual";
       manualUntil = millis() + MANUAL_TIMEOUT_MS;
+      msg = String(on ? "DA BAT " : "DA TAT ") + device + " PHONG " + DEFAULT_ROOM;
     }
-
-    String device = (cmd == "light") ? "DEN" : "QUAT";
-    String msg = String(on ? "DA BAT " : "DA TAT ") + device + " PHONG " + DEFAULT_ROOM;
     publish_ack(requestId, cmd, "SUCCESS", "SET_DEVICE", msg, state, JsonVariant());
     if (fromVoice) {
       oled_voice_popup("VOICE", String(on ? "DA BAT " : "DA TAT ") + device);
+      buzz(1, 80, 50);
+    }
+    publish_data();
+    return;
+  }
+
+  if (cmd == "door") {
+    String state = doc["state"] | "";
+    if (fromVoice) oled_voice_popup("DANG XU LY", "LENH CUA");
+    String normalized = (state == "close") ? "closed" : state;
+    if (normalized != "open" && normalized != "closed") {
+      publish_ack(requestId, cmd, "REJECTED", "SET_DOOR",
+                  "TRANG THAI CUA KHONG HOP LE", "", JsonVariant());
+      if (fromVoice) oled_voice_popup("VOICE", "LENH KHONG RO");
+      return;
+    }
+    bool open = (normalized == "open");
+    door_set(open);
+    doorManualUntil = millis() + MANUAL_TIMEOUT_MS;
+    String msg = open ? "DA MO CUA PHONG " : "DA DONG CUA PHONG ";
+    msg += DEFAULT_ROOM;
+    publish_ack(requestId, cmd, "SUCCESS", "SET_DOOR", msg, normalized, JsonVariant());
+    if (fromVoice) {
+      oled_voice_popup("VOICE", open ? "DA MO CUA" : "DA DONG CUA");
       buzz(1, 80, 50);
     }
     publish_data();
@@ -320,33 +368,17 @@ static void handle_control(DynamicJsonDocument& doc) {
 
     DynamicJsonDocument data(128);
     String msg;
-    if (device == "temperature") {
-      if (isnan(s.temperature)) {
-        publish_ack(requestId, cmd, "FAILED", "GET_SENSOR",
-                    "CHUA DOC DUOC NHIET DO", "", JsonVariant());
-        return;
-      }
-      data["temperature"] = s.temperature;
-      msg = "NHIET DO " + String(s.temperature, 1) + " DO C";
-    } else if (device == "humidity") {
-      if (isnan(s.humidity)) {
-        publish_ack(requestId, cmd, "FAILED", "GET_SENSOR",
-                    "CHUA DOC DUOC DO AM", "", JsonVariant());
-        return;
-      }
-      data["humidity"] = s.humidity;
-      msg = "DO AM " + String(s.humidity, 1) + " PHAN TRAM";
-    } else if (device == "air") {
+    if (device == "air") {
       data["air"] = s.airIndex;
       msg = "CHI SO KHONG KHI " + String(s.airIndex) + " TRAM";
-    } else if (device == "light") {
-      if (s.lux < 0) {
+    } else if (device == "distance") {
+      if (s.distanceCm < 0) {
         publish_ack(requestId, cmd, "FAILED", "GET_SENSOR",
-                    "CHUA DOC DUOC ANH SANG", "", JsonVariant());
+                    "CHUA DOC DUOC KHOANG CACH", "", JsonVariant());
         return;
       }
-      data["lux"] = (int)s.lux;
-      msg = "ANH SANG " + String((int)s.lux) + " LUX";
+      data["distance_cm"] = (int)s.distanceCm;
+      msg = "KHOANG CACH " + String((int)s.distanceCm) + " CM";
     } else {
       publish_ack(requestId, cmd, "REJECTED", "GET_SENSOR",
                   "KHONG RO THIET BI", "", JsonVariant());
@@ -370,9 +402,12 @@ static void handle_control(DynamicJsonDocument& doc) {
     } else {
       deviceMode = "auto";
       manualUntil = 0;
+      doorManualUntil = 0;
+      apply_auto_control();
     }
     publish_ack(requestId, cmd, "SUCCESS", "SET_MODE",
                 "CHE DO " + deviceMode, deviceMode, JsonVariant());
+    publish_data();
     return;
   }
 
@@ -392,8 +427,7 @@ static void handle_display(DynamicJsonDocument& doc) {
   if (!doc["teacher"].isNull()) oled.teacher = String((const char*)doc["teacher"]);
   if (!doc["students"].isNull()) oled.students = String((const char*)doc["students"]);
 
-  // Neu Master gui nhiet do / do am (tu web hoac DB) thi uu tien hien thi,
-  // nguoc lai tiep tuc lay tu cam bien DHT22.
+  // Nhiet do / do am chi lay tu Master (web hoac DB) - node khong con cam bien DHT22.
   remoteTemp = !doc["temp"].isNull();
   if (remoteTemp) oled.tempText = String(doc["temp"].as<float>(), 1) + "C";
   remoteHumid = !doc["humidity"].isNull();
@@ -429,7 +463,7 @@ void logic_init() {
   oled.students = "--";
   oled.tempText = "--";
   oled.humidText = "--";
-  oled.deviceLine = "D:TAT Q:TAT AUTO";
+  oled.deviceLine = "D:TAT Q:TAT C:DONG A";
   oled.mqttUp = false;
   oled.wifiUp = false;
   oled_show(oled);
@@ -438,6 +472,9 @@ void logic_init() {
 void logic_on_mqtt_connected() {
   publish_registration();
   publish_data();
+#if SHARED_MASTER
+  publish_master_heartbeat();
+#endif
   lastHeartbeat = 0;
 }
 
@@ -491,32 +528,19 @@ void logic_update() {
   // OLED moi 1s
   if (now - lastOledPush >= OLED_REFRESH_MS) {
     lastOledPush = now;
-    SensorData s = sensors_get();
 
     oled.scene = scene;
-    if (!remoteTemp) {
-      if (!isnan(s.temperature)) {
-        oled.tempText = String(s.temperature, 1) + "C";
-      } else {
-        oled.tempText = "--C";
-      }
-    }
-    if (!remoteHumid) {
-      if (!isnan(s.humidity)) {
-        oled.humidText = String(s.humidity, 0) + "%";
-      } else {
-        oled.humidText = "--%";
-      }
-    }
+    if (!remoteTemp) oled.tempText = "--C";
+    if (!remoteHumid) oled.humidText = "--%";
 
     String line = "D:";
     line += relay_light_on() ? "BAT" : "TAT";
     line += " Q:";
     line += relay_fan_on() ? "BAT" : "TAT";
+    line += " C:";
+    line += door_is_open() ? "MO" : "DONG";
     line += " ";
-    line += (deviceMode == "auto") ? "AUTO" : "MAN";
-    line += " K:";
-    line += String(s.airIndex);
+    line += (deviceMode == "auto") ? "A" : "M";
     oled.deviceLine = line;
 
     oled.mqttUp = mqtt_connected();
