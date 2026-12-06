@@ -134,6 +134,12 @@ def control_classroom_device(
     ok = send_command(ctx, db, row.node_id, command, source="dashboard")
     if payload.device == "mode":
         ctx.push("classroom.update", serialize_classroom(db, row))
+    elif ok:
+        # Cap nhat ngay de Dashboard doi nhan nut, khong phai doi telemetry/ACK.
+        setattr(row, f"{payload.device}_state", state)
+        row.updated_at = now()
+        db.commit()
+        ctx.push("classroom.update", serialize_classroom(db, row))
     return {
         "room_id": rid,
         "node_id": row.node_id,
