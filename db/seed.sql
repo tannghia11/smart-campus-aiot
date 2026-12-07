@@ -18,22 +18,20 @@ ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), role = VALUES(role), stat
 -- ---------------------------------------------------------------------
 -- 2. NGUOI DUNG (Sinh vien / Giang vien / Nhan vien / Khach)
 --    RFID UID 8 ky tu hex, Bien so theo format 51A-12345
---    finger_id: ID template van tay R305 (enroll tren node qua Serial,
---               chay: "e <id>" trong Serial Monitor cua classroom_a101)
 -- ---------------------------------------------------------------------
-INSERT INTO users (user_code, full_name, user_type, rfid_uid, finger_id, plate_number, balance, phone, email, department, face_image, status) VALUES
-('SV2001001', 'Nguyen Van An',    'student', 'A1B2C3D4', 1, '51A-12345', 250000.00, '0901000001', 'an.nguyen@sv.edu.vn',    'Cong nghe thong tin', '/faces/sv2001001.jpg', 'active'),
-('SV2001002', 'Tran Thi Binh',    'student', 'B2C3D4E5', 2, '51A-12346', 185000.00, '0901000002', 'binh.tran@sv.edu.vn',     'Ky thuat phan mem',   '/faces/sv2001002.jpg', 'active'),
-('SV2001003', 'Le Van Cuong',     'student', 'C3D4E5F6', 3, '51B-22345', 320000.00, '0901000003', 'cuong.le@sv.edu.vn',      'Dien tu vien thong', '/faces/sv2001003.jpg', 'active'),
-('SV2001004', 'Pham Thi Dung',    'student', 'D4E5F6A7', 4, '51B-22346',  95000.00, '0901000004', 'dung.pham@sv.edu.vn',     'Cong nghe thong tin', '/faces/sv2001004.jpg', 'active'),
-('SV2001005', 'Hoang Van Em',     'student', 'E5F6A7B8', 5, '51B-22347', 410000.00, '0901000005', 'em.hoang@sv.edu.vn',      'Tu dong hoa',        '/faces/sv2001005.jpg', 'active'),
-('SV2001006', 'Do Van Giang',     'student', 'F6A7B8C9', NULL, '51C-32345', 15000.00, '0901000006', 'giang.do@sv.edu.vn',    'Khoa hoc may tinh',   '/faces/sv2001006.jpg', 'active'),
-('GV1002001', 'Bui Thi Lan',      'teacher', 'A7B8C9D0', 6, '30H-11223', 480000.00, '0902000001', 'lan.bui@gv.edu.vn',       'Khoa hoc may tinh',   '/faces/gv1002001.jpg', 'active'),
-('GV1002002', 'Vu Van Mai',       'teacher', 'B8C9D0E1', 7, '30H-11224', 455000.00, '0902000002', 'mai.vu@gv.edu.vn',        'Toan - Tin hoc',      '/faces/gv1002002.jpg', 'active'),
-('NV1003001', 'Nguyen Van Nam',   'staff',   'C9D0E1F2', 8, '51D-42345', 620000.00, '0903000001', 'nam.nguyen@uni.edu.vn',   'Van phong khoa',      '/faces/nv1003001.jpg', 'active'),
-('NV1003002', 'Tran Thi Oanh',    'staff',   'D0E1F2A3', NULL, NULL,       300000.00, '0903000002', 'oanh.tran@uni.edu.vn',   'Phong IT',           '/faces/nv1003002.jpg', 'active'),
-('KH1004001', 'Khach vang lai',   'visitor', 'E1F2A3B4', NULL, '51X-99999', 50000.00, '0904000001', 'khach01@gmail.com',      'Khach',              NULL, 'active'),
-('KH1004002', 'Khach vang lai 2', 'visitor', 'F2A3B4C5', NULL, '51X-99998', 50000.00, '0904000002', 'khach02@gmail.com',      'Khach',              NULL, 'blocked')
+INSERT INTO users (user_code, full_name, user_type, rfid_uid, plate_number, balance, phone, email, department, face_image, status) VALUES
+('SV2001001', 'Nguyen Van An',    'student', 'A1B2C3D4', '51A-12345', 250000.00, '0901000001', 'an.nguyen@sv.edu.vn',    'Cong nghe thong tin', '/faces/sv2001001.jpg', 'active'),
+('SV2001002', 'Tran Thi Binh',    'student', 'B2C3D4E5', '51A-12346', 185000.00, '0901000002', 'binh.tran@sv.edu.vn',     'Ky thuat phan mem',   '/faces/sv2001002.jpg', 'active'),
+('SV2001003', 'Le Van Cuong',     'student', 'C3D4E5F6', '51B-22345', 320000.00, '0901000003', 'cuong.le@sv.edu.vn',      'Dien tu vien thong', '/faces/sv2001003.jpg', 'active'),
+('SV2001004', 'Pham Thi Dung',    'student', 'D4E5F6A7', '51B-22346',  95000.00, '0901000004', 'dung.pham@sv.edu.vn',     'Cong nghe thong tin', '/faces/sv2001004.jpg', 'active'),
+('SV2001005', 'Hoang Van Em',     'student', 'E5F6A7B8', '51B-22347', 410000.00, '0901000005', 'em.hoang@sv.edu.vn',      'Tu dong hoa',        '/faces/sv2001005.jpg', 'active'),
+('SV2001006', 'Do Van Giang',     'student', 'F6A7B8C9', '51C-32345', 15000.00, '0901000006', 'giang.do@sv.edu.vn',    'Khoa hoc may tinh',   '/faces/sv2001006.jpg', 'active'),
+('GV1002001', 'Bui Thi Lan',      'teacher', 'A7B8C9D0', '30H-11223', 480000.00, '0902000001', 'lan.bui@gv.edu.vn',       'Khoa hoc may tinh',   '/faces/gv1002001.jpg', 'active'),
+('GV1002002', 'Vu Van Mai',       'teacher', 'B8C9D0E1', '30H-11224', 455000.00, '0902000002', 'mai.vu@gv.edu.vn',        'Toan - Tin hoc',      '/faces/gv1002002.jpg', 'active'),
+('NV1003001', 'Nguyen Van Nam',   'staff',   'C9D0E1F2', '51D-42345', 620000.00, '0903000001', 'nam.nguyen@uni.edu.vn',   'Van phong khoa',      '/faces/nv1003001.jpg', 'active'),
+('NV1003002', 'Tran Thi Oanh',    'staff',   'D0E1F2A3', NULL,       300000.00, '0903000002', 'oanh.tran@uni.edu.vn',   'Phong IT',           '/faces/nv1003002.jpg', 'active'),
+('KH1004001', 'Khach vang lai',   'visitor', 'E1F2A3B4', '51X-99999', 50000.00, '0904000001', 'khach01@gmail.com',      'Khach',              NULL, 'active'),
+('KH1004002', 'Khach vang lai 2', 'visitor', 'F2A3B4C5', '51X-99998', 50000.00, '0904000002', 'khach02@gmail.com',      'Khach',              NULL, 'blocked')
 ON DUPLICATE KEY UPDATE full_name = VALUES(full_name), department = VALUES(department), face_image = VALUES(face_image);
 
 -- ---------------------------------------------------------------------
@@ -46,7 +44,7 @@ INSERT INTO nodes (node_id, name, role, location, firmware, ip_address, status) 
 ('pool-01',     'Smart Swimming Pool Node','pool',    'Ho boi',         '1.0.0',  '192.168.1.12',  'offline'),
 ('garden-01',   'Smart Garden Node',      'garden',   'Vuon truong',    '1.0.0',  '192.168.1.13',  'offline'),
 ('garden-02',   'Smart Garden Node 2',    'garden',   'Vuon sau truong','1.0.0',  '192.168.1.14',  'offline'),
-('classroom_a101','Classroom A101 Node', 'expansion','Phong hoc A101', '2.1.0',  '192.168.1.15',  'offline'),
+('classroom_a101','Classroom A101 Node', 'expansion','Phong hoc A101', '2.2.0',  '192.168.1.15',  'offline'),
 ('expansion-01','Future Expansion Node',  'expansion','Khu thi nghiem','0.1.0',  '192.168.1.20',  'offline')
 ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role), location = VALUES(location);
 
@@ -151,21 +149,9 @@ VALUES
 -- ---------------------------------------------------------------------
 -- 9. SMART CLASSROOM - Trang thai ban dau phong hoc A101
 -- ---------------------------------------------------------------------
-INSERT INTO classroom_states (room_id, node_id, room_name, status, subject, teacher, students, temp, humidity, light_state, fan_state, device_mode, air_quality)
-VALUES ('A101', 'classroom_a101', 'Phong hoc A101', 'WAITING', NULL, NULL, NULL, 28.50, 65.00, 'off', 'off', 'auto', 42.00)
+INSERT INTO classroom_states (room_id, node_id, room_name, status, subject, teacher, students, temp, humidity, light_state, fan_state, device_mode, air_quality, distance_cm, person_near, door_state)
+VALUES ('A101', 'classroom_a101', 'Phong hoc A101', 'WAITING', NULL, NULL, NULL, 28.50, 65.00, 'off', 'off', 'auto', 42.00, NULL, FALSE, 'closed')
 ON DUPLICATE KEY UPDATE room_name = VALUES(room_name), node_id = VALUES(node_id);
-
-INSERT INTO classroom_access_logs (room_id, node_id, finger_id, user_id, result, confidence, created_at)
-SELECT 'A101', 'classroom_a101', u.finger_id, u.id, 'granted', 180, NOW() - INTERVAL t.offset_min MINUTE
-FROM (
-    SELECT 'GV1002001' AS code, 30 AS offset_min
-    UNION ALL SELECT 'SV2001001', 25
-    UNION ALL SELECT 'SV2001002', 22
-    UNION ALL SELECT 'SV2001003', 18
-    UNION ALL SELECT 'SV2001004', 12
-    UNION ALL SELECT 'SV2001005', 8
-) t JOIN users u ON u.user_code = t.code
-WHERE NOT EXISTS (SELECT 1 FROM classroom_access_logs WHERE room_id = 'A101');
 
 -- Xac nhan du lieu da nap
 SELECT 'users' AS bang, COUNT(*) AS so_dong FROM users
@@ -176,5 +162,4 @@ UNION ALL SELECT 'shower_system_logs', COUNT(*) FROM shower_system_logs
 UNION ALL SELECT 'garden_logs', COUNT(*) FROM garden_logs
 UNION ALL SELECT 'alerts', COUNT(*) FROM alerts
 UNION ALL SELECT 'nodes', COUNT(*) FROM nodes
-UNION ALL SELECT 'system_settings', COUNT(*) FROM system_settings
-UNION ALL SELECT 'classroom_access_logs', COUNT(*) FROM classroom_access_logs;
+UNION ALL SELECT 'system_settings', COUNT(*) FROM system_settings;

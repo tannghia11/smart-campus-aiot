@@ -1,0 +1,17 @@
+#ifndef GARDEN_CONFIG_LOCAL_H
+#define GARDEN_CONFIG_LOCAL_H
+
+#define WIFI_SSID "YOUR_WIFI_SSID"
+#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+
+#define MQTT_HOST "o0057f6f.ala.us-east-1.emqxsl.com"
+#define MQTT_PORT 8883
+#define MQTT_USE_TLS 1
+#define MQTT_USER "campus-master"
+#define MQTT_PASS "YOUR_EMQX_PASSWORD"
+#define MQTT_ROOT_CA ""
+
+// 1 = node tu tuoi khi mode auto va khong co Master (mac dinh 0)
+#define LOCAL_AUTO_ENABLED 0
+
+#endif

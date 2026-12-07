@@ -17,7 +17,7 @@ rong, khong bat buoc.
 5. [Tao file .env](#5-tao-file-env)
 6. [Khoi tao du lieu mau](#6-khoi-tao-du-lieu-mau)
 7. [Chay Master](#7-chay-master)
-8. [Chay simulator](#8-chay-simulator)
+8. [Nap firmware & chay mach that](#8-nap-firmware--chay-mach-that)
 9. [Chay Frontend & dang nhap](#9-chay-frontend--dang-nhap)
 10. [Truc suong co loi](#10-truc-suong-co-loi)
 
@@ -275,9 +275,9 @@ NODE_OFFLINE_SECONDS=90
 python tools/init_db.py
 ```
 
-Lenh nay lam 3 viec: tao database -> nap `db/schema.sql` (13 bang + 2 view) ->
+Lenh nay lam 3 viec: tao database -> nap `db/schema.sql` (12 bang + 2 view) ->
 nap `db/seed.sql` (12 user, 7 node, 30 log ho boi, 20 log voi phun, 200 ban ghi
-moi truong, 1 canh bao, 1 classroom + 6 access log).
+moi truong, 1 canh bao, 1 classroom).
 
 Ket qua mong doi:
 
@@ -288,10 +288,9 @@ Ket qua mong doi:
   [OK] seed: 9 cau lenh
 
 Ket qua:
-  13 bang: auth_accounts, users, parking_logs, swimming_pool_logs,
+  12 bang: auth_accounts, users, parking_logs, swimming_pool_logs,
            shower_system_logs, system_settings, garden_logs, garden_nodes,
-           nodes, alerts, control_commands, classroom_states,
-           classroom_access_logs
+           nodes, alerts, control_commands, classroom_states
   2 view : v_parking_occupied, v_garden_latest
     - users                   12 dong
     - swimming_pool_logs      30 dong
@@ -370,47 +369,63 @@ Stop-Process -Name python -Force
 
 ---
 
-## 8. Chay simulator
+## 8. Nap firmware & chay mach that
 
-Khong co phan cung? Mo terminal **thu hai**:
+He thong **khong con simulator** — moi du lieu phai den tu mach ESP32 that.
+Repo co san firmware cho 2 node; 2 node con lai can firmware tu nhom phan cung.
+
+| Node | Firmware trong repo | Trang thai |
+|---|---|---|
+| `classroom_a101` | `firmware/classroom_a101/` | San sang |
+| `garden-01` | `firmware/garden_01/` | San sang |
+| `parking-01` | — | Nhom phan cung cung cap |
+| `pool-01` | — | Nhom phan cung cung cap |
+
+### 8.1. Nap classroom_a101 (phong hoc)
+
+1. Cai **Arduino IDE** + board ESP32, chon **ESP32 Dev Module**, Upload speed
+   921600, Flash 4MB.
+2. Cai thu vien (Library Manager): Adafruit GFX, Adafruit SSD1306, PubSubClient,
+   ArduinoJson (v6 hoac v7).
+3. Copy va dien cau hinh ca nhan:
+
+   ```bash
+   copy firmware\classroom_a101\config.local.h.example firmware\classroom_a101\config.local.h
+   ```
+
+   Dien `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_PASS` (EMQX `campus-master`).
+   `MQTT_ROOT_CA=""` dung `setInsecure()`; co CA EMQX thi dan PEM vao.
+4. Mo `firmware/classroom_a101/classroom_a101.ino`, bam **Upload**, theo doi
+   Serial 115200. Xem chi tiet: `firmware/classroom_a101/README.md` va so do
+   day `docs/DAU_DAY.md`.
+
+### 8.2. Nap garden_01 (vuon)
+
+1. Cung board **ESP32 Dev Module**.
+2. Thu vien: Adafruit DHT sensor + Adafruit Unified Sensor, BH1750 (by claws),
+   PubSubClient, ArduinoJson.
+3. Copy `firmware/garden_01/config.local.h.example` -> `config.local.h`, dien
+   WiFi/MQTT.
+4. Hieu chuan cam bien analog trong `config.h` (`SOIL_RAW_DRY/WET`,
+   `WATER_RAW_EMPTY/FULL`) bang lenh Serial `status`.
+5. Mo `firmware/garden_01/garden_01.ino`, **Upload**. Chi tiet:
+   `firmware/garden_01/README.md`.
+
+### 8.3. parking-01 va pool-01
+
+Firmware do nhom phan cung ban giao. Khi nap xong, node phai publish dung hop
+dong tai `campus/parking/*`, `campus/pool/*`, dang ky node retained va
+heartbeat `campus/nodes/<node_id>/status`. Xem `docs/MQTT_TOPICS.md` muc 3-4.
+
+### 8.4. Xac nhan node da len Master
 
 ```bash
-python tools/simulate_nodes.py
+# Theo doi moi topic
+mosquitto_sub -h 127.0.0.1 -p 1883 -t "campus/#" -v
 ```
 
-Script nay mo phong cac node: `parking-01`, `pool-01`, `garden-01`, `garden-02`,
-`classroom_a101` — gui du lieu dung dinh dang topic cua firmware that, va
-**subscribe `campus/control/<node_id>`** hoac `campus/classroom/<room>/display`
-de nhan lenh dieu khien nguoc lai tu Master. Mac dinh chay 3 phan he core
-(parking/pool/garden); classroom chay khi co `--only classroom` hoac khong bi
-`--no-classroom`.
-
-```
-[MQTT] Da ket noi 127.0.0.1:1883
-==============================================================
-  Mo phong: parking, pool, garden-01, garden-02, classroom_a101 (mo rong)
-  Chu ky gui: 6.0s | Nghe campus/control/# va campus/classroom/+/display
-  Nhan Ctrl+C de dung
-==============================================================
-[10:33:12] parking-01  XE VAO      plate=51A-12345 (Nguyen Van An)
-[10:33:12] pool-01     VAO HO      height=165.5cm  large  granted  cua=open
-[10:33:13] pool-01     SHOWER      person=true  voi=on  mode=auto
-[10:33:12] garden-01   dat= 41.2%  nuoc= 87.4%  T=29.3C  LH=17420lx  bom=off
-[10:33:15] classroom_a101 IN_CLASS    IoT Campus           GV=TS. Nguyen Van A  SV=35/40 T=28.5C
-[10:33:15] classroom_a101 OLED <- IN_CLASS | IoT Campus | GV TS. Nguyen Van A | SV 35/40 | 28.5C
-```
-
-### Bien cua simulator
-
-| Bien | Tac dung | Vi du |
-|---|---|---|
-| `--only` | Chi chay 1 phan he | `--only pool`, `--only garden`, `--only classroom` |
-| `--speed` | He so nhanh toc do | `--speed 3` |
-| `--once` | Gui 1 vong roi dung | `--once` |
-| `--no-parking` | Tat parking | — |
-| `--no-pool` | Tat pool | — |
-| `--no-classroom` | Tat classroom (mo rong) | — |
-| `--rotate-scenes` | Tu xoay trang thai phong ~30s (demo OLED, mac dinh tat) | — |
+Sau 30-60 giay, Dashboard > **Thiet bi & Master** phai hien node `online` va co
+telemetry moi. Neu khong, xem muc 10.
 
 ### Kiem tra MQTT thu cong
 
@@ -521,8 +536,8 @@ http://127.0.0.1:8000/api/health
 
 ### Dashboard trong, WebSocket do
 
-Mot chieu soke **normal** khi simulator dang chay. Neu la mau mau
-khong phai mau, vao `F12 > Console` xem loi.
+Khi mach that dang gui telemetry, chi bao **normal**. Neu mau bao khong
+phai mau, vao `F12 > Console` xem loi va kiem tra `campus/#`.
 
 ### Websocket bao loi
 

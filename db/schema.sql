@@ -35,7 +35,6 @@ CREATE TABLE IF NOT EXISTS users (
     full_name     VARCHAR(120) NOT NULL,
     user_type     VARCHAR(20)  NOT NULL DEFAULT 'student',
     rfid_uid      VARCHAR(32)  UNIQUE,
-    finger_id     INT          UNIQUE,
     plate_number  VARCHAR(16)  UNIQUE,
     balance       DECIMAL(14,2) NOT NULL DEFAULT 0.00,
     phone         VARCHAR(20),
@@ -47,7 +46,6 @@ CREATE TABLE IF NOT EXISTS users (
     updated_at    DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_users_type (user_type),
     INDEX idx_users_rfid (rfid_uid),
-    INDEX idx_users_finger (finger_id),
     INDEX idx_users_plate (plate_number),
     INDEX idx_users_department (department),
     CONSTRAINT ck_users_type CHECK (user_type IN ('student','teacher','staff','visitor'))
@@ -193,28 +191,16 @@ CREATE TABLE IF NOT EXISTS classroom_states (
     fan_state  VARCHAR(6)   NOT NULL DEFAULT 'off',
     device_mode VARCHAR(10) NOT NULL DEFAULT 'auto',
     air_quality DECIMAL(6,2) NULL,
+    distance_cm DECIMAL(6,2) NULL,
+    person_near BOOLEAN     NOT NULL DEFAULT FALSE,
+    door_state  VARCHAR(8)  NOT NULL DEFAULT 'closed',
     created_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     INDEX idx_classroom_node (node_id),
     INDEX idx_classroom_status (status),
     INDEX idx_classroom_light (light_state),
-    INDEX idx_classroom_fan (fan_state)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
-
--- Lich su quet van tay R305 tai phong hoc (diem danh / ra vao)
-CREATE TABLE IF NOT EXISTS classroom_access_logs (
-    id         INT AUTO_INCREMENT PRIMARY KEY,
-    room_id    VARCHAR(16) NOT NULL,
-    node_id    VARCHAR(32) NOT NULL DEFAULT 'classroom_a101',
-    finger_id  INT         NULL,
-    user_id    INT         NULL,
-    result     VARCHAR(10) NOT NULL DEFAULT 'denied',
-    confidence INT         NULL,
-    created_at DATETIME    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    CONSTRAINT fk_classroom_access_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE SET NULL,
-    INDEX idx_classroom_access_room_time (room_id, created_at),
-    INDEX idx_classroom_access_finger (finger_id),
-    INDEX idx_classroom_access_result (result)
+    INDEX idx_classroom_fan (fan_state),
+    INDEX idx_classroom_door (door_state)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- Cau hinh dieu khien tuoi cho tung zone

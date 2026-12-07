@@ -1,7 +1,7 @@
 export interface VoiceIntent {
   intent: 'SET_DEVICE' | 'SET_SCENE' | 'GET_SENSOR' | 'SET_MODE';
-  cmd: 'light' | 'fan' | 'scene' | 'report' | 'mode';
-  state?: 'on' | 'off';
+  cmd: 'light' | 'fan' | 'door' | 'scene' | 'report' | 'mode';
+  state?: 'on' | 'off' | 'open' | 'closed';
   scene?: string;
   device?: string;
   mode?: 'auto' | 'manual';
@@ -39,6 +39,15 @@ export function parseVoiceIntent(raw: string): VoiceIntent | null {
   const setOff = includesAny(text, ['tat', 'dong', 'giam', 'ngung']);
   const wantsLight = text.includes('den') && !text.includes('dien');
   const wantsFan = text.includes('quat');
+  const wantsDoor = text.includes('cua');
+
+  if (wantsDoor && (setOn || setOff)) {
+    return {
+      intent: 'SET_DEVICE',
+      cmd: 'door',
+      state: setOn ? 'open' : 'closed',
+    };
+  }
 
   if ((wantsLight || wantsFan) && (setOn || setOff)) {
     if (wantsLight && wantsFan) return null;
@@ -74,6 +83,9 @@ export function parseVoiceIntent(raw: string): VoiceIntent | null {
   if (includesAny(text, ['anh sang', 'sang'])) {
     return { intent: 'GET_SENSOR', cmd: 'report', device: 'light' };
   }
+  if (text.includes('khoang cach')) {
+    return { intent: 'GET_SENSOR', cmd: 'report', device: 'distance' };
+  }
 
   if (includesAny(text, ['che do auto', 'che do tu dong'])) {
     return { intent: 'SET_MODE', cmd: 'mode', mode: 'auto' };
@@ -98,6 +110,9 @@ export function voiceAckReply(intent: VoiceIntent, ack: VoiceAck): string {
   }
 
   if (intent.intent === 'SET_DEVICE') {
+    if (intent.cmd === 'door') {
+      return `Đã ${intent.state === 'open' ? 'mở' : 'đóng'} cửa.`;
+    }
     return `Đã ${intent.state === 'on' ? 'bật' : 'tắt'} ${intent.cmd === 'light' ? 'đèn' : 'quạt'}.`;
   }
   if (intent.intent === 'SET_SCENE') {
@@ -113,6 +128,7 @@ export function voiceAckReply(intent: VoiceIntent, ack: VoiceAck): string {
   if (intent.device === 'humidity') return `Độ ẩm hiện tại ${numeric(data.humidity)} phần trăm.`;
   if (intent.device === 'air') return `Chỉ số không khí hiện tại ${numeric(data.air)} trên 100.`;
   if (intent.device === 'light') return `Ánh sáng hiện tại ${numeric(data.lux)} lux.`;
+  if (intent.device === 'distance') return `Khoảng cách hiện tại ${numeric(data.distance_cm)} cm.`;
 
   return typeof ack.message === 'string' && ack.message.trim() ? ack.message : 'Đã thực hiện lệnh.';
 }

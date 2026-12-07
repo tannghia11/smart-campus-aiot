@@ -18,8 +18,8 @@
 | Frontend Smart Classroom (OLED/cam bien/den-quat/voice web) | Hoan thanh |
 | Firmware classroom v2.2.0 (cloud TLS + master dung chung + HC-SR04/MG996R) | Hoan thanh (da nap that, da verify cloud); chua kiem thu thuc dia cua |
 | Tro ly giong noi tren web (voice loop) | Hoan thanh (deploy Vercel, da verify bundle); PC client giu la tuy chon |
-| Simulator 4 node core (+ expansion) | Hoan thanh |
-| Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh |
+| Firmware that `garden_01` | Co trong repo, can nap + verify thuc dia |
+| Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh (da bo simulator, huong dan theo mach that) |
 | Kiem thu end-to-end voi phan cung that | Da test classroom + master (online, OLED nhan lenh); con parking/pool/garden |
 
 ---
@@ -65,14 +65,17 @@
 - Frontend Next.js trong `smart_campus/`: `cd smart_campus && npm run dev`;
   API van `python run.py`.
 
-### 2.4 Firmware classroom v2.1.0 (mo rong)
+### 2.4 Firmware classroom v2.2.0 (mo rong)
 
 - Module: `config`, `wifi_manager`, `mqtt_manager`, `sensor_manager`,
-  `relay_manager`, `oled_manager`, `classroom_logic`.
-- Cam bien: DHT22, BH1750, MQ135, PIR, flame, rung SW-520.
-- Auto: den theo nguoi + lux; quat theo nhiet/khong khi; manual 1800s.
-- Canh bao: `CLASSROOM_FIRE`, `CLASSROOM_VIBRATION`, `CLASSROOM_AIR_QUALITY`.
-- ACK moi lenh `control` + OLED popup. Xem `docs/DAU_DAY.md`.
+  `relay_manager`, `door_manager`, `oled_manager`, `classroom_logic`.
+- Cam bien: MQ135, PIR HC-SR501, HC-SR04 (khoang cach/nguoi truoc cua), flame.
+  Node khong con DHT22/BH1750/SW-520; nhiet do/do am do Master gui qua `display`.
+- Auto: den theo PIR; quat theo chi so khong khi (60/50); cua servo MG996R mo
+  khi `person_near` (<=120cm), tu dong dong sau 8s; manual 1800s.
+- Canh bao: `CLASSROOM_FIRE`, `CLASSROOM_AIR_QUALITY`.
+- ACK moi lenh `control` (ke ca `door` -> `SET_DOOR`) + OLED popup.
+  Xem `docs/DAU_DAY.md`.
 
 ### 2.5 Voice loop (web truoc, PC tuy chon)
 
@@ -104,12 +107,15 @@ python tools/init_db.py --drop
 python run.py
 ```
 
-Terminal khac:
+Terminal khac (frontend):
 
 ```bash
-python tools/simulate_nodes.py --speed 2
 cd smart_campus && npm run dev
 ```
+
+He thong **khong con simulator**: nap firmware cho ESP32 that
+(`firmware/classroom_a101`, `firmware/garden_01`) va cap nguon de node
+publish MQTT. Xem `docs/HUONG_DAN_CAI_DAT.md` muc 8.
 
 Voice web: mo `http://127.0.0.1:3000` (hoac HTTPS tren Vercel) -> Smart
 Classroom -> **Noi lenh**. PC client con la tuy chon:
@@ -134,7 +140,8 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
    mic web (HTTPS/WSS); PC client van co the dung `--env-file` de noi TLS.
    Kiem tra OLED doi ngay khi bam nut hoac noi lenh tren web, xoa/noi dung se
    hien `--`.
-3. **Hieu chinh cam bien**: MQ135 can hieu chuan R0; BH1750 do lux thuc te.
+3. **Hieu chinh cam bien**: MQ135 can hieu chuan R0; HC-SR04 can chinh vi tri
+   tranh vat can co dinh truoc cua.
 4. **Bao cao**: bo sung hinh anh dau day + ket qua do vao `docs/BAO_CAO.md`.
 
 ---

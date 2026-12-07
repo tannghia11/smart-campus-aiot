@@ -11,7 +11,7 @@
 | **Retain** | Dung cho trang thai & dang ky node (xem bang ben) |
 | **Dinh dang** | **JSON** (UTF-8) — Master bo qua tin khong parse duoc |
 | **Prefix** | `campus/<phan-he>/<hanh-dong>` |
-| **So topic** | 20 topic Master subscribe (4 register + 16 du lieu/he thong) |
+| **So topic** | 19 topic Master subscribe (4 register + 15 du lieu/he thong); thuc te backend subscribe wildcard `campus/#` |
 
 ---
 
@@ -34,8 +34,7 @@
 | `campus/garden/alert` | Node -> Master | ESP32 | khong | Canh bao cua node |
 | `campus/garden/register` | Node -> Master | ESP32 | **co** | Dang ky node garden |
 | `campus/classroom/+/data` | Node -> Master | ESP32 | khong | Du lieu cam bien / trang thai phong hoc |
-| `campus/classroom/+/ack` | Node -> Master/PC | ESP32 | khong | Xac nhan ket qua lenh dieu khien (voice) |
-| `campus/classroom/+/access` | Node -> Master | ESP32 | khong | Quet van tay ra vao phong hoc |
+| `campus/classroom/+/ack` | Node -> Master/PC | ESP32 | khong | Xac nhan ket qua lenh dieu khien (voice/cua) |
 | `campus/expansion/register` | Node -> Master | ESP32 | **co** | Dang ky node mo rong |
 | `campus/nodes/+/status` | Node -> Master | ESP32 | **co** | Heartbeat moi 6s |
 | `campus/system/status` | Master -> tat ca | Master | **co** | Trang thai Master |
@@ -52,8 +51,9 @@
 
 > **Khong subscribe `campus/control/+`.** Master chi subscribe `campus/control`
 > (khop chinh xac), de khong bao lo lai chinh lenh do Master phat.
-> **PC voice assistant** cung publish lenh di `campus/control/<node_id>` va
-> subscribe `campus/classroom/<room>/ack` de nhan phan hoi.
+> **Voice web** (va PC voice assistant) cung publish lenh di
+> `campus/control/<node_id>`; web nhan ACK qua WebSocket `classroom.voice`,
+> PC client subscribe `campus/classroom/<room>/ack`.
 
 ---
 
@@ -361,21 +361,22 @@ Node gui du lieu cam bien / trang thai phong (telemetry moi 5s). Master cap nhat
 {
   "node_id": "classroom_a101",
   "room": "A101",
-  "temp": 28.5,
-  "humidity": 65.0,
   "light": "on",
   "fan": "off",
   "mode": "auto",
   "air": 42,
-  "lux": 180,
   "presence": true,
-  "firmware": "2.1.0",
+  "door": "closed",
+  "person_near": false,
+  "distance_cm": 240,
+  "firmware": "2.2.0",
   "ip": "192.168.1.15",
   "timestamp": "2026-09-26T11:35:38"
 }
 ```
 
-> **Luu y:** Master la nguon su that cho noi dung phong (status/mon/GV/si so).
+> **Luu y:** Master la nguon su that cho noi dung phong (status/mon/GV/si so)
+> va ca `temp`/`humidity` (gui xuong node qua topic `display`).
 > Telemetry tu node **khong** gui `status`/`subject`/`teacher`/`students` va
 > Master bo qua cac truong nay neu co, de khong ghi de noi dung vua set tu
 > Dashboard. Node chi hien thi noi dung nhan tu topic `display`.
@@ -385,8 +386,15 @@ Node gui du lieu cam bien / trang thai phong (telemetry moi 5s). Master cap nhat
 | `light` / `fan` | Trang thai relay `on` / `off` (den, quat phong hoc) |
 | `mode` | `auto` (node tu dieu khien theo cam bien) / `manual` (nguoi dieu khien) |
 | `air` | Chi so chat luong khong khi **tuong doi 0-100** tu MQ135 (khong phai ppm) |
-| `lux` | Anh sang BH1750 (lux) — dung cho logic tu dong bat den |
-| `presence` | PIR co phat hien chuyen dong tai thoi diem doc |
+| `presence` | PIR co phat hien chuyen dong gan day hoac HC-SR04 thay nguoi o cua |
+| `door` | Trang thai cua `open` / `closed` (servo MG996R) |
+| `person_near` | HC-SR04 thay nguoi truoc cua (khoang cach <= 120cm) |
+| `distance_cm` | Khoang cach truoc cua tinh bang cm (HC-SR04) |
+
+> **Tu dong cua:** node mo cua khi `person_near=true`, tu dong dong sau
+> `DOOR_AUTO_CLOSE_MS=8000ms` khong con nguoi. Lenh `door` tu dashboard/voice
+> ghi de AUTO trong `MANUAL_TIMEOUT_MS=30 phut`. Master luu `door_state`,
+> `distance_cm`, `person_near` vao `classroom_states` va gui WS `classroom.update`.
 
 ### 6.5.2 `campus/classroom/<room>/display` — Master -> Node OLED
 
@@ -407,13 +415,13 @@ Master publish **retained** de node nhan duoc ngay ca khi vua khoi dong lai:
 
 Node subscribe `campus/classroom/a101/display` (QoS 1), cap nhat OLED **ngay**
 khi nhan (khong doi chu ky 1s) va render cac dong: trang thai, mon hoc, giang
-vien, si so + nhiet do/do am. Neu payload co `temp`/`humidity` thi uu tien hien
-thi gia tri do; neu khong co thi lay tu cam bien DHT22.
+vien, si so + nhiet do/do am. `temp`/`humidity` chi lay tu Master (web/DB) -
+node khong con cam bien DHT22; neu payload khong co thi OLED hien `--`.
 
 ### 6.5.3 `campus/classroom/<room>/ack` — Node -> Master/PC (xac nhan lenh)
 
 Node **bat buoc** tra loi moi lenh nhan duoc tren `campus/control/classroom_a101`
-(de dashboard + voice assistant biet ket qua thuc te, khong phai "chao bao" lenh):
+(de dashboard + voice web/PC biet ket qua thuc te, khong phai "chao bao" lenh):
 
 ```json
 {
@@ -432,26 +440,26 @@ Node **bat buoc** tra loi moi lenh nhan duoc tren `campus/control/classroom_a101
 
 | Truong | Gia tri | Ghi chu |
 |---|---|---|
-| `request_id` | string | **Doi chieu** voi lenh gui di — voice assistant chi nhan ACK trung khop |
-| `result` | `SUCCESS` / `FAILED` / `REJECTED` | Node thuc hien xong moi gui; qua 8s khong nhan -> PC coi la TIMEOUT |
-| `cmd` | `light` / `fan` / `scene` / `report` / `mode` | Trung voi lenh nhan duoc |
+| `request_id` | string | **Doi chieu** voi lenh gui di — voice web/PC chi nhan ACK trung khop |
+| `result` | `SUCCESS` / `FAILED` / `REJECTED` | Node thuc hien xong moi gui; qua 8s khong nhan -> web/PC coi la TIMEOUT |
+| `cmd` | `light` / `fan` / `door` / `scene` / `report` / `mode` | Trung voi lenh nhan duoc |
 | `intent` | `SET_DEVICE` / `SET_SCENE` / `GET_SENSOR` / `SET_MODE` / `UNKNOWN` | Y dinh da thuc hien |
-| `state` | `on` / `off` / scene | Trang thai thuc te sau khi thuc hien |
+| `state` | `on` / `off` / `open` / `closed` / scene | Trang thai thuc te sau khi thuc hien |
 | `data` | object | Gia tri tra ve voi `cmd=report` (VD `{"temperature": 28.5}`) |
 
-Master ghi log `ControlCommand` + push WebSocket `classroom.voice`. Voi
-`cmd=scene` va `result=SUCCESS`, Master cap nhat `classroom_states.status` theo
+Master ghi log `ControlCommand` + push WebSocket `classroom.voice` (web nhan
+ACK tai day, khong can subscribe MQTT). Voi `cmd=scene` va `result=SUCCESS`,
+Master cap nhat `classroom_states.status` theo
 `state` roi publish lai `display` xuong node (node khong tu bao status).
 
 ### 6.5.4 `campus/system/alert` — Canh bao tu node classroom
 
-Node classroom publish canh bao tai cho (flame, rung, khong khi kem) theo
+Node classroom publish canh bao tai cho (flame, khong khi kem) theo
 hop tong muc 7.4, kem `subsystem: "classroom"`:
 
 | Ma | Muc do | Dieu kien |
 |---|---|---|
 | `CLASSROOM_FIRE` | critical | Cam bien lua phat hien (keu lien tuc + LED) |
-| `CLASSROOM_VIBRATION` | warning | Cam bien rung SW-520 |
 | `CLASSROOM_AIR_QUALITY` | warning | Chi so khong khi >= 80/100 |
 
 ---
@@ -476,8 +484,9 @@ hop tong muc 7.4, kem `subsystem: "classroom"`:
 | `pump` | `state` (`on`/`off`), `duration` (giay) | Bat/tat bom tuoi |
 | `light` | `state` (`on`/`off`) | Bat/tat den phong hoc (classroom) |
 | `fan` | `state` (`on`/`off`) | Bat/tat quat phong hoc (classroom) |
+| `door` | `state` (`open`/`closed`, `close` duoc chuan hoa thanh `closed`) | Mo/dong cua bang servo MG996R (classroom); ghi de AUTO 30 phut |
 | `scene` | `scene` (`IN_CLASS`/`BREAK`/`EMPTY`/`WAITING`/`MAINTENANCE`) | Doi che do phong (classroom) |
-| `report` | `device` (`temperature`/`humidity`/`air`/`light`) | Hoi gia tri cam bien (voice) |
+| `report` | `device` (`temperature`/`humidity`/`air`/`light`/`distance`) | Hoi gia tri cam bien (voice web/PC) |
 | `mode` | `mode` (`auto`/`manual`) | Doi che do tu dong (classroom) |
 | `config` | `mode`, `soil_threshold` | Doi cau hinh Master |
 | `reboot` | — | Restart node |
@@ -497,19 +506,25 @@ de node tra `ack` (muc 6.5.3) dung nguoi gui:
 }
 ```
 
-**Vong lam giong noi (voice loop)** — xem `tools/voice_assistant.py`:
+**Vong lam giong noi (voice loop)** — web la duong chinh, PC client con la tuy chon:
 
 ```
-  [PC] mic -> Vosk STT -> parse intent
-     |  publish campus/control/classroom_a101  {cmd, state, request_id}
+  [WEB] mic -> Web Speech API (vi-VN) -> parseVoiceIntent ----+
+                                                              +--> publish campus/control/classroom_a101
+  [PC]  mic -> Vosk STT -> parse_intent ---------------------+     {cmd, state, scene/device, request_id,
+                                                                   source: "voice_assistant"}
      v
-  [NODE ESP32] thuc hien (relay/scene/doc cam bien)
-     |  OLED popup "DANG XU LY" -> "DA BAT DEN"
-     |  publish campus/classroom/a101/ack  {result, request_id, message}
+   [NODE ESP32] thuc hien (relay/servo cua/scene/doc cam bien)
+      |  OLED popup "DANG XU LY" -> "DA MO CUA" / "DA BAT DEN" + buzzer (source == "voice_assistant")
+     |  publish campus/classroom/a101/ack  {result, request_id, message, data}
      v
-  [PC] doi ACK 8s -> pyttsx3 noi "Da bat den phong hoc A101."
-  [MASTER] nghe ack -> log ControlCommand + push WS classroom.voice -> dashboard
+  [WEB] doi ACK 8s qua WS classroom.voice -> hien ket qua + speechSynthesis
+  [PC]  doi ACK 8s qua MQTT -> pyttsx3 noi "Da bat den phong hoc A101."
+  [MASTER] nghe ack -> log ControlCommand + push WS classroom.voice -> dashboard + web
 ```
+
+Web goi `POST /api/nodes/classroom_a101/command` (filter `request_id` o client);
+backend publish MQTT va day ACK ve WS. Giao thuc MQTT/oLED khong doi giua web va PC.
 
 ### 7.2 Node phai tra `ack` sau lenh `pump`
 
@@ -560,7 +575,6 @@ Master **tu sinh** canh bao, node khong can gui:
 | `GARDEN_TEMP_HIGH` | warning | Nhiet do >= 38°C |
 | `GARDEN_WATER_OVERFLOW` | info | Muc nuoc >= 85% |
 | `CLASSROOM_FIRE` | critical | Cam bien lua phong hoc (node gui) |
-| `CLASSROOM_VIBRATION` | warning | Phat hien rung dong phong hoc (node gui) |
 | `CLASSROOM_AIR_QUALITY` | warning | Chi so khong khi phong hoc >= 80/100 (node gui) |
 | `SYSTEM_NODE_OFFLINE` | critical | Mat heartbeat > 90s |
 

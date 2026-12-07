@@ -134,7 +134,7 @@ def main() -> int:
         for t in (
             "auth_accounts", "users", "parking_logs", "swimming_pool_logs",
             "shower_system_logs", "garden_logs", "alerts", "nodes",
-            "system_settings", "classroom_access_logs",
+            "system_settings", "classroom_states",
         ):
             if t in tables:
                 cur.execute(f"SELECT COUNT(*) FROM `{t}`")

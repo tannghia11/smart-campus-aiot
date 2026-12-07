@@ -1,12 +1,15 @@
 # Huong dan chay Smart Campus AIoT OS
 
-Huong dan nay chay toan bo he thong **khong can phan cung ESP32 that**, bang
-simulator MQTT. Luong du lieu:
+Huong dan nay chay toan bo he thong **bang mach ESP32 that** (khong con
+simulator). Luong du lieu:
 
 ```
-Simulator / ESP32 -> Mosquitto (:1883) -> FastAPI (:8000) -> MySQL (campus_iot)
-                                      -> WebSocket /ws -> Next.js (:3000)
+ESP32 (parking/pool/garden/classroom) -> Mosquitto (:1883) -> FastAPI (:8000) -> MySQL (campus_iot)
+                                                            -> WebSocket /ws -> Next.js (:3000)
 ```
+
+Can toi thieu 1 node that de thay du lieu; firmware co san cho `classroom_a101`
+va `garden-01`.
 
 > Chua cai MySQL / Mosquitto / Node? Xem [`HUONG_DAN_CAI_DAT.md`](HUONG_DAN_CAI_DAT.md).
 
@@ -51,7 +54,7 @@ cd ..
 
 ---
 
-## 2. Chay he thong (3 terminal)
+## 2. Chay he thong (2 terminal + mach that)
 
 ### Terminal 1 — Backend Master (FastAPI + MQTT + WebSocket)
 
@@ -68,22 +71,27 @@ MQTT da ket noi. reason=Success
 
 API docs: <http://127.0.0.1:8000/docs> · health: `/api/health`
 
-### Terminal 2 — Simulator 4 node
+### Terminal 2 — Nap firmware & bat mach that
 
-```bash
-python tools/simulate_nodes.py --speed 2
-```
+Luu y: he thong **khong con simulator**, du lieu chi co khi co mach that.
 
-Bien the:
+| Node | Firmware | Ghi chu |
+|---|---|---|
+| `classroom_a101` | `firmware/classroom_a101/` | DAU_DAY.md, OLED + MQ135/PIR/HC-SR04/flame |
+| `garden-01` | `firmware/garden_01/` | DHT22/BH1750/do am dat/muc nuoc |
+| `parking-01` | Nhom phan cung | Nap firmware do nhom ESP32 ban giao |
+| `pool-01` | Nhom phan cung | Nap firmware do nhom ESP32 ban giao |
 
-```bash
-python tools/simulate_nodes.py --only parking     # chi nha xe
-python tools/simulate_nodes.py --only pool        # chi ho boi
-python tools/simulate_nodes.py --only garden      # chi vuon
-python tools/simulate_nodes.py --only classroom   # mo rong
-python tools/simulate_nodes.py --no-pool --no-parking
-python tools/simulate_nodes.py --once             # gui 1 vong roi dung
-```
+Nap firmware bang Arduino IDE (board **ESP32 Dev Module**):
+
+1. `copy firmware\classroom_a101\config.local.h.example firmware\classroom_a101\config.local.h`
+   (va tuong tu cho `garden_01`), dien `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_PASS`.
+2. Mo file `.ino` tuong ung, bam **Upload**, theo doi Serial 115200.
+3. Cap nguon cho mach. Sau 30-60 giay node phai publish
+   `campus/nodes/<node_id>/status` (retained) va telemetry.
+
+Chi tiet tung node: `firmware/classroom_a101/README.md`,
+`firmware/garden_01/README.md`; cai dat moi truong: `docs/HUONG_DAN_CAI_DAT.md` muc 8.
 
 ### Terminal 3 — Frontend Smart Campus AIoT OS
 
@@ -130,8 +138,8 @@ Luu y:
   New-NetFirewallRule -DisplayName "Smart Campus Backend 8000" -Direction Inbound -Protocol TCP -LocalPort 8000 -Action Allow -Profile Private
   ```
 
-  Neu chay simulator/MQTT tu may khac, mo them **1883** va doi `MQTT_HOST` thanh
-  IP host. Mac dinh simulator nen chay tren host.
+  Neu chay MQTT broker tu may khac, mo them **1883** va doi `MQTT_HOST` thanh
+  IP host trong `.env` va trong `config.local.h` cua tung node.
 - JWT luu trong `localStorage` cua moi trinh duyet, dang nhap rieng tren tung may.
 
 May nay da duoc cau hinh san: `.env.local` tro toi `http://192.168.1.14:8000`.
@@ -158,7 +166,7 @@ gui tu dong theo header `Authorization: Bearer <token>` cho moi request.
 
 ## 4. Kiem tra nhanh 8 module chuan + Smart Classroom
 
-Trong vong 30-60 giay sau khi simulator chay, cac module phai hien du lieu moi:
+Trong vong 30-60 giay sau khi mach that gui telemetry, cac module phai hien du lieu moi:
 
 | Module | Dau hieu mong doi |
 |---|---|
@@ -166,7 +174,7 @@ Trong vong 30-60 giay sau khi simulator chay, cac module phai hien du lieu moi:
 | Smart Parking | Lich su xe co dong moi (`face_recognized`, MSSV/khoa, RFID, bien so); barier `open`/`closed`; co truong hop `denied` |
 | Smart Swimming Pool | Chieu cao hien thi sau moi su kien; `small >= 120cm`, `large >= 160cm`; nguoi 155cm vao ho lon bi `denied_height`; voi phun bat khi co nguoi, tat khi het nguoi |
 | Smart Garden | 5 the cam bien doi (do am dat, nhiet do, do am khoi khi, lux, muc nuoc); bieu do 24h; bom tu bat < 30%, tat >= 60% |
-| Smart Classroom | OLED A101 hien `status`/mon/GV/si so (giu retained); nhiet do/do am/chat luong khong khi doi; den/quat bat theo Auto hoac lenh Manual; chuyen canh OLED cap nhat ngay |
+| Smart Classroom | OLED A101 hien `status`/mon/GV/si so (giu retained); nhiet do/do am/chat luong khong khi doi; den/quat bat theo Auto hoac lenh Manual; HC-SR04 cap nhat `distance_cm`/`person_near`, servo MG996R dong/mo cua (`door_state`); chuyen canh OLED cap nhat ngay |
 | Master & Thiet bi | Bang node hien RSSI / uptime / free heap / last_seen; nhat ky lenh `control_commands` co dong moi |
 | Trung tam Canh bao | Co `POOL_DENIED_HEIGHT`, `GARDEN_LOW_WATER`, `SYSTEM_NODE_OFFLINE`; loc theo level; nut xac nhan (ack) hoat dong |
 | Ho so SV & Nhan su | Hien `user_code`, ho ten, khoa, RFID, bien so, face_image; co the them nguoi (admin/staff) |
@@ -199,7 +207,9 @@ curl -s http://127.0.0.1:8000/api/pool/summary
 curl -s "http://127.0.0.1:8000/api/pool/logs?limit=5"
 curl -s http://127.0.0.1:8000/api/garden/summary
 curl -s http://127.0.0.1:8000/api/classroom/A101
-curl -s "http://127.0.0.1:8000/api/classroom/A101/access?limit=5"
+curl -s -X POST http://127.0.0.1:8000/api/classroom/A101/device ^
+  -H "Content-Type: application/json" ^
+  -d "{\"device\":\"door\",\"state\":\"open\"}"
 curl -s http://127.0.0.1:8000/api/alerts
 ```
 
@@ -237,7 +247,7 @@ Cac topic chinh:
 | Parking | `campus/parking/register`, `/entry`, `/exit`, `/alert` |
 | Pool | `campus/pool/register`, `/entry`, `/shower`, `/alert` |
 | Garden | `campus/garden/register`, `/data`, `/ack`, `/alert` |
-| Classroom | `campus/classroom/a101/data`, `/display`, `/ack`, `/access` |
+| Classroom | `campus/classroom/a101/data`, `/display`, `/ack` |
 | Dieu khien | `campus/control/parking-01`, `campus/control/pool-01`, `campus/control/garden-01`, `campus/control/classroom_a101` |
 | He thong | `campus/nodes/+/status`, `campus/system/status`, `campus/system/alert` |
 
@@ -254,23 +264,24 @@ vao bang `control_commands`.
 | Dang nhap bao 401 | Sai email/mat khau, hoac chua chay `python tools/init_db.py`. Tai khoan mac dinh: `admin@campus.edu.vn` / `admin123` |
 | MQTT khong ket noi | Chua bat Mosquitto hoac sai `MQTT_HOST`/`MQTT_PORT` trong `.env` |
 | `python tools/init_db.py` bao loi ket noi MySQL | Chua bat MySQL / sai `DB_USER`, `DB_PASSWORD`; xem muc 2 cua huong dan cai dat |
-| Node hien `offline` | Simulator chua chay, hoac qua `90s` khong co heartbeat (`NODE_OFFLINE_SECONDS`) |
+| Node hien `offline` | Mach chua duoc nap/cap nguon, sai WiFi/MQTT, hoac qua `90s` khong co heartbeat (`NODE_OFFLINE_SECONDS`) |
 | Nut dieu khien bi vo hieu | Dang nhap bang tai khoan `student`; can `admin`/`staff` |
-| So luot ho boi khong tang | Chay `python tools/simulate_nodes.py --only pool`; kiem tra `campus/pool/entry` bang `mosquitto_sub` |
+| So luot ho boi khong tang | Kiem tra node `pool-01` that da gui `campus/pool/entry` bang `mosquitto_sub` |
 | Build frontend loi | Chay `npm run typecheck` trong `smart_campus/`, dam bao Node >= 18.18 va da `npm install` |
 
 ---
 
 ## 8. Dung he thong
 
-Nhan `Ctrl+C` theo thu tu: Frontend -> Simulator -> Backend. DB va MQTT se tu
-dong dong ket noi; du lieu da luu van giu lai trong MySQL.
+Nhan `Ctrl+C` theo thu tu: Frontend -> Backend; sau do ngat nguon cac node ESP32.
+DB va MQTT se tu dong dong ket noi; du lieu da luu van giu lai trong MySQL.
 
 De chay lai tu dau (xoa du lieu cu):
 
 ```bash
 python tools/init_db.py --drop
 python run.py
-python tools/simulate_nodes.py --speed 2
 cd smart_campus && npm run dev
 ```
+
+Sau do cap nguon lai cac mach ESP32 (da nap firmware) de chung dang ky lai.

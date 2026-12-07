@@ -55,7 +55,7 @@ tai mot may chu trung tam, va giao dien cho nguoi quan tri.
             │                              │
     ┌───────▼────────┐            ┌────────▼────────┐
     │   MySQL 8.0    │            │ Dashboard Web   │
-    │  13 bang CSDL  │            │ (van toc)       │
+    │  12 bang CSDL  │            │ (van toc)       │
     └────────────────┘            └─────────────────┘
             ▲ MQTT
    ┌────────┴────────┬──────────────────┐
@@ -107,18 +107,18 @@ moi lenh dieu khien, va canh bao khi node mat ket noi.
 3. Cung cap **giao dien quan tri** tren trinh duyet, khong can cai dat.
 4. **Dam bao khong rang buoc phan cung moi** — moi thay doi duoc them
    ma khong sua code Master.
-5. **Kiem chung** bang bo mo phong (`simulate_nodes.py`) de danh gia
-   chuc nang ma khong can phan cung.
+5. **Kiem chung** bang cac mach ESP32 that (`classroom_a101`, `garden-01`)
+   va payload MQTT gia lap qua `mosquitto_pub` cho cac node chua co firmware.
 
 ### 2.2 Pham vi
 
 | Trong pham vi | Ngoai pham vi |
 |---|---|
 | Backend Master (FastAPI + MQTT + MySQL) | Firmware ESP32 (repo rieng) |
-| 13 bang CSDL + 2 view | Chu ky bi cam bien (xem `db/seed.sql`) |
+| 12 bang CSDL + 2 view | Chu ky bi cam bien (xem `db/seed.sql`) |
 | Frontend Next.js `smart_campus/` | Ha tang cloud, trien khai Internet |
 | REST API + WebSocket + JWT | Dich vu an uong va he thong ngoai khac |
-| Bo mo phong ESP32 | Firmware that cho 4 node core |
+| Firmware that `classroom_a101` + `garden_01` (trong repo) | Firmware `parking-01` / `pool-01` (nhom phan cung ban giao) |
 
 ---
 
@@ -129,10 +129,10 @@ moi lenh dieu khien, va canh bao khi node mat ket noi.
 | Tang | Cong nghe | Trach nhiem |
 |---|---|---|
 | **Giao dien** | `smart_campus/` (Next.js) | Hien thi du lieu, dang nhap JWT, dieu khien, WebSocket |
-| **Ung dung** | FastAPI | 35 duong REST (39 thao tac), dinh nghia / tai kiem thu |
+| **Ung dung** | FastAPI | 34 duong REST (38 thao tac), dinh nghia / tai kiem thu |
 | **Nghiep vu** | Handler + Rules | Xu ly MQTT, quyet dinh tu dong, canh bao |
 | **Giao thuc** | paho-mqtt (MQTT 3.1.1) | Ket noi, subscribe, publish |
-| **Du lieu** | SQLAlchemy 2.0 + MySQL | 13 bang, truy van, giao dich |
+| **Du lieu** | SQLAlchemy 2.0 + MySQL | 12 bang, truy van, giao dich |
 | **Cau hinh** | pydantic-settings | Doc `.env` co kiem tra kieu |
 
 ### 3.2 Luong du lieu (duy nhat, 1 lan ghi)
@@ -141,7 +141,7 @@ moi lenh dieu khien, va canh bao khi node mat ket noi.
  ESP32 ghi cam bien
       │  JSON
       ▼
-  Mosquitto (broker)          ◄── Master SUBSCRIBE 20 topic
+  Mosquitto (broker)          ◄── Master SUBSCRIBE 19 topic
        │
        ▼
   MQTTBus._on_message        ◄── phan tich JSON, tra handler theo topic
@@ -190,7 +190,7 @@ WebSocket cho du lieu **thay doi lien tuc** (xe vua vao, canh bao moi).
 Dashboard co **fallback**: WebSocket that bai -> tu dong polling. Cach nay
 lay ca uu diem cua hai: nhanh khi co the, chay duoc khi khong.
 
-**(4) Ke thua du lieu len Dashboard, khong day mo phong ve giao dien**
+**(4) Ke thua du lieu len Dashboard, khong day du lieu gia ve giao dien**
 
 Du lieu moi **luu database truoc**, sau do moi day Dashboard. Nho vay
 Dashboard chi la **hien thi**, khong phai trung tam du lieu — tat
@@ -337,14 +337,14 @@ nodes 1 ──── 1 garden_nodes        (mo rong)
 
 ### 5.1 Ban do topic
 
-Master lang nghe **20 topic** chia 6 nhom:
+Master lang nghe **19 topic** chia 6 nhom:
 
 | Nhom | So topic | Vi du |
 |---|---|---|
 | **Parking** | 4 | `campus/parking/entry` |
 | **Pool** | 4 | `campus/pool/entry`, `campus/pool/shower` |
 | **Garden** | 4 | `campus/garden/data` |
-| **Classroom (mo rong)** | 3 | `campus/classroom/+/data`, `/ack`, `/access` |
+| **Classroom (mo rong)** | 3 | `campus/classroom/+/data`, `/display`, `/ack` |
 | **System/Node** | 4 | `campus/nodes/+/status`, `campus/control` |
 | **Register mo rong** | 1 | `campus/expansion/register` |
 
@@ -397,8 +397,7 @@ role, hien thi Dashboard. **Khong sua mot dong code Master.**
 | `system_settings` | Cau hinh thoi gian thuc (cua ho, voi phun, co nguoi) |
 | `alerts` | Canh bao 3 muc do |
 | `control_commands` | Nhat ky lenh Master → node |
-| `classroom_states` | Trang thai phong hoc (mo rong) |
-| `classroom_access_logs` | Lich su vao phong hoc (mo rong) |
+| `classroom_states` | Trang thai phong hoc (mo rong): den/quat, cua servo, khoang cach HC-SR04 |
 
 ### 6.3 2 view tien ich
 
@@ -607,13 +606,14 @@ chia 4 muc do uu tien xu ly khi gap loi:
 
 | Cong cuu | Vai tro |
 |---|---|
-| `tools/simulate_nodes.py` | Mo phong node — **nhanh hon flash firmware** |
-| `mosquitto_pub` / `_sub` | Kiem thu tung topic mot |
+| Mach ESP32 that (`classroom_a101`, `garden_01`, parking/pool) | Nguon du lieu that — **bat buoc de nghiem thu** |
+| `mosquitto_pub` / `_sub` | Kiem thu tung topic mot / gia lap payload bien |
 | `curl` | Kiem thu REST API |
 | Chrome DevTools | WebSocket + loi JS |
 | `mysql` client | Kiem tra du lieu ghi dung chua |
 
-> Moi test case nhanh deu **thuoc ve file** — khong can thiet bi that.
+> He thong khong con simulator. Test thao tac nhanh dung `mosquitto_pub` voi
+> payload mau; nghiem thu end-to-end can it nhat 1 mach that.
 
 ### 10.3 Kiem thu tu dong hoa
 
@@ -713,19 +713,19 @@ master_1/
 |   |-- config.py             # Settings tu .env
 |   |-- context.py            # AppContext
 |   |-- database.py           # Engine + Session
-|   |-- models.py             # 13 bang ORM
+|   |-- models.py             # 12 bang ORM
 |   |-- mqtt_bus.py           # Wrapper paho
- |   |-- topics.py             # 20 topic
+ |   |-- topics.py             # 19 topic
  |   |-- dispatch.py           # Topic -> handler
  |   |-- rules.py              # Decision engine
  |   |-- ws_manager.py         # WebSocket
  |   |-- api/                  # auth/users/settings/system/parking/pool/garden/classroom
  |   `-- handlers/             # Module xu ly MQTT
  |
- |-- smart_campus/             # Frontend Next.js
- |-- dashboard/                # Giao dien JSON don gian
- |-- db/                       # schema.sql (13 bang + 2 view) + seed.sql
- |-- tools/                    # init_db.py + simulate_nodes.py + voice_assistant.py
+  |-- smart_campus/             # Frontend Next.js (mic web: useVoiceRecognition.ts + lib/voice.ts)
+  |-- dashboard/                # Giao dien JSON don gian
+  |-- db/                       # schema.sql (12 bang + 2 view) + seed.sql
+  |-- tools/                    # init_db.py + voice_assistant.py (PC tuy chon)
  `-- docs/                     # Tai lieu ky thuat
 ```
 
@@ -740,7 +740,7 @@ master_1/
 | ORM | SQLAlchemy 2.0 |
 | Frontend | `smart_campus/` Next.js (JWT) |
 | Giao dien | WebSocket `/ws` |
-| REST | 35 duong (39 thao tac) |
+| REST | 34 duong (38 thao tac) |
 
 ## Phu luc C — Tai lien quan
 
@@ -752,4 +752,4 @@ master_1/
 | [MQTT_TOPICS.md](MQTT_TOPICS.md) | Giao thuc — **hop dong voi nhom ESP32** |
 | [API.md](API.md) | Tai lieu REST API |
 | [KIEM_THU.md](KIEM_THU.md) | Ke hoach kiem thu 91 test case |
-| [schema.sql](../db/schema.sql) | 13 bang + 2 view |
+| [schema.sql](../db/schema.sql) | 12 bang + 2 view |

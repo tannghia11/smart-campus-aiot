@@ -6,14 +6,14 @@ Tai lieu nay mo ta cach chay Smart Campus AIoT khong phu thuoc may ca nhan:
 - **Backend**: FastAPI dang container tren Render.
 - **Database**: TiDB Cloud Serverless Free (MySQL protocol, port 4000, SSL).
 - **MQTT**: EMQX Cloud Serverless Free (TLS port 8883).
-- **Worker mo phong**: chay tren cloud neu chua co ESP32 that.
+- **Thiet bi**: cac mach ESP32 that ket noi truc tiep toi EMQX Cloud.
 
 ---
 
 ## 1. Cau truc deploy
 
 ```text
-ESP32 / Simulator cloud
+ESP32 that (parking/pool/garden/classroom)
         | MQTT TLS :8883
         v
 EMQX Cloud Serverless
@@ -260,32 +260,25 @@ Doi password sau khi deploy that.
 
 ---
 
-## 8. Worker mo phong ESP32
+## 8. Ket noi ESP32 that toi cloud
 
-Neu chua co ESP32 that, trien khai them mot service/worker cung env backend nhung chay lenh:
+Khong con worker mo phong. Moi node la mot mach ESP32 that tro thang toi EMQX
+Cloud qua MQTT TLS `8883`. Cap nhat file cau hinh ca nhan cua tung node:
 
-```bash
-python tools/simulate_nodes.py --speed 2
-```
+- `firmware/classroom_a101/config.local.h` (tu `config.local.h.example`):
+  `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_HOST` (host EMQX Cloud),
+  `MQTT_PORT=8883`, `MQTT_USER`, `MQTT_PASS`, `MQTT_ROOT_CA` (PEM CA neu co).
+- `firmware/garden_01/config.local.h`: tuong tu.
+- `parking-01` / `pool-01`: cau hinh theo firmware nhom phan cung ban giao,
+  cung host/port/user/pass EMQX.
 
-Voi Docker:
+Yeu cau:
 
-```bash
-docker run --env-file .env.cloud smart-campus-backend \
-  python tools/simulate_nodes.py --speed 2
-```
-
-Tren Render, tao them mot Worker/Background service khong public domain,
-dung chung env voi backend nhung override Start Command thanh:
-
-```bash
-python tools/simulate_nodes.py --speed 2
-```
-
-Neu co ESP32 that, tat worker va cap nhat firmware:
-
-- `firmware/classroom_a101/config.h`: `MQTT_HOST`, `MQTT_PORT`, WiFi, TLS/CA.
-- Node phai co internet de toi cloud broker.
+- Node co WiFi va internet ra ngoai toi EMQX Cloud.
+- Username/password MQTT phai trung khop EMQX (vd `campus-master`).
+- Sau khi nap, node publish heartbeat retained `campus/nodes/<node_id>/status`
+  va telemetry; Render backend subscribe `campus/#` nen khong can mo inbound.
+- Neu broker chan IP la, them IP cong cong cua noi dat node vao allowlist EMQX.
 
 ---
 
@@ -365,4 +358,4 @@ curl -X POST https://<backend-domain>/api/parking/control \
 | TiDB SSL fail | `DB_SSL=false` hoac Public access chua bat | Dat `DB_SSL=true`, bat Public access, restart |
 | Web goi `127.0.0.1:8000` | Vercel chua co `NEXT_PUBLIC_API_URL` hoac chua rebuild | Set env, redeploy |
 | Render sleep | Free plan tu ngu sau khong hoat dong | Do request nguoc lai hoac nang plan |
-| Node offline | Worker/ESP32 khong publish heartbeat | Kiem tra worker, MQTT, `NODE_OFFLINE_SECONDS` |
+| Node offline | ESP32 khong publish heartbeat | Kiem tra nguon/WiFi, `MQTT_HOST`/TLS cua node, `NODE_OFFLINE_SECONDS` |

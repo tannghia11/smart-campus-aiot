@@ -14,10 +14,14 @@
    > bat den
    > nhiet do phong bao nhieu
 
- Chay voi mic (can: pip install -r requirements-voice.txt):
-   python tools/voice_assistant.py --model ./vosk-model-small-vi-0.22
+  Chay voi mic (can: pip install -r requirements-voice.txt):
+    python tools/voice_assistant.py --model ./vosk-model-small-vi-0.22
 
- Model STT: tai https://alphacephei.com/vosk/models
+  Chay voi EMQX cloud (doc TLS/auth tu .env.cloud):
+    python tools/voice_assistant.py --env-file .env.cloud --text
+
+  Model STT: tai https://alphacephei.com/vosk/models
+
    (vosk-model-small-vi-0.22, ~44MB, goi vao thu muc goc hoac dung --model)
 ====================================================================="""
 
@@ -25,11 +29,13 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import random
 import sys
 import threading
 import time
 import unicodedata
+from pathlib import Path
 
 try:
     import paho.mqtt.client as mqtt
@@ -52,6 +58,7 @@ SENSOR_LABEL = {
     "humidity": ("do am", "phan tram"),
     "air": ("chi so khong khi", "tren 100"),
     "light": ("anh sang", "lux"),
+    "distance": ("khoang cach", "cm"),
 }
 
 
@@ -66,6 +73,16 @@ def no_accents(text: str) -> str:
     normalized = unicodedata.normalize("NFD", text)
     stripped = "".join(c for c in normalized if not unicodedata.combining(c))
     return stripped.replace("đ", "d").replace("Đ", "d").lower().strip()
+
+
+def load_mqtt_settings(env_file: str):
+    path = Path(env_file)
+    if not path.exists():
+        raise SystemExit(f"Khong tim thay file env: {path}")
+    sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
+    from backend.config import Settings
+
+    return Settings(_env_file=path)
 
 
 def speakable_number(value: float) -> str:
@@ -89,6 +106,14 @@ def parse_intent(raw: str) -> dict | None:
 
     wants_light = "den" in text and "dien" not in text
     wants_fan = "quat" in text
+    wants_door = "cua" in text
+
+    if wants_door and (set_on or set_off):
+        return {
+            "intent": "SET_DEVICE",
+            "cmd": "door",
+            "state": "open" if set_on else "closed",
+        }
 
     # 1) SET_DEVICE: bat/tat den hoac quat
     if (wants_light or wants_fan) and (set_on or set_off):
@@ -120,6 +145,8 @@ def parse_intent(raw: str) -> dict | None:
         return {"intent": "GET_SENSOR", "cmd": "report", "device": "air"}
     if "anh sang" in text or "sang" in text:
         return {"intent": "GET_SENSOR", "cmd": "report", "device": "light"}
+    if "khoang cach" in text:
+        return {"intent": "GET_SENSOR", "cmd": "report", "device": "distance"}
 
     return None
 
@@ -134,6 +161,16 @@ class VoiceAssistant:
         self.node = args.node
         self.ack_event = threading.Event()
         self.last_ack: dict | None = None
+        self.mqtt_username: str | None = None
+        self.mqtt_password: str | None = None
+        self.mqtt_tls = False
+        if args.env_file:
+            settings = load_mqtt_settings(args.env_file)
+            args.broker = settings.mqtt_host
+            args.port = settings.mqtt_port
+            self.mqtt_username = settings.mqtt_username
+            self.mqtt_password = settings.mqtt_password
+            self.mqtt_tls = settings.mqtt_tls_enabled
 
         self.tts = None
         if not args.no_tts:
@@ -153,7 +190,14 @@ class VoiceAssistant:
 
     # ------------------------- MQTT -------------------------
     def _connect_mqtt(self) -> None:
-        self.client = mqtt.Client(client_id=f"voice-assistant-{random.randint(100, 999)}")
+        self.client = mqtt.Client(
+            mqtt.CallbackAPIVersion.VERSION1,
+            client_id=f"voice-assistant-{random.randint(100, 999)}",
+        )
+        if self.mqtt_username:
+            self.client.username_pw_set(self.mqtt_username, self.mqtt_password)
+        if self.mqtt_tls:
+            self.client.tls_set()
         self.client.on_connect = self._on_connect
         self.client.on_message = self._on_message
         self.client.connect(self.args.broker, self.args.port, 60)
@@ -242,7 +286,10 @@ class VoiceAssistant:
 
         if intent["intent"] == "SET_DEVICE":
             device = DEVICE_LABEL.get(intent["cmd"], intent["cmd"])
-            action = "Da bat" if intent.get("state") == "on" else "Da tat"
+            if intent["cmd"] == "door":
+                action = "Da mo" if intent.get("state") == "open" else "Da dong"
+            else:
+                action = "Da bat" if intent.get("state") == "on" else "Da tat"
             self.speak(f"{action} {device} {room_name}.")
         elif intent["intent"] == "GET_SENSOR":
             device = intent.get("device", "")
@@ -314,8 +361,9 @@ class VoiceAssistant:
         print(f" VOICE ASSISTANT - {self.room} ({self.node})")
         print(f" Che do: {'nhap text' if self.args.text else 'mic + Vosk'}"
               f" | TTS: {'tat' if self.args.no_tts else 'bat'}")
-        print(" Vi du: bat den / tat quat / nhiet do bao nhieu /"
-              " bat dau lop hoc / nghi giai lao")
+        print(f" MQTT: {self.args.broker}:{self.args.port} | TLS: {'bat' if self.mqtt_tls else 'tat'}")
+        print(" Vi du: bat den / tat quat / mo cua / dong cua /"
+              " nhiet do bao nhieu / khoang cach / bat dau lop hoc / nghi giai lao")
         print("=" * 62)
         try:
             while True:
@@ -337,6 +385,8 @@ class VoiceAssistant:
 # ---------------------------------------------------------------------------
 def parse_args() -> argparse.Namespace:
     parser = argparse.ArgumentParser(description="Voice Assistant cho Smart Classroom")
+    parser.add_argument("--env-file", default=None,
+                        help="file env chua MQTT_HOST/PORT/USER/PASS/TLS (VD .env.cloud)")
     parser.add_argument("--broker", default="127.0.0.1", help="MQTT broker (mac dinh 127.0.0.1)")
     parser.add_argument("--port", type=int, default=1883, help="MQTT port")
     parser.add_argument("--room", default="A101", help="Ma phong (VD A101)")

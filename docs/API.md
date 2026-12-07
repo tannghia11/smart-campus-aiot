@@ -6,7 +6,7 @@
 | **Tai lieu tu dong** | `http://127.0.0.1:8000/docs` (Swagger) · `/redoc` (ReDoc) |
 | **Dinh dang** | JSON, UTF-8 |
 | **Chuan** | CORS `*`, JWT (bcrypt) cho thao tac quan tri |
-| **Endpoint** | 35 duong REST (39 thao tac) + 1 WebSocket |
+| **Endpoint** | 34 duong REST (38 thao tac) + 1 WebSocket |
 
 Khi truy cap tu may khac trong LAN, thay `127.0.0.1` bang IP cua may host
 (vi du `http://192.168.1.14:8000`). Cau hinh frontend tuong ung bang
@@ -93,7 +93,7 @@ Gui header `Authorization: Bearer <access_token>` cho cac route quan tri nhu
 ### `GET /api/users` / `POST /api/users`
 
 Danh sach nguoi dung (bang `users`, co `department`, `face_image`, `rfid_uid`,
-`plate_number`, `finger_id`) va them nguoi moi (can JWT).
+`plate_number`) va them nguoi moi (can JWT).
 
 ```bash
 curl http://127.0.0.1:8000/api/users
@@ -356,7 +356,7 @@ curl "http://127.0.0.1:8000/api/control/log?limit=5"
 | `source` | Nghia |
 |---|---|
 | `dashboard` | Nguoi dieu khien tren giao dien |
-| `voice_assistant` | PC voice client (`tools/voice_assistant.py`) |
+| `voice_assistant` | Voice web (`smart_campus/src/lib/voice.ts`) hoac PC client (`tools/voice_assistant.py`) |
 | `auto-irrigation` | Master tu quyet dinh tuoi tu dong |
 | `api` | API/AI cap nhat noi dung OLED |
 | `mqtt` | Node gui du lieu len Master |
@@ -780,6 +780,9 @@ curl http://127.0.0.1:8000/api/classroom
       "fan_state": "off",
       "device_mode": "auto",
       "air_quality": 42.0,
+      "distance_cm": 240.0,
+      "person_near": false,
+      "door_state": "closed",
       "node_status": "online",
       "last_seen": "2026-09-26T11:35:40",
       "updated_at": "2026-09-26T11:35:38"
@@ -793,6 +796,8 @@ curl http://127.0.0.1:8000/api/classroom
 | `light_state` / `fan_state` | Trang thai relay `on` / `off` |
 | `device_mode` | `auto` / `manual` |
 | `air_quality` | Chi so khong khi tuong doi 0-100 (MQ135, **khong phai ppm**) |
+| `distance_cm` / `person_near` | Khoang cach HC-SR04 va nguoi truoc cua (`<=120cm`) |
+| `door_state` | Trang thai cua `open` / `closed` (servo MG996R) |
 
 ### `GET /api/classroom/{room_id}`
 
@@ -837,6 +842,9 @@ curl -X POST http://127.0.0.1:8000/api/classroom/A101/control ^
   "students": "35/40",
   "temp": 28.5,
   "humidity": null,
+  "distance_cm": 240.0,
+  "person_near": false,
+  "door_state": "closed",
   "node_status": "online",
   "updated_at": "2026-09-26T11:35:38",
   "topic": "campus/classroom/a101/display",
@@ -857,15 +865,15 @@ curl -X POST http://127.0.0.1:8000/api/classroom/A101/display ^
 
 ### `POST /api/classroom/{room_id}/device` — Dieu khien thiet bi
 
-Gui lenh bat/tat den, quat hoac doi che do xuong node qua
+Gui lenh bat/tat den, quat, dong/mo cua hoac doi che do xuong node qua
 `campus/control/<node_id>`. Node tra ACK o `campus/classroom/<room>/ack`.
 
 **Body** (dung 1 trong 2 kieu):
 
 | Truong | Kieu | Rang buoc |
 |---|---|---|
-| `device` | string | `light` / `fan` |
-| `state` | string | `on` / `off` |
+| `device` | string | `light` / `fan` / `door` / `mode` |
+| `state` | string | `on` / `off` (den, quat), `open` / `close` / `closed` (cua), `auto` / `manual` (mode) |
 | `mode` | string | `auto` / `manual` |
 
 ```bash
@@ -873,6 +881,11 @@ Gui lenh bat/tat den, quat hoac doi che do xuong node qua
 curl -X POST http://127.0.0.1:8000/api/classroom/A101/device ^
   -H "Content-Type: application/json" ^
   -d "{\"device\":\"light\",\"state\":\"on\"}"
+
+# Mo cua
+curl -X POST http://127.0.0.1:8000/api/classroom/A101/device ^
+  -H "Content-Type: application/json" ^
+  -d "{\"device\":\"door\",\"state\":\"open\"}"
 
 # Doi che do tu dong
 curl -X POST http://127.0.0.1:8000/api/classroom/A101/device ^
@@ -891,41 +904,6 @@ curl -X POST http://127.0.0.1:8000/api/classroom/A101/device ^
 ```
 
 `404` neu phong chua co node. `delivered: false` = MQTT chua ket noi.
-
-### `GET /api/classroom/{room_id}/access` — Lich su quet van tay
-
-| Query | Mac dinh | Gioi han |
-|---|---|---|
-| `limit` | 20 | 1-200 |
-
-```bash
-curl "http://127.0.0.1:8000/api/classroom/A101/access?limit=10"
-```
-
-```json
-{
-  "room_id": "A101",
-  "count": 2,
-  "items": [
-    {
-      "id": 6,
-      "room_id": "A101",
-      "node_id": "classroom_a101",
-      "finger_id": 6,
-      "user_id": 6,
-      "user_code": "GV1002001",
-      "full_name": "Tran Thi Binh",
-      "user_type": "teacher",
-      "result": "granted",
-      "confidence": 180,
-      "created_at": "2026-09-26T11:05:38"
-    }
-  ]
-}
-```
-
-`items` sap xep **moi nhat truoc**. `user_id`/`full_name` = `null` neu
-`finger_id` khong khop `users.finger_id`.
 
 ---
 
@@ -967,9 +945,8 @@ ws.onmessage = (e) => {
 | `pool.shower` | Trang thai voi phun / phat hien nguoi | `node_id`, `person_detected`, `sprayer_state`, `trigger_mode` |
 | `garden.reading` | Doc cam bien moi | `soil_moisture`, `temperature`, `pump_state`, `auto_decision` |
 | `garden.ack` | Node xac nhan lenh | `node_id`, `pump_state` |
-| `classroom.update` | Trang thai phong hoc thay doi | `room_id`, `status`, `subject`, `teacher`, `students`, `temp` |
-| `classroom.voice` | Node tra ACK lenh dieu khien (voice) | `node_id`, `room`, `result`, `cmd`, `message`, `request_id` |
-| `classroom.access` | Quet van tay phong hoc | `room_id`, `finger_id`, `full_name`, `result` |
+| `classroom.update` | Trang thai phong hoc thay doi | `room_id`, `status`, `subject`, `teacher`, `students`, `temp`, `door_state`, `distance_cm`, `person_near` |
+| `classroom.voice` | Node tra ACK lenh dieu khien (voice web/PC) | `node_id`, `room`, `result`, `cmd`, `message`, `request_id` |
 | `alert.new` | Canh bao moi | `id`, `level`, `code`, `message` |
 | `alert.update` | Canh bao duoc xac nhan | `id` hoac `ack_all` |
 | `alert.delete` | Canh bao bi xoa | `id` |

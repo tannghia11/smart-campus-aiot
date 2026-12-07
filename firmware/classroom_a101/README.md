@@ -1,4 +1,4 @@
-# Smart Classroom A101 - Node ESP32 (Firmware 2.1.0)
+# Smart Classroom A101 - Node ESP32 (Firmware 2.2.0)
 
 Node dieu khien phong hoc trong he thong Smart Campus AIoT.
 
@@ -6,41 +6,61 @@ Node dieu khien phong hoc trong he thong Smart Campus AIoT.
 
 | Nhom | Chi tiet |
 |---|---|
-| Cam bien | DHT22 (nhiet do/do am), BH1750 (lux), MQ135 (chi so khong khi 0-100), PIR HC-SR501, cam bien lua, SW-520 (rung) |
-| Thiet bi | Relay 4 kenh active-low: IN1 = DEN, IN2 = QUAT; 2 nut nhan tai cho; buzzer; LED canh bao |
-| Hien thi | OLED SSD1306 128x64: trang thai phong + popup lenh giong noi + dong canh bao |
-| Mang | WiFi + MQTT (Mosquitto) - telemetry 5s, heartbeat 6s retained |
+| Cam bien | MQ135 (chi so khong khi 0-100), PIR HC-SR501, HC-SR04 (khoang cach/nguoi truoc cua), cam bien lua |
+| Thiet bi | Relay 4 kenh active-low: IN1 = DEN, IN2 = QUAT; servo MG996R (cua); 2 nut nhan tai cho; buzzer; LED canh bao |
+| Hien thi | OLED SSD1306 128x64: trang thai phong + popup lenh giong noi (web/PC) + dong canh bao |
+| Mang | WiFi + MQTT TLS (EMQX `8883`) - telemetry 5s, heartbeat 6s retained |
+| Master dung chung | Cung board publish `campus/system/status` cho node `master` (bat dau `SHARED_MASTER=1`) |
 
 ## Logic tu dong (AUTO)
 
-- Den bat khi **co nguoi** (PIR, trong 60s) va `lux < 100`; tat khi het nguoi hoac `lux > 150`.
-- Quat bat khi `nhiet do >= 30C` hoac `chi so khong khi >= 60`; tat khi `<= 28.5C` va `<= 50` (hysteresis).
+- Den bat khi **co nguoi** (PIR, trong 60s); tat khi het nguoi.
+- Quat bat khi `chi so khong khi >= 60`; tat khi `<= 50` (hysteresis).
 - Dieu khien truc tiep (nut nhan, dashboard, voice) chuyen sang **MANUAL** 30 phut roi tu ve AUTO.
-- Scene `MAINTENANCE` tam dung logic tu dong.
+- Cua: HC-SR04 thay nguoi trong 120cm -> servo quay 90° (mo); tu dong dong
+  (0°) sau 8s khong con nguoi. Lenh `door` ghi de 30 phut; scene `MAINTENANCE`
+  tam dung ca logic cua.
 
 ## Hop dong MQTT
 
 | Topic | Huong | Noi dung |
 |---|---|---|
-| `campus/control/classroom_a101` | den | lenh `light`/`fan`/`scene`/`report`/`mode` (voice, dashboard, master) |
-| `campus/classroom/a101/ack` | di | ket qua thuc thi lenh (`SUCCESS`/`FAILED`/`REJECTED`) |
-| `campus/classroom/a101/data` | di | telemetry: temp, humidity, air, lux, light, fan, mode, presence |
+| `campus/control/classroom_a101` | den | lenh `light`/`fan`/`door`/`scene`/`report`/`mode` (voice web/PC, dashboard, master) |
+| `campus/classroom/a101/ack` | di | ket qua thuc thi lenh (`SUCCESS`/`FAILED`/`REJECTED`), `intent=SET_DOOR` cho lenh cua |
+| `campus/classroom/a101/data` | di | telemetry: air, light, fan, door, distance_cm, person_near, mode, presence |
 | `campus/classroom/a101/display` | den | noi dung OLED tu Master (status, subject, teacher, students, temp, humidity) |
-| `campus/system/alert` | di | canh bao: CLASSROOM_FIRE, CLASSROOM_VIBRATION, CLASSROOM_AIR_QUALITY |
+| `campus/system/alert` | di | canh bao: CLASSROOM_FIRE, CLASSROOM_AIR_QUALITY |
 
 Chi tiet: `docs/MQTT_TOPICS.md`, so do day: `docs/DAU_DAY.md`.
+
+## Nguon lenh voice
+
+Firmware hien popup OLED + buzzer chi khi payload co `source: "voice_assistant"`.
+Ca mic tren web (Web Speech API -> `/api/nodes/<node>/command`) va PC client
+(`tools/voice_assistant.py`) deu gui `source` nay kem `request_id`; ket qua tra
+ve `campus/classroom/a101/ack` de web (WS `classroom.voice`) hoac PC (MQTT)
+phan hoi. Lenh tu dashboard dung `source: "dashboard"` nen khong co popup voice.
 
 ## Thu vien can (Arduino IDE)
 
 - Adafruit GFX + Adafruit SSD1306
-- Adafruit DHT sensor library + Adafruit Unified Sensor
-- BH1750 (by claws)
 - PubSubClient
 - ArduinoJson **v6 hoac v7** (da kiem tra compile voi v7.4.3)
 
 ## Cau hinh
 
-Sua `config.h`: WiFi (`WIFI_SSID`), MQTT (`MQTT_HOST`), chan cam bien, nguong AUTO.
+Sua `config.h`: chan cam bien, nguong AUTO, topic va cac mac dinh MQTT.
+Chi tiet WiFi/MQTT/Master dat trong file local (khong commit):
+
+```bash
+copy config.local.h.example config.local.h
+```
+
+Dien `WIFI_SSID`, `WIFI_PASSWORD`, `MQTT_PASS` (EMQX `campus-master`) vao
+`config.local.h`. De `MQTT_ROOT_CA=""` se dung `setInsecure()`; neu co CA cua
+EMQX thi dan PEM vao `MQTT_ROOT_CA` de xac thuc chung thu. `SHARED_MASTER=1`
+giu nguyen de board van publish heartbeat `master` cung voi node lop hoc.
+
 Chon board **ESP32 Dev Module**, Upload speed 921600, Flash 4MB.
 
 ## Dong bo OLED tu Master
@@ -48,10 +68,16 @@ Chon board **ESP32 Dev Module**, Upload speed 921600, Flash 4MB.
 - Node nhan `campus/classroom/a101/display` va cap nhat OLED **ngay** (khong cho chu ky 1s).
 - `status`/`subject`/`teacher`/`students` do Master lam nguon su that; telemetry tu node
   KHONG gui cac truong nay nen khong the ghi de noi dung vua set tu Dashboard.
-- Neu payload `display` co `temp`/`humidity` thi OLED hien thi gia tri do; neu khong co
-  thi tiep tuc lay tu cam bien DHT22.
+- `temp`/`humidity` tren OLED chi lay tu Master (web/DB); node khong con cam bien DHT22.
 
 ## Luu y
 
 - MQ135: chi so 0-100 la **chi so tuong doi** (da chuan hoa ADC), khong phai ppm.
 - GPIO 34 chi la input (ADC1) - dung cho MQ135.
+- HC-SR04: `TRIG=GPIO12`, `ECHO=GPIO5`. Chan ECHO ra 5V nen can chia ap 2 kien tro
+  (VD 1k + 2k) xuong 3.3V truoc khi vao ESP32; cap 5V rieng, chung GND.
+- MG996R: dieu khien qua LEDC 50Hz tren `GPIO15` (khong can them thu vien Servo),
+  cap 5V/2A rieng tu nguon ngoai (khong lay 5V/3V3 tu ESP32), chung GND.
+  Goc dong/mo va pulse us co the chinh trong `config.h`.
+- Backend cung publish `campus/system/status`; neu muon backend lam nguon su that
+  duy nhat thi dat `SHARED_MASTER=0` trong `config.local.h`.

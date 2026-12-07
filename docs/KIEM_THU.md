@@ -23,11 +23,11 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | Master | Python 3.11, FastAPI 0.115, uvicorn |
 | Database | MySQL 8.0, `campus_iot` |
 | Broker | Mosquitto 2.0, `127.0.0.1:1883` |
-| Client | `tools/simulate_nodes.py` + `mosquitto_pub/sub` |
+| Client | Cac mach ESP32 that (classroom_a101, garden-01, parking-01, pool-01) + `mosquitto_pub/sub` |
 | Giao dien | Chrome + DevTools (WebSocket) |
 
-> Kiem thu chay tren **may ao** hoac Voi LAN rieng. Khong dung may co
-> du lieu that.
+> Kiem thu chay tren **may dev** va cac **mach ESP32 that** trong LAN rieng
+> (hoac EMQX Cloud). Khong dung may co du lieu that.
 
 ---
 
@@ -38,8 +38,8 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | TC | Mo ta | Buoc thuc hien | Ky vong | K |
 |---|---|---|---|---|
 | TC-01 | Master khoi dong du | Chay `python run.py` | Log "Master da khoi dong", khong loi | A |
-| TC-02 | Tao database tu dong | Xoa DB, chay lai voi `AUTO_CREATE_TABLES=true` | 13 bang duoc tao | A |
-| TC-03 | Nap du lieu mau | `python tools/init_db.py` | 12 user (8 co `finger_id`), 7 node, 2 cau hinh tuoi, 30 log ho boi, 20 log voi phun, 200 ban ghi moi truong, 1 canh bao, 1 classroom + 6 access log | A |
+| TC-02 | Tao database tu dong | Xoa DB, chay lai voi `AUTO_CREATE_TABLES=true` | 12 bang duoc tao | A |
+| TC-03 | Nap du lieu mau | `python tools/init_db.py` | 12 user, 7 node, 2 cau hinh tuoi, 30 log ho boi, 20 log voi phun, 200 ban ghi moi truong, 1 canh bao, 1 classroom (status `WAITING`, cua `closed`) | A |
 | TC-04 | Tai ve frontend | Mo `http://127.0.0.1:3000`, dang nhap admin | 8 module chuan + Smart Classroom hien day du | A |
 | TC-05 | WebSocket | DevTools > Network > WS | `/ws` trang thai `101 Switching Protocols` | A |
 | TC-06 | Reconnect khi mat MQTT | Tat Mosquitto, mo lai sau 10s | Dashboard bao mat, Master tu ket noi lai | B |
@@ -50,8 +50,8 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | TC | Mo ta | Buoc thuc hien | Ky vong | K |
 |---|---|---|---|---|
 | TC-10 | Dang ky node moi | Publish `campus/expansion/register` | Node xuat hien trong `/api/nodes` sau <2s | A |
-| TC-11 | Node online | Simulator bat | `status=online`, `last_seen` cap nhat moi 6s | A |
-| TC-12 | Phat hien offline | Tat simulator, **doi >90s** | `status=offline` + canh bao `SYSTEM_NODE_OFFLINE` | A |
+| TC-11 | Node online | Cap nguon mach that | `status=online`, `last_seen` cap nhat moi 6s | A |
+| TC-12 | Phat hien offline | Ngat nguon mach, **doi >90s** | `status=offline` + canh bao `SYSTEM_NODE_OFFLINE` | A |
 | TC-13 | Khong can restart | Publish dang ky khi Master dang chay | Node moi duoc nhan ngay | A |
 | TC-14 | Node gui payload loi | Publish JSON khong hop le | Master log loi, khong crash | B |
 | TC-15 | Topic la | Publish topic ngoai `campus/*` | Bo qua qua, khong bao loi | A |
@@ -109,7 +109,7 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | TC-60 | Dieu khien tu API | `POST /api/pool/control {gate:"open",sprayer:"on"}` co JWT | Publish `campus/control/pool-01`, `delivered=true`, `control_commands` +1 | A |
 | TC-61 | Thieu JWT | Goi `/api/pool/control` khong token | `401` | A |
 | TC-62 | Thieu ca gate va sprayer | Body `{}` | `422` | A |
-| TC-63 | Tong quan ho boi | `GET /api/pool/summary` sau simulator | `entries_today`, `denied_today`, `sprayer_state` khop DB | A |
+| TC-63 | Tong quan ho boi | `GET /api/pool/summary` sau khi node pool-01 gui du lieu | `entries_today`, `denied_today`, `sprayer_state` khop DB | A |
 
 ---
 
@@ -157,35 +157,44 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | TC-132 | Bat den qua API | `POST /api/classroom/A101/device {device:light,state:on}` | Lenh toi `campus/control/classroom_a101`, `delivered=true` | A |
 | TC-133 | Bat/tat quat | `device:fan, state:off` | Node nhan, tra ACK, dashboard doi trang thai | A |
 | TC-134 | Doi che do | `{mode:"manual"}` | Node chuyen `manual`, ACK `cmd=mode` | A |
-| TC-135 | Device sai | `{device:"pump"}` | `422` (pattern `light|fan`) | B |
+| TC-135 | Device sai | `{device:"pump"}` | `422` (pattern `light|fan|door|mode`) | B |
 | TC-136 | State sai | `{device:"light", state:"1"}` | `422` | B |
 | TC-137 | Phong chua ton tai | `POST /api/classroom/Z999/device` | Tu tao phong `WAITING`, lenh duoc gui (`delivered=true`) | B |
 | TC-138 | ACK thanh cong | Publish `classroom/a101/ack result=SUCCESS` | Log `ControlCommand command=ack:*`, WS `classroom.voice` | A |
 | TC-139 | ACK that bai | `result=FAILED` | Van log, WS day nguyen `result` (khong bao thanh cong) | B |
-| TC-140 | Quet GV hop le | `access finger_id=6` (GV1002001) | `teacher` cap nhat, status `IN_CLASS`, OLED cap nhat | A |
-| TC-141 | Quet SV hop le | `access finger_id=1` (SV2001001) | `students` = `1/40`, log granted | A |
-| TC-142 | Van tay la | `access finger_id=99` | Log `denied`, khong doi si so | A |
-| TC-143 | Quet trung trong ngay | Gui lai `finger_id=1` | Si so **khong** tang (distinct user/ngay) | B |
-| TC-144 | Lich su access | `GET /api/classroom/A101/access?limit=5` | Moi nhat truoc, `user_code`/`full_name` dung | A |
-| TC-145 | Lich su rong | Phong chua co access | `items: []`, `room_id` dung | B |
-| TC-146 | Voice loop text | `voice_assistant.py --text` -> `bat den` | ACK SUCCESS, TTS doc xac nhan | A |
-| TC-147 | Voice timeout | Tat simulator roi ra lenh | Sau 8s bao `TIMEOUT`, **khong** bao thanh cong | B |
-| TC-148 | Voice hieu sai | Go `xyzabc` | Tra loi "khong hieu", khong gui lenh | B |
-| TC-149 | Canh bao phong hoc | Publish flame/vibration/air cao | `CLASSROOM_FIRE` critical / `CLASSROOM_VIBRATION` / `CLASSROOM_AIR_QUALITY` | A |
+| TC-140 | Phat hien nguoi truoc cua | Publish `classroom/a101/data {person_near:true, distance_cm:95}` | `person_near=true`, `distance_cm=95`, servo MG996R quay 90° (`door=open`), WS `classroom.update` | A |
+| TC-141 | Nguoi roi khoi cua | Publish `person_near:false, distance_cm:250` | Sau `DOOR_AUTO_CLOSE_MS=8000` cua dong (`door=closed`) | A |
+| TC-142 | Mo cua bang API/voice | `{device:"door",state:"open"}` hoac noi "Mo cua" | Lenh toi node, ACK `cmd=door`, `state=open`, OLED popup `DA MO CUA`, `door_state=open` | A |
+| TC-143 | Dong cua (alias close) | `{device:"door",state:"close"}` | Master chuan hoa `closed`, node ACK `state=closed`, `door_state=closed` | A |
+| TC-144 | Ghi de AUTO cua | Gui lenh `door` khi dang `mode=auto`, roi bat/tat `person_near` | Trang thai cua giu nguyen trong `MANUAL_TIMEOUT_MS=30 phut`; den/quat van chay auto | B |
+| TC-145 | Doc khoang cach loi | Publish `classroom/a101/data {distance_cm:"abc"}` | Khong crash, giu gia tri cu/`null`, telemetry van tiep tuc | B |
+| TC-146 | Voice web (mic) | Smart Classroom > **Noi lenh** > "bat den" (hoac **Gui loi noi**/*Gui chu*) | ACK SUCCESS, hien ket qua + TTS; PC `--text` van hoat dong | A |
+| TC-147 | Voice timeout | Ngat nguon node roi ra lenh (web hoac PC) | Sau 8s bao `TIMEOUT`, **khong** bao thanh cong | B |
+| TC-148 | Voice hieu sai | Noi/go `xyzabc` | Tra loi "Chua hieu", khong gui lenh | B |
+| TC-149 | Canh bao phong hoc | Publish flame / chi so khong khi cao | `CLASSROOM_FIRE` critical / `CLASSROOM_AIR_QUALITY` | A |
 
 ### Bang tong hop logic tu dong phong hoc
 
-| Co nguoi | Lux | Nhiet do | Air | Den | Quat |
-|---|---|---|---|---|---|
-| khong | bat ky | bat ky | bat ky | `off` | `off` |
-| co | < 100 | bat ky | bat ky | `on` | theo nhiet/air |
-| co | > 150 | bat ky | bat ky | `off` | theo nhiet/air |
-| co | bat ky | >= 30 | bat ky | theo lux | `on` |
-| co | bat ky | <= 28.5 | <= 50 | theo lux | `off` |
-| bat ky | bat ky | bat ky | >= 60 | theo lux | `on` |
+Den/quat (chi chay khi `device_mode=auto`):
 
-> Che do `manual` bo qua bang tren den khi het 1800s hoac nguoi dung doi lai
-> `auto`; `MAINTENANCE` dung tu dong hoa hoan toan.
+| PIR (co nguoi) | Air | Den | Quat |
+|---|---|---|---|
+| khong (qua 60s) | bat ky | `off` | theo nguong ben duoi |
+| co | bat ky | `on` | theo nguong ben duoi |
+| bat ky | `>= 60` | theo PIR | bat |
+| bat ky | `<= 50` | theo PIR | tat |
+| bat ky | 50 < air < 60 | theo PIR | giu trang thai cu (hysteresis) |
+
+Cua (do `person_near` tu HC-SR04, doc lap `device_mode`; tru khi `MAINTENANCE`):
+
+| person_near | Cua (MG996R) |
+|---|---|
+| `true` (<= 120cm) | `open` |
+| `false` | `closed` sau `DOOR_AUTO_CLOSE_MS=8000ms` |
+
+> Che do `manual` bo qua logic den/quat cho den khi het `MANUAL_TIMEOUT_MS=30
+> phut` hoac nguoi dung doi lai `auto`; `MAINTENANCE` dung tu dong hoa hoan toan.
+> Lenh `door` giu trang thai cua rieng trong 30 phut, khong doi che do den/quat.
 
 ---
 
@@ -286,8 +295,9 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 | Che do manual van bi tu dieu khien | TC-76 |
 | Bieu do sai / khong ve | TC-83, TC-117 |
 | Phan trang sai | TC-22 |
-| Si so lop sai (dem trung) | TC-143 |
-| Van tay hop le bi tu choi | TC-140, TC-141 |
+| Cua khong mo khi co nguoi | TC-140 |
+| Cua dong sai thoi diem / khong ghi de lenh tay | TC-141, TC-144 |
+| trang thai cua sai sau ACK | TC-142, TC-143 |
 
 ### P3 — Cham
 
@@ -309,21 +319,22 @@ Muc tieu: chung minh phan Master ** dung chuc nang, on dinh va co the bao ve**.
 
 ## 12. Danh sach kiem thu thu cong nhanh (5 phut)
 
-Dung khi het thoi gian hoac thay may:
+Dung khi het thoi gian hoac thay may. Chuan bi: backend + cac mach that da nap
+firmware va cap nguon.
 
 ```bash
 # Terminal 1
 python run.py
 
-# Terminal 2
-python tools/simulate_nodes.py --speed 3
+# Terminal 2: frontend
+cd smart_campus && npm run dev
 ```
 
 | # | Buoc | Ky vong |
 |---|---|---|
 | 1 | Mo `http://127.0.0.1:3000`, dang nhap admin | 8 module chuan + Smart Classroom, cham xanh |
-| 2 | Doi 30s | Node online, xe + nguoi boi + cam bien + classroom chay |
-| 3 | Tab "Thiet bi & Master" | 4 node core `online` (+ expansion neu co) |
+| 2 | Doi 30s sau khi cap nguon mach | Node online, co telemetry tu cam bien that |
+| 3 | Tab "Thiet bi & Master" | Cac node core dang co mach that `online` (+ expansion neu co) |
 | 4 | Tab "Alert Center" | Canh bao `GARDEN_LOW_WATER` |
 | 5 | `curl /api/health` | `{status:"ok", ...}` |
 | 6 | `mosquitto_sub -t "campus/#" -v` | Traffic chay lien tuc |
@@ -331,15 +342,16 @@ python tools/simulate_nodes.py --speed 3
 | 8 | DOI 60s | Bom tuoi bat/tat theo do am dat |
 | 9 | `curl /api/control/log` | Co lenh `auto-irrigation` |
 | 10 | Bam nut **Den** tren the Classroom | Relay doi trang thai, Voice feed co dong moi |
-| 11 | `python tools/voice_assistant.py --text` -> `bat den` | ACK SUCCESS + TTS xac nhan |
-| 12 | `Ctrl+C` simulator, doi 90s | Node `offline` + canh bao critical |
+| 11 | Vao Smart Classroom > **Noi lenh** > "bat den" | ACK SUCCESS hien o the voice + TTS; OLED popup voice |
+| 12 | Ngat nguon 1 mach, doi 90s | Node do `offline` + canh bao critical |
 
 ---
 
 ## 13. Ghi chu nghiep thuc
 
-1. **Luon chay `tools/simulate_nodes.py`** khi thay code Master — nhanh hon
-   flash firmware ESP32.
+1. **He thong khong con simulator**: moi test can mach that hoac
+   `mosquitto_pub` gia lap payload. Khi thay code Master, uu tien test bang
+   payload MQTT that tu firmware.
 2. **Test bien truoc canh bao**: nhieu loi "chac chan" chi xuat hien o
    `level=critical` (het nuoc, mat node).
 3. **Kiem tra log Master** khi test that bai — co `[ALERT]` va stack trace

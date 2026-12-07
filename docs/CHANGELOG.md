@@ -5,6 +5,23 @@
 
 ---
 
+## [2026-12-07] - Bo simulator, chuyen hoan toan sang phan cung that
+
+### [Xoa]
+- Xoa `tools/simulate_nodes.py` va moi tham chieu chay simulator trong
+  README/HUONG_DAN_CAI_DAT/HUONG_DAN_CHAY_THU/HUONG_DAN_DEPLOY_CLOUD/KIEM_THU/
+  BAO_CAO/PROGRESS.
+
+### [Sua]
+- Tai lieu chay he thong huong dan nap firmware ESP32 that:
+  `firmware/classroom_a101` va `firmware/garden_01`; `parking-01` / `pool-01`
+  can firmware tu nhom phan cung.
+- Deploy cloud: bo worker mo phong, ESP32 ket noi truc tiep EMQX Cloud TLS 8883.
+- Kiem thu: cac buoc online/offline/voice timeout dung cap/ngat nguon mach that;
+  payload bien van co the dung `mosquitto_pub`.
+
+---
+
 ## [2026-11-30] - Bo luong xac thuc cu, cap nhat tai lieu phan cung moi
 
 ### [Xoa]

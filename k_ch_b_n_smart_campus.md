@@ -16,18 +16,20 @@ Tài liệu này mô tả luồng thực thi chi tiết của hệ thống Smart
 
 Phân hệ phòng học hoạt động dựa trên sự tương tác hai chiều liên tục giữa ESP32 Node (tích hợp OLED SSD1306 + Cảm biến) và Master Server.
 
-### 2.1. Quản lý ra vào (Access Control)
-*   **Xác thực:** Giảng viên hoặc sinh viên tiến hành xác thực danh tính bằng cảm biến vân tay R305 khi đến phòng học.
-*   **Ghi nhận:** Hệ thống ghi nhận thông tin ra vào, đặc biệt cập nhật sự hiện diện của giảng viên để Master Server lấy làm căn cứ điều chỉnh các trạng thái hiển thị trên màn hình OLED và phần mềm.
+### 2.1. Tự động hóa Môi trường (Auto-Environment)
+*   **Chiếu sáng thông minh:** Cảm biến PIR (HC-SR501) liên tục quét chuyển động; khi phát hiện có người (giữ trạng thái trong 60 giây sau lần phát hiện cuối), ESP32 điều khiển Relay 4 kênh tự động bật hệ thống Đèn LED, và tắt khi không còn người.
+*   **Điều hòa & Làm mát:** Cảm biến MQ135 giám sát chất lượng không khí (chỉ số tương đối 0-100). Khi không khí kém (>= 60/100) Relay tự động bật Quạt DC để thông gió, và tắt khi không khí tốt trở lại (<= 50/100, có hysteresis). (Người dùng vẫn có quyền ưu tiên điều khiển thủ công qua Nút nhấn).
 
-### 2.2. Tự động hóa Môi trường (Auto-Environment)
-*   **Chiếu sáng thông minh:** Cảm biến PIR (HC-SR501) liên tục quét chuyển động kết hợp cùng dữ liệu đo cường độ sáng thực tế từ cảm biến ánh sáng (BH1750). Nếu phát hiện có người và ánh sáng trong phòng không đủ tiêu chuẩn, ESP32 sẽ điều khiển Relay 4 kênh tự động bật hệ thống Đèn LED.
-*   **Điều hòa & Làm mát:** Hệ thống đo đạc nhiệt độ, độ ẩm liên tục. Đồng thời, cảm biến MQ135 giám sát chất lượng không khí. Nếu nhiệt độ quá cao hoặc nồng độ khí ô nhiễm tăng cao khiến không khí ngột ngạt, Relay sẽ tự động bật Quạt DC để thông gió và làm mát. (Người dùng vẫn có quyền ưu tiên điều khiển thủ công qua Nút nhấn).
+### 2.2. Phát hiện người & cửa tự động (HC-SR04 + Servo MG996R)
+*   **Phát hiện người:** Cảm biến siêu âm HC-SR04 (TRIG GPIO12 / ECHO GPIO5 qua chia áp 5V→3V3) đo khoảng cách trước cửa mỗi 0,5s. Khoảng cách ≤ 120cm được coi là có người đứng trước cửa (`person_near: true`), giá trị đo được gửi về Master qua trường `distance_cm` trong telemetry.
+*   **Đóng/mở cửa:** Servo MG996R (PWM GPIO15, nguồn 5V riêng, chung GND) quay 0° = đóng, 90° = mở. Khi có người → mở cửa; khi người rời đi → tự đóng sau 8 giây (`DOOR_AUTO_CLOSE_MS`). Scene `MAINTENANCE` tạm dừng tự động hóa cửa.
+*   **Điều khiển thủ công:** Lệnh `{"cmd":"door","state":"open|closed"}` từ Dashboard hoặc giọng nói ("Mở cửa", "Đóng cửa") ghi đè AUTO trong 30 phút, node phản hồi ACK `SET_DOOR` + popup OLED + buzzer. Master cập nhật `classroom_states.door_state` và đẩy WebSocket `classroom.update`.
+*   **An toàn:** Giữ nguyên điện áp servo bằng adapter riêng (không cấp từ 3V3 ESP32), bố trí cảm biến tránh vật cản cố định để không mở cửa nhầm.
 
 ### 2.3. Các kịch bản trạng thái hiển thị (OLED Scenes)
 Màn hình OLED tại phòng học sẽ chuyển đổi linh hoạt giữa các ngữ cảnh (Scenes) do Master điều phối:
 
-1.  **IN_CLASS (Đang học):** OLED hiển thị tên môn học (VD: *IoT Campus*), tên giảng viên (VD: *TS. Nguyễn Văn A*), sĩ số điểm danh (*35/40*), và nhiệt độ phòng hiện tại. Đèn chấm trạng thái MQTT ở góc phải màn hình sáng.
+1.  **IN_CLASS (Đang học):** OLED hiển thị tên môn học (VD: *IoT Campus*), tên giảng viên (VD: *TS. Nguyễn Văn A*), sĩ số phòng học (*35/40*), và nhiệt độ phòng hiện tại. Đèn chấm trạng thái MQTT ở góc phải màn hình sáng.
 2.  **BREAK (Giờ giải lao):** Tiêu đề OLED chuyển thành *"Giờ giải lao"*, thông tin giảng viên và sĩ số chuyển về trạng thái `"--"`.
 3.  **EMPTY (Phòng trống):** Màn hình hiển thị thông báo phòng đang chưa có lớp học hoặc chưa được sử dụng.
 4.  **WAITING / MAINTENANCE:** Hiển thị khi phòng đang chờ bắt đầu tiết học hoặc thiết bị đang trong quá trình bảo trì.
@@ -54,8 +56,7 @@ Hệ thống kết hợp cảnh báo tại chỗ (phần cứng) và cảnh báo
 ### 4.1. Cảnh báo tại chỗ (Local Alerts)
 Hệ thống còi (Buzzer) và đèn LED trạng thái tại Node sẽ phát tín hiệu âm thanh và chớp nháy ánh sáng ngay lập tức để cảnh báo người trong phòng khi:
 *   **Hỏa hoạn:** Cảm biến lửa phát hiện có ngọn lửa.
-*   **Khí độc/Ô nhiễm:** Cảm biến MQ135 phát hiện nồng độ khí vượt ngưỡng nguy hiểm.
-*   **Động đất:** Cảm biến rung phát hiện có rung lắc mạnh/chấn động.
+*   **Khí độc/Ô nhiễm:** Cảm biến MQ135 phát hiện chỉ số chất lượng không khí vượt ngưỡng (>= 80/100).
 
 ### 4.2. Trung tâm cảnh báo & Chống Spam (Alert Center & Deduplication)
 *   **WebSocket Dashboard:** Mọi sự cố bất thường từ tất cả các khu vực sẽ được Node đẩy về bảng `alerts` trên Server và phát thông báo trực tiếp dạng WebSocket (Real-time) lên giao diện Dashboard quản lý.
@@ -69,12 +70,12 @@ Hệ thống còi (Buzzer) và đèn LED trạng thái tại Node sẽ phát tí
 
 Hệ thống cho phép người dùng (giảng viên/nhân viên quản lý) tương tác rảnh tay, điều khiển các thiết bị trong phòng thông qua giọng nói bằng ngôn ngữ tự nhiên, với luồng xử lý phản hồi khép kín.
 
-*   **Thiết bị sử dụng:** Micro thu âm và Loa phát của máy tính (tại bục giảng hoặc phòng máy), kết hợp với màn hình OLED trên ESP32 Node tại phòng học đó.
+*   **Thiết bị sử dụng:** Micro/Loa trên trình duyệt web (hoặc micro và loa của máy tính khi dùng PC client), kết hợp với màn hình OLED trên ESP32 Node tại phòng học đó.
 
 *   **Luồng tương tác khép kín:**
-    1.  **Ra lệnh (Mic):** Người dùng đọc các câu lệnh đơn giản vào mic của máy tính. *(Ví dụ: "Bật đèn lớp học", "Tắt quạt", "Báo cáo nhiệt độ", "Bắt đầu lớp học").*
-    2.  **Xử lý & Chuyển tiếp (PC to Node):** Trợ lý ảo/Phần mềm trên máy tính nhận diện giọng nói (Speech-to-Text), phân tích ý định (Intent), chuyển đổi thành chuỗi lệnh dạng JSON và đóng gói gửi qua giao thức MQTT tới topic tương ứng của ESP32 Node.
+    1.  **Ra lệnh (Mic):** Người dùng đọc các câu lệnh đơn giản vào mic trên web (hoặc PC). *(Ví dụ: "Bật đèn lớp học", "Tắt quạt", "Mở cửa", "Đóng cửa", "Báo cáo khoảng cách", "Báo cáo nhiệt độ", "Bắt đầu lớp học").*
+    2.  **Xử lý & Chuyển tiếp (Web/PC to Node):** Trợ lý ảo nhận diện giọng nói (Web Speech API hoặc Vosk STT), phân tích ý định (Intent), chuyển đổi thành chuỗi lệnh dạng JSON và gửi qua API/MQTT tới ESP32 Node.
     3.  **Thực thi & Tương tác (OLED phản hồi):**
-        *   Ngay khi nhận được lệnh MQTT, ESP32 điều khiển Relay để đóng/ngắt thiết bị điện thực tế (Đèn, Quạt).
+        *   Ngay khi nhận được lệnh, ESP32 điều khiển Relay (Đèn, Quạt) hoặc servo MG996R (cửa) theo đúng trạng thái yêu cầu.
         *   Đồng thời, màn hình **OLED lập tức cập nhật giao diện phản hồi**. (Ví dụ: Hiện icon 🎤 kèm dòng chữ *"Đang xử lý..."*, sau 1 giây chuyển thành popup icon 💡 sáng kèm text *"Đã bật đèn"*). Tính năng UI/UX này giúp người dùng nhìn thấy ngay hệ thống đã hiểu và đang thực thi lệnh.
     4.  **Phản hồi âm thanh (Loa):** Khi ESP32 Node hoàn tất tác vụ, nó publish một bản tin xác nhận thành công ngược lại Master. Phần mềm trên máy tính nhận bản tin này và kích hoạt phát âm thanh qua Loa (Ví dụ: Trợ lý AI trả lời *"Đã bật đèn phòng học"* hoặc một tiếng "Bíp" thân thiện) để báo hiệu chu trình điều khiển hoàn tất.

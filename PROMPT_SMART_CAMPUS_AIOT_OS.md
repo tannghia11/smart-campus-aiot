@@ -11,8 +11,8 @@ Bạn là **Senior Full-Stack Engineer (Next.js / FastAPI) & Embedded IoT Archit
 
 1. **Giữ nguyên trải nghiệm giao diện của `Nghialife_os`:** Kế thừa bố cục `AppShell`, `Sidebar`, `Header`, Dark/Light mode (`ThemeProvider`), hệ thống UI `src/components/ui/*` và đặc biệt là giao diện đăng nhập/đăng ký hợp nhất (`UnifiedAuth.tsx`).
 2. **Thống nhất 1 Database duy nhất (MySQL `campus_iot`):** Loại bỏ sự phụ thuộc vào Supabase Cloud ở Frontend; chuyển toàn bộ luồng xác thực (Auth) sang **JWT Token** do FastAPI Backend cấp phát và lưu trữ tài khoản trực tiếp trong MySQL local.
-3. **Không bỏ sót luồng dữ liệu khép kín:** Mọi thay đổi phải đảm bảo liên thông từ **ESP32 / Simulator $\to$ MQTT Broker (Mosquitto) $\to$ FastAPI Handlers & Rules Engine $\to$ MySQL $\to$ WebSocket / REST API $\to$ Next.js Dashboard**.
-4. **Kiểm thử sau mỗi giai đoạn:** Đảm bảo `tsc --noEmit`, `npm run build` (Frontend) và `python run.py` + `simulate_nodes.py` (Backend) chạy không lỗi.
+3. **Không bỏ sót luồng dữ liệu khép kín:** Mọi thay đổi phải đảm bảo liên thông từ **ESP32 thật $\to$ MQTT Broker (Mosquitto) $\to$ FastAPI Handlers & Rules Engine $\to$ MySQL $\to$ WebSocket / REST API $\to$ Next.js Dashboard**. Không dùng simulator; khi cần test nhanh thì publish payload mẫu bằng `mosquitto_pub`.
+4. **Kiểm thử sau mỗi giai đoạn:** Đảm bảo `tsc --noEmit`, `npm run build` (Frontend) và `python run.py` (Backend) chạy không lỗi, kèm ít nhất 1 node ESP32 thật gửi dữ liệu.
 
 ---
 
@@ -139,16 +139,18 @@ Thực hiện trong thư mục web Next.js (`Nghialife_os` hoặc đổi tên th
 
 ---
 
-## PHẦN 6 — CẬP NHẬT BỘ GIẢ LẬP (`tools/simulate_nodes.py`)
+## PHẦN 6 — CHẠY BẰNG PHẦN CỨNG THẬT (KHÔNG SIMULATOR)
 
-Cập nhật script giả lập Python để test toàn hệ thống không cần phần cứng thật:
-- **Xóa** `PaymentNode`.
-- **Thêm** `SwimmingPoolNode` (`pool-01`):
-  * Giả lập người đến đo chiều cao ngẫu nhiên từ `105 cm` đến `185 cm`, chọn ngẫu nhiên hồ `small` hoặc `large`.
-  * Kiểm tra điều kiện ($1.2\text{m}$ / $1.6\text{m}$), gửi topic `campus/pool/entry`.
-  * Giả lập sự kiện có người / không có người tại khu tắm tráng, bật/tắt phun nước, gửi topic `campus/pool/shower`.
-- **Cập nhật** `ParkingNode`: Bổ sung trường `face_recognized` và thông tin MSSV/Khoa.
-- **Giữ nguyên** `GardenNode` (`garden-01`).
+Dự án **không dùng simulator**. Mọi kiểm thử tích hợp dùng một trong hai cách:
+- **Mạch ESP32 thật**: nạp firmware `firmware/classroom_a101` hoặc
+  `firmware/garden_01` (cấu hình `config.local.h`), cấp nguồn để node publish
+  MQTT. `parking-01` / `pool-01` do nhóm phần cứng cung cấp.
+- **Payload MQTT mẫu** khi cần test biên nhanh:
+  `mosquitto_pub -t campus/pool/entry -m "{...}"` với nội dung đúng hợp đồng
+  trong `docs/MQTT_TOPICS.md`.
+
+Không tạo lại file giả lập; nếu code Master cần dữ liệu để demo, ưu tiên cắm
+mạch thật.
 
 ---
 
@@ -157,6 +159,6 @@ Cập nhật script giả lập Python để test toàn hệ thống không cầ
 Hãy thực hiện tuần tự theo 5 bước sau:
 1. **Bước 1 (Database & Models):** Cập nhật `db/schema.sql`, `db/seed.sql`, `backend/models.py`, chạy `python tools/init_db.py --drop` kiểm tra tạo bảng và tài khoản `admin@campus.edu.vn`.
 2. **Bước 2 (Backend FastAPI & MQTT):** Tạo `auth` (JWT + RBAC), `handlers/pool.py`, `api/pool.py`, cập nhật `topics.py`, `dispatch.py`, `rules.py`, xóa code `payment`. Test API qua `/docs` (Swagger UI).
-3. **Bước 3 (Simulator):** Cập nhật `tools/simulate_nodes.py`, chạy `python run.py` + `python tools/simulate_nodes.py` để xác nhận luồng MQTT -> MySQL -> WebSocket hoạt động trơn tru.
+3. **Bước 3 (Phần cứng):** Nạp firmware cho ESP32 thật (`classroom_a101` / `garden_01` hoặc firmware nhóm phần cứng), chạy `python run.py` và xác nhận luồng MQTT -> MySQL -> WebSocket hoạt động trơn tru. Test biên nhanh bằng `mosquitto_pub`.
 4. **Bước 4 (Frontend Next.js):** Chuyển đổi `Nghialife_os` thành **Smart Campus AIoT OS**, xóa module cũ, xây dựng UI đăng nhập JWT (`UnifiedAuth`) và 8 module giao diện mới kết nối FastAPI + WebSocket.
-5. **Bước 5 (Nghiệm thu):** Chạy `npm run typecheck && npm run build`, đăng nhập bằng `admin@campus.edu.vn` / `admin123`, kiểm tra điều khiển Barie, Cửa hồ bơi, Vòi tắm tráng, Bơm vườn từ giao diện Web xuống Simulator thành công.
+5. **Bước 5 (Nghiệm thu):** Chạy `npm run typecheck && npm run build`, đăng nhập bằng `admin@campus.edu.vn` / `admin123`, kiểm tra điều khiển Barie, Cửa hồ bơi, Vòi tắm tráng, Bơm vườn từ giao diện Web xuống các mạch ESP32 thật thành công.

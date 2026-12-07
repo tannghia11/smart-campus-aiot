@@ -113,15 +113,16 @@ Cam bien do am dat, nhiet do, do am khong khi, anh sang, muc nuoc + bom tuoi.
 
 ESP32 + OLED SSD1306 hien thi trang thai phong hoc; Master la nguon su that
 cho noi dung hien thi tren OLED. Firmware 2.2.0 (`firmware/classroom_a101`)
-dieu khien den/quat, doc DHT22 + BH1750 + MQ135, cam bien lua/rung.
+dieu khien den/quat/cua, doc MQ135, PIR, HC-SR04 va cam bien lua.
 
-* Node gui `campus/classroom/<room>/data` (trang thai, mon, giang vien, si so,
-  nhiet do, do am, trang thai den/quat, che do, chi so khong khi).
+* Node gui `campus/classroom/<room>/data` (trang thai den/quat/cua, che do,
+  chi so khong khi, khoang cach va nguoi truoc cua). Nhiet do/do am va noi dung
+  mon/GV/si so do Master lam nguon su that qua topic `display`.
 * Master cap nhat bang `classroom_states`, publish retained
   `campus/classroom/<room>/display` de node hien thi.
-* Tu dong hoa: den bat khi co nguoi + thieu sang; quat bat khi nong / khong
-  khi kem; HC-SR04 (<120cm) mo cua servo MG996R, tu dong dong sau 8s; che do
-  `manual` duoc node ghi de 30 phut roi ve `auto`.
+* Tu dong hoa: den bat khi co nguoi (PIR); quat bat khi chi so khong khi kem
+  (hysteresis 60/50); HC-SR04 (<120cm) mo cua servo MG996R, tu dong dong sau 8s;
+  che do `manual` duoc node ghi de 30 phut roi ve `auto`.
 * **Voice loop**: mic tren web (hoac PC client `tools/voice_assistant.py`) ->
   parse y dinh -> publish lenh -> node thuc hien -> ACK
   `campus/classroom/<room>/ack` -> phan hoi tren web/loa. Xem muc 2.6.
@@ -151,8 +152,8 @@ Mac dinh dung mic ngay tren web (HTTPS, dang nhap tai khoan `admin`/`staff`):
 [Web] speechSynthesis <- ACK (8s) <- WS classroom.voice <- Master <- campus/classroom/a101/ack
 ```
 
-* Ho tro: bat/tat den-quat, doi kich ban phong (bat dau/nghi/ket thuc/trong/
-  bao tri), hoi nhiet do-do am-khong khi-anh sang, doi che do auto/manual.
+* Ho tro: bat/tat den-quat, mo/dong cua, doi kich ban phong (bat dau/nghi/ket
+  thuc/trong/bao tri), hoi chi so khong khi/khoang cach, doi che do auto/manual.
 * Chi bao "thanh cong" khi nhan **ACK that** tu node; qua 8s -> bao timeout.
 * Mobile: tu nghe lai khi Chrome bao `no-speech`; co nut **Gui loi noi** (gui
   text da nghe duoc) va o **Gui chu** de go tay.
@@ -196,12 +197,17 @@ python tools/init_db.py --drop  # tao lai DB + du lieu mau
 python run.py                   # http://127.0.0.1:8000 (docs: /docs)
 ```
 
-**Terminal 2 — Simulator (khong can phan cung that):**
+**Terminal 2 — Nap firmware & chay mach that (bat buoc):**
 
 ```bash
-python tools/simulate_nodes.py --speed 2
-# hoac: --only parking | --only pool | --only garden | --only classroom | --once
+copy firmware\classroom_a101\config.local.h.example firmware\classroom_a101\config.local.h
+# dien WIFI_SSID / WIFI_PASSWORD / MQTT_PASS, sau do mo bang Arduino IDE
+# chon board ESP32 Dev Module -> Upload
 ```
+
+Firmware co san cho 2 node: `classroom_a101` (phong hoc) va `garden_01` (vuon).
+Node `parking-01` va `pool-01` can firmware rieng do nhom phan cung cung cap;
+he thong chi hien du lieu khi mach that publish MQTT. Khong con simulator.
 
 **Terminal 3 — Frontend:**
 
@@ -255,11 +261,11 @@ master_1/
 |   `-- seed.sql              # 12 user, 7 node, du lieu mau ho boi/vuon
 |
 |-- firmware/
-|   `-- classroom_a101/       # Firmware ESP32 phong hoc v2.2.0 (mo rong)
-|
+|   |-- classroom_a101/       # Firmware ESP32 phong hoc v2.2.0
+|   `-- garden_01/            # Firmware ESP32 node vuon
+
 |-- tools/
 |   |-- init_db.py            # Cai DB + nap du lieu mau
-|   |-- simulate_nodes.py     # Mo phong node ao (parking/pool/garden/classroom)
 |   `-- voice_assistant.py    # PC voice client tuy chon (Vosk + pyttsx3)
 |
 `-- docs/                     # Tai lieu ky thuat
@@ -370,8 +376,8 @@ Muon rut gon, chi can them bang data moi vao `models.py` va 1 handler trong
 
 | Vai tro | Nhiem vu |
 |---|---|
-| **Nhom Master** | Repo nay — backend, CSDL, simulator, mic voice tren web + PC client tuy chon |
-| **Nhom ESP32** | Firmware 4 node core: Master, Parking, Swimming Pool, Garden; classroom la mo rong |
+| **Nhom Master** | Repo nay — backend, CSDL, dashboard, mic voice tren web + PC client tuy chon |
+| **Nhom ESP32** | Firmware 4 node core: Master, Parking, Swimming Pool, Garden; classroom la mo rong. Repo moi co san `classroom_a101` + `garden_01` |
 
 Hop dong giao tiep giua 2 nhom: [`docs/MQTT_TOPICS.md`](docs/MQTT_TOPICS.md).
 

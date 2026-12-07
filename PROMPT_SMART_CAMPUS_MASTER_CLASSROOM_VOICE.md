@@ -15,13 +15,13 @@ Bạn là **Senior Embedded IoT Engineer, Backend Engineer và System Integrator
 - MQTT, Mosquitto, Wi-Fi, JSON, QoS, retained message và Last Will.
 - Python, FastAPI, WebSocket, MySQL và Node-RED/Dashboard.
 - Thiết kế hệ thống IoT phân tán, quản lý node, heartbeat, cảnh báo và logging.
-- Tích hợp cảm biến, relay, OLED và hệ thống kiểm soát ra vào.
+- Tích hợp cảm biến, relay, servo cửa và OLED.
 - Kiểm thử phần cứng, kiểm thử tích hợp, xử lý lỗi kết nối và phục hồi sau mất điện.
 
 Nhiệm vụ của bạn là hỗ trợ hoàn thiện dự án **Smart Campus AIoT**, trong đó có:
 
 1. **Campus Master Core:** hệ thống trung tâm tiếp nhận, quản lý và điều phối các node.
-2. **Smart Classroom:** phân hệ phòng học thông minh, gồm node ESP32, OLED, cảm biến, relay và cảm biến vân tay.
+2. **Smart Classroom:** phân hệ phòng học thông minh, gồm node ESP32, OLED, cảm biến (kể cả siêu âm), relay và servo cửa.
 3. **Các node phân hệ khác:** Smart Parking, Smart Swimming Pool, Smart Garden và các node mở rộng đã có trong dự án.
 4. **Backend và Dashboard:** MQTT Broker, Master Server, MySQL, API, WebSocket và giao diện giám sát.
 
@@ -61,7 +61,7 @@ Lập bảng mô tả:
 | Dashboard | | | | |
 | Smart Classroom ESP32 | | | | |
 | OLED | | | | |
-| Fingerprint R305 | | | | |
+| HC-SR04 / servo MG996R | | | | |
 | Sensor/Relay | | | | |
 | Các node khác | | | | |
 
@@ -172,7 +172,7 @@ Dashboard cần hiển thị:
 - Dữ liệu cảm biến.
 - Trạng thái Smart Classroom.
 - Trạng thái relay và thiết bị chấp hành.
-- Thông tin điểm danh.
+- Trạng thái cửa và khoảng cách trước cửa.
 - Danh sách cảnh báo.
 - Lịch sử sự kiện.
 - Thông tin sức khỏe hệ thống.
@@ -238,7 +238,7 @@ Không tự tạo payload cuối cùng trước khi kiểm tra schema hiện t�
 
 ## E1. Mục tiêu
 
-Xây dựng phân hệ phòng học thông minh sử dụng ESP32 để đọc cảm biến, xác thực người dùng, điều khiển thiết bị và hiển thị trạng thái phòng học qua OLED. Master Server quản lý dữ liệu tập trung và điều phối thông tin đến Dashboard/OLED.
+Xây dựng phân hệ phòng học thông minh sử dụng ESP32 để đọc cảm biến, phát hiện người tại cửa, điều khiển thiết bị và hiển thị trạng thái phòng học qua OLED. Master Server quản lý dữ liệu tập trung và điều phối thông tin đến Dashboard/OLED.
 
 ## E2. Cấu hình phần cứng
 
@@ -248,13 +248,14 @@ Các thiết bị thuộc kịch bản:
 |---|---|
 | ESP32/ESP32-S3 | Bộ điều khiển Smart Classroom |
 | OLED SSD1306 | Hiển thị thông tin phòng học |
-| Fingerprint R305 | Xác thực giảng viên/sinh viên |
+| HC-SR04 | Đo khoảng cách, phát hiện người trước cửa |
+| Servo MG996R | Đóng/mở cửa phòng học |
 | PIR HC-SR501 | Phát hiện chuyển động |
 | BH1750 | Đo cường độ ánh sáng |
 | MQ135 | Theo dõi chất lượng không khí tương đối |
 | Cảm biến nhiệt độ/độ ẩm | Theo dõi môi trường phòng |
 | Relay 4 kênh | Điều khiển thiết bị đầu ra |
-| Đèn LED | Mô phỏng/điều khiển chiếu sáng |
+| Đèn/relay chiếu sáng | Điều khiển chiếu sáng |
 | Quạt DC | Thông gió/làm mát |
 | Nút nhấn | Điều khiển thủ công |
 | Buzzer | Cảnh báo tại chỗ |
@@ -263,52 +264,38 @@ Các thiết bị thuộc kịch bản:
 
 **Lưu ý:** Tài liệu kịch bản chưa xác định model cảm biến nhiệt độ/độ ẩm, model cảm biến lửa, cảm biến rung, sơ đồ GPIO và cấu hình relay active-high/active-low. Không được tự khẳng định các thông số này. Hãy kiểm tra sơ đồ phần cứng hoặc hỏi người dùng trước khi chốt firmware.
 
-## E3. Quản lý ra vào bằng cảm biến vân tay R305
+## E3. Phát hiện người và điều khiển cửa (HC-SR04 + servo MG996R)
 
-### Luồng xác thực
+### Luồng tự động
 
-1. Người dùng đặt ngón tay lên cảm biến R305.
-2. ESP32 yêu cầu cảm biến chụp ảnh vân tay.
-3. ESP32 chuyển ảnh thành template.
-4. Cảm biến tìm kiếm template đã lưu.
-5. Nếu tìm thấy:
-   - Lấy `finger_id`.
-   - Lấy confidence nếu thư viện cung cấp.
-   - Xác định người dùng tương ứng theo dữ liệu quản lý.
-   - Ghi nhận sự kiện vào hệ thống.
-6. Nếu không tìm thấy:
-   - Không cấp quyền truy cập.
-   - Ghi nhận sự kiện từ chối nếu chính sách hệ thống yêu cầu.
-   - Có thể phát cảnh báo theo cấu hình.
-7. Master xử lý sự kiện và cập nhật dữ liệu điểm danh/ra vào.
-8. Nếu người được xác thực là giảng viên phụ trách lớp, cập nhật trạng thái hiện diện của giảng viên.
-9. Master cập nhật trạng thái phòng và thông tin OLED.
+1. HC-SR04 đo khoảng cách trước cửa mỗi `ULTRASONIC_READ_MS=500ms`.
+2. Khoảng cách `<= ULTRASONIC_PERSON_CM=120cm` được coi là có người
+   (`person_near=true`); giá trị đo được gửi qua `distance_cm` trong telemetry.
+3. Khi có người và scene không phải `MAINTENANCE`, ESP32 cho servo MG996R quay
+   90° để mở cửa.
+4. Khi người rời đi, servo quay 0° để đóng cửa sau `DOOR_AUTO_CLOSE_MS=8000`.
+5. Node báo trạng thái thực tế qua telemetry `door` và ACK `SET_DOOR`; Master
+   lưu `door_state`, `distance_cm`, `person_near` vào `classroom_states` rồi đẩy
+   WebSocket `classroom.update`.
 
 ### Yêu cầu kỹ thuật
 
-- Dùng UART phần cứng phù hợp với board ESP32 thực tế.
-- Không mặc định GPIO16/17 phù hợp với mọi ESP32-S3; phải kiểm tra pinout, đặc biệt các board có PSRAM.
-- Kiểm tra baud rate, password và trạng thái cảm biến.
-- Có quy trình đăng ký vân tay (enroll), xác thực (identify), xóa template (delete) và kiểm tra số template.
-- Không gửi ảnh vân tay thô qua MQTT nếu không có yêu cầu rõ ràng.
-- Chỉ gửi mã định danh và kết quả cần thiết.
-- Không lưu dữ liệu sinh trắc học nhạy cảm lên Dashboard hoặc log không bảo vệ.
-- Phải có cơ chế ánh xạ `finger_id` sang người dùng ở backend hoặc theo kiến trúc hiện tại.
-- Phân biệt xác thực thành công với quyền được phép vào phòng.
-- Có xử lý timeout, cảm biến không kết nối và đọc vân tay thất bại.
+- `TRIG=GPIO12`, `ECHO=GPIO5`; chân ECHO 5V phải qua chia áp xuống 3.3V.
+- Servo dùng PWM LEDC 50Hz trên `GPIO15`, nguồn 5V riêng (>= 2A) và chung GND
+  với ESP32; không cấp nguồn servo từ chân 3V3.
+- Lệnh `door` với `state=open|closed` (`close` được chuẩn hóa thành `closed`)
+  từ Dashboard hoặc giọng nói ghi đè tự động trong
+  `MANUAL_TIMEOUT_MS=30 phút`; không làm đổi chế độ AUTO/MANUAL của đèn/quạt.
+- Mọi lệnh `door` đều có ACK kèm `request_id`; state không hợp lệ bị từ chối
+  bằng `result=REJECTED`.
+- Bố trí cảm biến tránh vật cản cố định; khi đọc khoảng cách thất bại không được
+  đóng/mở cửa ngoài ý muốn.
 
 ### Trạng thái sự kiện
 
-Thiết kế theo schema hiện tại. Các thông tin logic có thể cần:
-
-- Node/phòng.
-- ID template vân tay.
-- Thời điểm.
-- Kết quả xác thực.
-- Người dùng đã ánh xạ (nếu hợp lệ).
-- Loại sự kiện: vào/ra/điểm danh, nếu hệ thống hỗ trợ.
-
-Không tự suy diễn một lần quét là vào hay ra nếu chưa có quy tắc xác định.
+- Telemetry `campus/classroom/<room>/data`: `distance_cm`, `person_near`, `door`.
+- ACK `campus/classroom/<room>/ack`: `cmd=door`, `intent=SET_DOOR`,
+  `state=open|closed`.
 
 ## E4. Tự động hóa môi trường
 
@@ -369,7 +356,7 @@ Hiển thị:
 - Tên phòng.
 - Tên môn học.
 - Tên giảng viên.
-- Sĩ số đã điểm danh/tổng sĩ số.
+- Sĩ số phòng học/tổng sĩ số.
 - Nhiệt độ phòng.
 - Trạng thái kết nối MQTT.
 
@@ -431,7 +418,7 @@ Luồng:
 6. Node parse JSON và cập nhật OLED.
 
 Yêu cầu:
-- Chỉ dùng retain cho trạng thái cần khôi phục, không tùy tiện retain các sự kiện tức thời như quét vân tay.
+- Chỉ dùng retain cho trạng thái cần khôi phục (OLED, heartbeat), không tùy tiện retain các sự kiện tức thời như thay đổi trạng thái cửa.
 - Phân biệt command và state nếu kiến trúc hiện tại có quy định.
 - Có `timestamp` hoặc version để nhận biết dữ liệu cũ.
 - Kiểm tra payload trước khi render.
@@ -609,7 +596,7 @@ Các module logic nên được tách rõ:
 - Node registry.
 - Heartbeat monitor.
 - Classroom service.
-- Attendance/access service.
+- Door control service.
 - Sensor service.
 - Device control service.
 - Alert service.
@@ -646,8 +633,7 @@ Các nhóm dữ liệu có thể cần:
 - Sensor readings.
 - Classroom state.
 - Class/session information.
-- Users/fingerprint mapping.
-- Attendance/access events.
+- Trạng thái cửa và khoảng cách trước cửa.
 - Device states.
 - Alerts.
 - System logs.
@@ -667,7 +653,7 @@ Dashboard cần có các khu vực:
 1. **Overview:** tổng quan hệ thống.
 2. **Nodes:** danh sách và trạng thái node.
 3. **Smart Classroom:** trạng thái phòng, lịch/lớp, nhiệt độ, độ ẩm, chất lượng không khí.
-4. **Access/Attendance:** sự kiện xác thực và điểm danh theo quyền truy cập.
+4. **Door:** trạng thái cửa, khoảng cách và phát hiện người trước cửa.
 5. **Devices:** trạng thái relay, đèn, quạt.
 6. **Alerts:** cảnh báo realtime.
 7. **History:** lịch sử dữ liệu và sự kiện.
@@ -697,8 +683,8 @@ classroom_a101/
 ├── wifi_manager.cpp
 ├── mqtt_manager.h
 ├── mqtt_manager.cpp
-├── fingerprint_manager.h
-├── fingerprint_manager.cpp
+├── door_manager.h
+├── door_manager.cpp
 ├── sensor_manager.h
 ├── sensor_manager.cpp
 ├── relay_manager.h
@@ -743,12 +729,11 @@ Trước khi đề xuất sơ đồ đấu nối hoặc code GPIO:
 - Có trạng thái đầu ra an toàn khi khởi động/reset.
 - Không điều khiển tải điện lưới nếu không có thiết kế cách ly và người có chuyên môn thực hiện.
 
-Đối với R305:
-- Xác định điện áp cấp nguồn theo module thực tế.
-- Kiểm tra mức logic UART TX của cảm biến.
-- Nếu TX là 5V, dùng chuyển mức hoặc cầu chia áp phù hợp trước RX ESP32.
-- Không nối nhầm TX-TX hoặc RX-RX.
-- Dùng UART phần cứng và kiểm tra chân thực tế.
+Đối với HC-SR04 và servo MG996R:
+- Chân ECHO của HC-SR04 là 5V: phải chia áp xuống 3.3V trước khi vào GPIO5.
+- Đặt cảm biến hướng ra ngoài cửa, tránh vật cản cố định gây mở cửa nhầm.
+- Servo dùng nguồn 5V riêng (>= 2A), chung GND với ESP32; không cấp từ 3V3.
+- PWM 50Hz trên GPIO15; xác định góc 0°/90° bằng cơ cấu lắp thực tế.
 
 ---
 
@@ -781,7 +766,7 @@ Phân biệt rõ:
 - State/display update.
 - Command acknowledgement nếu hệ thống có.
 
-Không sử dụng retained message cho sự kiện tức thời như fingerprint scan hoặc cảnh báo một lần, trừ khi có yêu cầu đặc biệt.
+Không sử dụng retained message cho sự kiện tức thời như phát hiện người hoặc cảnh báo một lần, trừ khi có yêu cầu đặc biệt.
 
 ## J3. JSON
 
@@ -872,24 +857,22 @@ Kiểm thử:
 - Mất cảm biến.
 - Relay active-low/active-high.
 
-## Mốc 4 — Fingerprint R305
+## Mốc 4 — Cửa tự động (HC-SR04 + MG996R)
 
 Kết quả:
-- Kiểm tra cảm biến.
-- Enroll.
-- Identify.
-- Delete.
-- Ánh xạ ID sang người dùng.
-- Gửi sự kiện xác thực về Master.
-- Cập nhật điểm danh/hiện diện nếu nghiệp vụ cho phép.
+- HC-SR04 đọc khoảng cách mỗi 500ms, ngưỡng 120cm.
+- Telemetry gửi `distance_cm`, `person_near`, `door`.
+- Servo MG996R mở cửa khi có người, tự đóng sau 8s khi người rời đi.
+- Lệnh `door` từ Dashboard/voice có ACK `SET_DOOR` và giữ trạng thái 30 phút.
+- Master lưu `classroom_states` và đẩy WS `classroom.update`.
 
 Kiểm thử:
-- Vân tay hợp lệ.
-- Vân tay chưa đăng ký.
-- Cảm biến mất kết nối.
-- Quét liên tục.
-- Người dùng không có quyền.
-- Mất MQTT trong lúc quét.
+- Có người / không có người trước cửa.
+- Đọc khoảng cách thất bại.
+- Mở cửa, đóng cửa bằng lệnh và bằng giọng nói.
+- State `close` được chuẩn hóa thành `closed`; state sai bị `REJECTED`.
+- Scene `MAINTENANCE` tạm dừng tự động hóa cửa.
+- Mất MQTT trong lúc điều khiển cửa.
 
 ## Mốc 5 — Alert Center
 
@@ -952,7 +935,7 @@ Bắt buộc kiểm thử các nhóm:
 3. Heartbeat và offline timeout.
 4. OLED state rendering.
 5. Retained message.
-6. Fingerprint enroll/identify/delete.
+6. HC-SR04/MG996R và lệnh `door`.
 7. PIR và BH1750.
 8. Temperature/humidity và MQ135.
 9. Relay AUTO/MANUAL.
@@ -1077,18 +1060,16 @@ Trước khi triển khai thực tế, hãy kiểm tra các điểm sau. Nếu t
 1. Board Smart Classroom là ESP32 thường hay ESP32-S3? Tên board/module chính xác?
 2. Có sử dụng ESP32-S3 N16R8 không? GPIO nào đang bị dành cho PSRAM/USB hoặc ngoại vi khác?
 3. OLED là SSD1306 I2C 128×64, địa chỉ `0x3C` hay cấu hình khác?
-4. R305 dùng baud rate nào và mức logic UART TX bao nhiêu volt?
-5. Cảm biến nhiệt độ/độ ẩm là model nào?
-6. Relay 4 kênh active-low hay active-high?
-7. Relay điều khiển tải gì? Đèn và quạt dùng nguồn bao nhiêu?
-8. Sơ đồ GPIO hiện tại của tất cả cảm biến và relay?
-9. Cơ chế đăng ký vân tay thực hiện trực tiếp trên node hay từ giao diện quản trị?
-10. `finger_id` được ánh xạ với sinh viên/giảng viên ở đâu?
-11. Quy tắc xác định vào/ra hoặc điểm danh là gì?
-12. Master Server đang chạy trên máy tính nào và IP Broker là gì?
-13. Dashboard hiện dùng công nghệ nào?
-14. Topic và JSON chính xác trong `MQTT_TOPICS.md` là gì?
-15. Database hiện có các bảng nào?
+4. Cảm biến nhiệt độ/độ ẩm là model nào?
+5. Relay 4 kênh active-low hay active-high?
+6. Relay điều khiển tải gì? Đèn và quạt dùng nguồn bao nhiêu?
+7. Sơ đồ GPIO hiện tại của tất cả cảm biến và relay?
+8. Servo MG996R được cấp nguồn riêng hay dùng chung nguồn với ESP32?
+9. Khoảng cách và thời gian đóng cửa mong muốn có khác cấu hình hiện tại (`120cm`, `8s`) không?
+10. Master Server đang chạy trên máy tính nào và IP Broker là gì?
+11. Dashboard hiện dùng công nghệ nào?
+12. Topic và JSON chính xác trong `MQTT_TOPICS.md` là gì?
+13. Database hiện có các bảng nào?
 
 Không hỏi lại những thông tin đã có đầy đủ trong tài liệu hoặc mã nguồn.
 
@@ -1189,7 +1170,7 @@ Không được chỉ làm demo nhận diện giọng nói rồi in câu lệnh 
 | MQTT Broker | Trung chuyển bản tin |
 | Master Server | Quản lý, xác thực, điều phối và ghi log theo kiến trúc hiện tại |
 | ESP32 Smart Classroom | Nhận lệnh, kiểm tra và thực thi |
-| Relay | Điều khiển đèn/quạt |
+| Relay / servo MG996R | Điều khiển đèn/quạt và cửa phòng |
 | OLED SSD1306 | Hiển thị trạng thái xử lý và kết quả |
 
 PC có thể kết nối MQTT trực tiếp hoặc thông qua Master Server. **Không tự chọn một kiến trúc mới**: trước tiên phải khảo sát luồng hiện có, API, MQTT topic và yêu cầu bảo mật. Nếu dự án chưa quy định, hãy trình bày hai phương án, nêu ưu/nhược điểm và đề xuất một phương án để người dùng xác nhận.
@@ -1204,6 +1185,9 @@ Tối thiểu hỗ trợ các intent minh họa:
 | “Tắt đèn lớp học” | `SET_DEVICE` | device=`light`, state=`OFF` |
 | “Bật quạt” | `SET_DEVICE` | device=`fan`, state=`ON` |
 | “Tắt quạt” | `SET_DEVICE` | device=`fan`, state=`OFF` |
+| “Mở cửa” | `SET_DEVICE` | device=`door`, state=`OPEN` |
+| “Đóng cửa” | `SET_DEVICE` | device=`door`, state=`CLOSED` |
+| “Báo cáo khoảng cách” | `GET_SENSOR` | sensor=`distance` |
 | “Báo cáo nhiệt độ” | `GET_SENSOR` | sensor=`temperature` |
 | “Báo cáo độ ẩm” | `GET_SENSOR` | sensor=`humidity` |
 | “Kiểm tra chất lượng không khí” | `GET_SENSOR` | sensor=`air_quality` |
@@ -1406,7 +1390,7 @@ Mỗi yêu cầu cần timeout và trạng thái kết thúc. Không để phầ
 
 - Chỉ người dùng có quyền mới được gửi lệnh điều khiển thiết bị.
 - Nếu hệ thống chưa có đăng nhập/role, phải ghi rõ đây là điểm chưa hoàn thiện, không được giả định đã có bảo mật.
-- Không cho nhận diện giọng nói tự động mở quyền truy cập phòng hoặc thay thế xác thực vân tay.
+- Không cho giọng nói vô hiệu hóa quy tắc an toàn của cửa; mọi lệnh `door` phải được xác nhận bằng ACK trạng thái thực tế từ node.
 - Lệnh giọng nói không được vô hiệu hóa cảnh báo an toàn.
 - Lệnh voice và nút nhấn phải tuân theo cùng một logic AUTO/MANUAL.
 - Có quy tắc xử lý khi voice command và nút nhấn xảy ra gần như đồng thời.
@@ -1490,7 +1474,7 @@ Bổ sung các công việc sau vào kế hoạch tổng thể:
 
 ## Mốc Voice 5 — Kiểm thử và demo
 - Kiểm thử đủ 15 trường hợp VOICE-01 đến VOICE-15.
-- Ghi rõ trường hợp chạy thật, mô phỏng và chưa kiểm thử.
+- Ghi rõ trường hợp đã chạy thật trên mạch và chưa kiểm thử.
 - Cập nhật hướng dẫn cài đặt/chạy thử và báo cáo.
 
 
@@ -1505,9 +1489,9 @@ Hãy thực hiện theo thứ tự:
 1. Đọc `README.md`, `MQTT_TOPICS.md`, `API.md`, `BAO_CAO.md`, `HUONG_DAN_CAI_DAT.md`, `HUONG_DAN_CHAY_THU.md` và mã nguồn liên quan.
 2. Tóm tắt kiến trúc Smart Campus hiện tại.
 3. Phân tích kịch bản Smart Classroom (phòng A101 hoặc phòng được cấu hình) và đối chiếu với hệ thống hiện có.
-4. Chỉ ra các điểm chưa thống nhất, đặc biệt là topic MQTT, payload JSON, heartbeat, GPIO, relay, R305 và database.
+4. Chỉ ra các điểm chưa thống nhất, đặc biệt là topic MQTT, payload JSON, heartbeat, GPIO, relay, HC-SR04/MG996R và database.
 5. Lập kế hoạch triển khai theo Mốc 0 đến Mốc 7.
 6. Đề xuất mốc đầu tiên nên thực hiện và lý do.
 7. Chờ người dùng xác nhận trước khi thực hiện các thay đổi có ảnh hưởng đến giao thức hoặc cấu trúc dự án.
 
-**Mục tiêu cuối cùng:** Hoàn thiện một hệ thống Smart Campus có thể chạy thực tế, trong đó Smart Classroom (phòng A101 hoặc phòng được cấu hình) kết nối ổn định với Master, xác thực bằng R305, giám sát môi trường, tự động điều khiển đèn/quạt, hiển thị trạng thái trên OLED, nhận lệnh giọng nói từ PC, điều khiển thiết bị qua MQTT, gửi acknowledgement để PC phản hồi bằng loa, lưu trữ tại backend/database và đồng bộ cảnh báo lên Dashboard.
+**Mục tiêu cuối cùng:** Hoàn thiện một hệ thống Smart Campus có thể chạy thực tế, trong đó Smart Classroom (phòng A101 hoặc phòng được cấu hình) kết nối ổn định với Master, phát hiện người và điều khiển cửa bằng HC-SR04/MG996R, giám sát môi trường, tự động điều khiển đèn/quạt, hiển thị trạng thái trên OLED, nhận lệnh giọng nói từ web hoặc PC, điều khiển thiết bị qua MQTT, gửi acknowledgement để phản hồi bằng loa/web, lưu trữ tại backend/database và đồng bộ cảnh báo lên Dashboard.
