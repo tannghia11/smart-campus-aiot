@@ -50,28 +50,28 @@ export function DashboardClient({
   onNavigate: (module: WorkspaceModuleId) => void;
   wsConnected: boolean;
 }) {
-  const query = useQuery<DashboardData>({
-    queryKey: ['campus', 'dashboard'],
-    queryFn: async () => {
-      const [status, nodes, parking, pool, classroom, alerts] = await Promise.all([
-        api.get<SystemStatus>('/api/system/status'),
-        api.get<NodesResponse>('/api/nodes'),
-        api.get<ParkingSummary>('/api/parking/summary'),
-        api.get<PoolSummary>('/api/pool/summary'),
-        api.classroom.get('A101'),
-        api.get<AlertsResponse>('/api/alerts', { limit: 5 }),
-      ]);
-      return { status, nodes, parking, pool, classroom, alerts };
-    },
-    staleTime: 30_000,
-  });
+  const statusQ = useQuery<SystemStatus>({ queryKey: ['campus', 'dashboard', 'status'], queryFn: () => api.get('/api/system/status'), staleTime: 30_000 });
+  const nodesQ = useQuery<NodesResponse>({ queryKey: ['campus', 'dashboard', 'nodes'], queryFn: () => api.get('/api/nodes'), staleTime: 30_000 });
+  const parkingQ = useQuery<ParkingSummary>({ queryKey: ['campus', 'dashboard', 'parking'], queryFn: () => api.get('/api/parking/summary'), staleTime: 30_000 });
+  const poolQ = useQuery<PoolSummary>({ queryKey: ['campus', 'dashboard', 'pool'], queryFn: () => api.get('/api/pool/summary'), staleTime: 30_000 });
+  const classroomQ = useQuery<ClassroomState>({ queryKey: ['campus', 'dashboard', 'classroom'], queryFn: () => api.classroom.get('A101'), staleTime: 30_000 });
+  const alertsQ = useQuery<AlertsResponse>({ queryKey: ['campus', 'dashboard', 'alerts'], queryFn: () => api.get('/api/alerts', { limit: 5 }), staleTime: 30_000 });
 
-  if (query.isPending) return <ModuleLoading title="Tổng quan Campus" />;
-  if (query.isError || !query.data) {
-    return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
+  const queries = [statusQ, nodesQ, parkingQ, poolQ, classroomQ, alertsQ];
+  const hasAnyData = queries.some((q) => q.data);
+  const firstError = queries.find((q) => q.isError)?.error;
+
+  if (!hasAnyData && queries.some((q) => q.isPending)) return <ModuleLoading title="Tổng quan Campus" />;
+  if (firstError && !hasAnyData) {
+    return <ModuleError message={toErrorMessage(firstError)} onRetry={() => { void statusQ.refetch(); void nodesQ.refetch(); void parkingQ.refetch(); void poolQ.refetch(); void classroomQ.refetch(); void alertsQ.refetch(); }} />;
   }
 
-  const { status, nodes, parking, pool, classroom, alerts } = query.data;
+  const status = statusQ.data;
+  const nodes = nodesQ.data;
+  const parking = parkingQ.data;
+  const pool = poolQ.data;
+  const classroom = classroomQ.data;
+  const alerts = alertsQ.data;
 
   return (
     <>
@@ -89,45 +89,45 @@ export function DashboardClient({
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
         <StatCard
           label="ESP32 Online"
-          value={`${formatValue(status.nodes_online)}/${formatValue(status.nodes_total)}`}
+          value={`${formatValue(status?.nodes_online ?? 0)}/${formatValue(status?.nodes_total ?? 0)}`}
           onOpen={() => onNavigate('master-control')}
           icon={Cpu}
           accent="#6366F1"
-          subtitle={`MQTT ${status.mqtt.connected ? 'online' : 'offline'} • ${status.mqtt.broker}`}
-          progress={status.nodes_total ? (status.nodes_online / status.nodes_total) * 100 : 0}
+          subtitle={`MQTT ${status?.mqtt.connected ? 'online' : 'offline'} • ${status?.mqtt.broker ?? '--'}`}
+          progress={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
         />
         <StatCard
           label="Xe trong bãi"
-          value={formatValue(parking.inside_now)}
+          value={formatValue(parking?.inside_now ?? 0)}
           onOpen={() => onNavigate('parking')}
           icon={CarFront}
           accent="#0EA5E9"
-          subtitle={`Sức chứa ${formatValue(parking.capacity)} chỗ`}
-          progress={parking.capacity ? (parking.inside_now / parking.capacity) * 100 : 0}
+          subtitle={`Sức chứa ${formatValue(parking?.capacity ?? 0)} chỗ`}
+          progress={parking?.capacity ? ((parking.inside_now ?? 0) / parking.capacity) * 100 : 0}
         />
         <StatCard
           label="Lượt vào hồ hôm nay"
-          value={formatValue(pool.entries_today)}
+          value={formatValue(pool?.entries_today ?? 0)}
           onOpen={() => onNavigate('swimming-pool')}
           icon={Waves}
           accent="#22C55E"
-          subtitle={`${formatValue(pool.small_today)} hồ nhỏ • ${formatValue(pool.large_today)} hồ lớn`}
+          subtitle={`${formatValue(pool?.small_today ?? 0)} hồ nhỏ • ${formatValue(pool?.large_today ?? 0)} hồ lớn`}
         />
         <StatCard
           label="Lớp học A101"
-          value={classroom.status ?? '—'}
+          value={classroom?.status ?? '—'}
           onOpen={() => onNavigate('classroom')}
           icon={GraduationCap}
           accent="#A855F7"
-          subtitle={`${classroom.subject ?? '--'} • ${classroom.students ?? '--'}`}
+          subtitle={`${classroom?.subject ?? '--'} • ${classroom?.students ?? '--'}`}
         />
         <StatCard
           label="Cảnh báo chưa xác nhận"
-          value={formatValue(alerts.counts.unacknowledged)}
+          value={formatValue(alerts?.counts.unacknowledged ?? 0)}
           onOpen={() => onNavigate('alerts')}
           icon={BellRing}
           accent="#EF4444"
-          subtitle={`${formatValue(alerts.counts.critical)} critical • ${formatValue(alerts.counts.warning)} warning`}
+          subtitle={`${formatValue(alerts?.counts.critical ?? 0)} critical • ${formatValue(alerts?.counts.warning ?? 0)} warning`}
         />
       </div>
 
@@ -145,7 +145,7 @@ export function DashboardClient({
           </CardHeader>
           <CardContent className="space-y-2">
             {NODE_IDS.map((id) => {
-              const node = nodes.items.find((item) => item.node_id === id);
+              const node = (nodes?.items ?? []).find((item) => item.node_id === id);
               const online = node?.status?.toLowerCase() === 'online';
               return (
                 <div
@@ -173,11 +173,11 @@ export function DashboardClient({
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {alerts.items.length === 0 ? (
+            {(alerts?.items?.length ?? 0) === 0 ? (
               <EmptyState title="Không có cảnh báo" description="Hệ thống đang hoạt động ổn định." />
             ) : (
               <div className="space-y-2">
-                {alerts.items.map((alert) => (
+                {(alerts?.items ?? []).map((alert) => (
                   <div key={alert.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
                     <div className="flex items-center justify-between gap-2">
                       <Badge tone={levelTone(alert.level)}>{alert.level}</Badge>

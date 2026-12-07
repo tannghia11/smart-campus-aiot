@@ -5,7 +5,7 @@ from __future__ import annotations
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, func, select
+from sqlalchemy import case, desc, func, select
 from sqlalchemy.orm import Session
 
 from .. import models as m
@@ -130,21 +130,20 @@ def system_status(
     db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
 ) -> dict:
     counts = {
-        "users": int(db.execute(select(func.count(m.User.id))).scalar_one()),
-        "parking_logs": int(db.execute(select(func.count(m.ParkingLog.id))).scalar_one()),
-        "swimming_pool_logs": int(
-            db.execute(select(func.count(m.SwimmingPoolLog.id))).scalar_one()
-        ),
-        "shower_system_logs": int(
-            db.execute(select(func.count(m.ShowerSystemLog.id))).scalar_one()
-        ),
-        "garden_logs": int(db.execute(select(func.count(m.GardenLog.id))).scalar_one()),
-        "classrooms": int(db.execute(select(func.count(m.ClassroomState.room_id))).scalar_one()),
-        "alerts": int(db.execute(select(func.count(m.Alert.id))).scalar_one()),
+        "users": int(db.execute(select(func.count()).select_from(m.User)).scalar_one()),
+        "parking_logs": int(db.execute(select(func.count()).select_from(m.ParkingLog)).scalar_one()),
+        "swimming_pool_logs": int(db.execute(select(func.count()).select_from(m.SwimmingPoolLog)).scalar_one()),
+        "shower_system_logs": int(db.execute(select(func.count()).select_from(m.ShowerSystemLog)).scalar_one()),
+        "garden_logs": int(db.execute(select(func.count()).select_from(m.GardenLog)).scalar_one()),
+        "classrooms": int(db.execute(select(func.count()).select_from(m.ClassroomState)).scalar_one()),
+        "alerts": int(db.execute(select(func.count()).select_from(m.Alert)).scalar_one()),
     }
-    online = db.execute(
-        select(func.count(Node.node_id)).where(Node.status == "online")
-    ).scalar_one()
+    node_counts = db.execute(
+        select(
+            func.count(Node.node_id),
+            func.coalesce(func.sum(case((Node.status == "online", 1), else_=0)), 0),
+        )
+    ).one()
     return {
         "app": ctx.settings.app_name,
         "mqtt": ctx.mqtt.stats(),
@@ -156,8 +155,8 @@ def system_status(
         "uptime_seconds": int((now() - ctx.started_at).total_seconds()),
         "started_at": iso(ctx.started_at),
         "counts": counts,
-        "nodes_online": int(online),
-        "nodes_total": int(db.execute(select(func.count(Node.node_id))).scalar_one()),
+        "nodes_online": int(node_counts[1] or 0),
+        "nodes_total": int(node_counts[0] or 0),
         "dashboards_connected": ctx.ws.count,
         "server_time": iso(now()),
     }

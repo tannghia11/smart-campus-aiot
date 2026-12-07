@@ -42,14 +42,19 @@ export function SwimmingPoolClient() {
   });
 
   const handleControl = async (payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off' }, label: string) => {
+    const prev = queryClient.getQueryData<PoolData>(['campus', 'pool']);
+    queryClient.setQueryData<PoolData>(['campus', 'pool'], (old) =>
+      old ? { ...old, summary: { ...old.summary, ...(payload.gate ? { gate_status: payload.gate } : {}), ...(payload.sprayer ? { sprayer_state: payload.sprayer } : {}) } } : old
+    );
     setBusy(label);
     setSuccess(null);
     setError(null);
     try {
       await api.post('/api/pool/control', payload);
       setSuccess(`Lệnh ${label} đã được gửi tới pool-01.`);
-      void queryClient.invalidateQueries({ queryKey: ['campus'] });
+      void queryClient.invalidateQueries({ queryKey: ['campus', 'pool'] });
     } catch (cause) {
+      queryClient.setQueryData(['campus', 'pool'], prev);
       setError(toErrorMessage(cause));
     } finally {
       setBusy(null);

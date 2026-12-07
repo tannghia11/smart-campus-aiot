@@ -56,14 +56,31 @@ export function GardenClient() {
   const handleControl = async (payload: Record<string, unknown>, label: string) => {
     const zone = query.data?.summary.zones[0];
     if (!zone) return;
+    const prev = queryClient.getQueryData<GardenData>(['campus', 'garden']);
+    queryClient.setQueryData<GardenData>(['campus', 'garden'], (old) => {
+      if (!old) return old;
+      return {
+        ...old,
+        summary: {
+          ...old.summary,
+          zones: old.summary.zones.map((z, i) => i !== 0 ? z : {
+            ...z,
+            mode: typeof payload.auto_mode === 'boolean' ? (payload.auto_mode ? 'auto' : 'manual') : z.mode,
+            pump_state: typeof payload.pump === 'string' ? (payload.pump === 'toggle' ? (z.pump_state === 'on' ? 'off' : 'on') : payload.pump) : z.pump_state,
+            soil_threshold: typeof payload.soil_threshold === 'number' ? payload.soil_threshold : z.soil_threshold,
+          }),
+        },
+      };
+    });
     setBusy(label);
     setSuccess(null);
     setError(null);
     try {
       await api.post('/api/garden/control', { node_id: zone.node_id, ...payload });
       setSuccess(`Lệnh ${label} đã được gửi tới ${zone.node_id}.`);
-      void queryClient.invalidateQueries({ queryKey: ['campus'] });
+      void queryClient.invalidateQueries({ queryKey: ['campus', 'garden'] });
     } catch (cause) {
+      queryClient.setQueryData(['campus', 'garden'], prev);
       setError(toErrorMessage(cause));
     } finally {
       setBusy(null);

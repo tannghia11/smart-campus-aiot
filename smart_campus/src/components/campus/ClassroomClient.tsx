@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, BookOpen, Fan, Lightbulb, Mic, MicOff, Monitor, Radio } from 'lucide-react';
+import { Activity, BookOpen, DoorOpen, Fan, Lightbulb, Mic, MicOff, Monitor, Radio } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -144,7 +144,7 @@ export function ClassroomClient() {
     setVoiceTranscript(command);
     const intent = parseVoiceIntent(command);
     if (!intent) {
-      setVoiceStatus(`Chưa hiểu "${command}". Thử: bật đèn, tắt quạt, nhiệt độ, bắt đầu lớp, chế độ auto.`);
+      setVoiceStatus(`Chưa hiểu "${command}". Thử: bật đèn, tắt quạt, mở cửa, đóng cửa, nhiệt độ, khoảng cách, bắt đầu lớp, chế độ auto.`);
       return;
     }
     if (!canControl) {
@@ -198,10 +198,16 @@ export function ClassroomClient() {
     if (voiceTimerRef.current) clearTimeout(voiceTimerRef.current);
   }, []);
 
+  const patchClassroom = (patch: Partial<ClassroomState>) => {
+    queryClient.setQueryData<ClassroomData>(['campus', 'classroom'], (old) =>
+      old ? { ...old, state: { ...old.state, ...patch } } : old
+    );
+  };
+
   const runAction = async (
     label: string,
     action: () => Promise<{ delivered: boolean }>,
-    onSuccess?: () => void
+    options?: { onSuccess?: () => void; rollback?: () => void; invalidate?: readonly unknown[] }
   ) => {
     setBusy(label);
     setError(null);
@@ -212,10 +218,11 @@ export function ClassroomClient() {
           ? `Lệnh ${label} đã được gửi tới node ${roomId}.`
           : `Lệnh ${label} đã lưu nhưng MQTT chưa xác nhận.`
       );
-      void queryClient.invalidateQueries({ queryKey: ['campus'] });
-      onSuccess?.();
+      void queryClient.invalidateQueries({ queryKey: options?.invalidate ?? ['campus', 'classroom'] });
+      options?.onSuccess?.();
       return true;
     } catch (cause) {
+      options?.rollback?.();
       setError(toErrorMessage(cause));
       return false;
     } finally {
@@ -223,14 +230,28 @@ export function ClassroomClient() {
     }
   };
 
-  const handleControl = (body: ClassroomControlBody, label: string) =>
-    void runAction(label, () => api.classroom.control(roomId, body));
+  const handleControl = (body: ClassroomControlBody, label: string) => {
+    const prev = queryClient.getQueryData<ClassroomData>(['campus', 'classroom']);
+    patchClassroom(body as Partial<ClassroomState>);
+    void runAction(label, () => api.classroom.control(roomId, body), {
+      rollback: () => queryClient.setQueryData(['campus', 'classroom'], prev),
+    });
+  };
 
-  const handleDevice = (
-    body: ClassroomDeviceBody,
-    label: string,
-    onSuccess?: () => void
-  ) => void runAction(label, () => api.classroom.device(roomId, body), onSuccess);
+  const handleDevice = (body: ClassroomDeviceBody, label: string, onSuccess?: () => void) => {
+    const prev = queryClient.getQueryData<ClassroomData>(['campus', 'classroom']);
+    if (body.device === 'light') patchClassroom({ light_state: body.state });
+    else if (body.device === 'fan') patchClassroom({ fan_state: body.state });
+    else if (body.device === 'door') patchClassroom({ door_state: body.state === 'open' ? 'open' : 'closed' });
+    else if (body.device === 'mode') {
+      patchClassroom({ device_mode: body.state as 'auto' | 'manual' });
+      setModeOverride(body.state as 'auto' | 'manual');
+    }
+    void runAction(label, () => api.classroom.device(roomId, body), {
+      onSuccess,
+      rollback: () => queryClient.setQueryData(['campus', 'classroom'], prev),
+    });
+  };
 
   if (query.isPending) return <ModuleLoading title="Smart Classroom" />;
   if (query.isError || !query.data) {
@@ -241,6 +262,7 @@ export function ClassroomClient() {
   const isAuto = (modeOverride ?? text(state.device_mode)).toLowerCase() === 'auto';
   const isLightOn = text(state.light_state).toLowerCase() === 'on';
   const isFanOn = text(state.fan_state).toLowerCase() === 'on';
+  const isDoorOpen = text(state.door_state).toLowerCase() === 'open';
   const effectiveSubject = subject ?? text(state.subject);
   const effectiveTeacher = teacher ?? text(state.teacher);
   const effectiveStudents = students ?? text(state.students);
@@ -251,7 +273,7 @@ export function ClassroomClient() {
     <>
       <PageHeader
         title="Smart Classroom"
-        description="Phòng học A101: OLED realtime, cảm biến, đèn/quạt, cảnh OLED và giọng nói."
+        description="Phòng học A101: OLED realtime, cảm biến, đèn/quạt/cửa, cảnh OLED và giọng nói."
         action={<ReadOnlyBadge />}
       />
       <SuccessBanner message={success} />
@@ -311,7 +333,7 @@ export function ClassroomClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
               <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
                 <p className="text-xs text-slate-500">Nhiet do</p>
                 <p className="mt-1 text-xl font-bold">{formatValue(state.temp, 1)} °C</p>
@@ -324,12 +346,18 @@ export function ClassroomClient() {
                 <p className="text-xs text-slate-500">Chat luong khong khi</p>
                 <p className="mt-1 text-xl font-bold">{formatValue(state.air_quality, 0)}</p>
               </div>
+              <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+                <p className="text-xs text-slate-500">Khoang cach truoc cua</p>
+                <p className="mt-1 text-xl font-bold">{formatValue(state.distance_cm, 0)} cm</p>
+              </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={isAuto ? 'indigo' : 'amber'}>{isAuto ? 'Che do Auto' : 'Che do Manual'}</Badge>
               <Badge tone={isLightOn ? 'green' : 'slate'}>Den: {text(state.light_state)}</Badge>
               <Badge tone={isFanOn ? 'green' : 'slate'}>Quat: {text(state.fan_state)}</Badge>
+              <Badge tone={isDoorOpen ? 'amber' : 'slate'}>Cua: {text(state.door_state)}</Badge>
+              {state.person_near ? <Badge tone="green">Co nguoi o cua</Badge> : null}
             </div>
 
             <div className="flex flex-wrap gap-2">
@@ -346,6 +374,10 @@ export function ClassroomClient() {
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'fan', state: isFanOn ? 'off' : 'on' }, isFanOn ? 'tat quat' : 'bat quat')}>
                 <Fan className="h-3.5 w-3.5" />
                 {isFanOn ? 'Tắt quạt' : 'Bật quạt'}
+              </Button>
+              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'door', state: isDoorOpen ? 'close' : 'open' }, isDoorOpen ? 'dong cua' : 'mo cua')}>
+                <DoorOpen className="h-3.5 w-3.5" />
+                {isDoorOpen ? 'Đóng cửa' : 'Mở cửa'}
               </Button>
             </div>
 
@@ -403,26 +435,27 @@ export function ClassroomClient() {
             <Button
               size="sm"
               disabled={!canControl || busy !== null}
-              onClick={() =>
-                void runAction(
-                  'cap nhat OLED',
-                  () =>
-                    api.classroom.control(roomId, {
-                      subject: effectiveSubject,
-                      teacher: effectiveTeacher,
-                      students: effectiveStudents,
-                      temp: optionalNumber(effectiveTemp),
-                      humidity: optionalNumber(effectiveHumidity),
-                    }),
-                  () => {
+              onClick={() => {
+                const prev = queryClient.getQueryData<ClassroomData>(['campus', 'classroom']);
+                const body = {
+                  subject: effectiveSubject,
+                  teacher: effectiveTeacher,
+                  students: effectiveStudents,
+                  temp: optionalNumber(effectiveTemp),
+                  humidity: optionalNumber(effectiveHumidity),
+                };
+                patchClassroom(body as Partial<ClassroomState>);
+                void runAction('cap nhat OLED', () => api.classroom.control(roomId, body), {
+                  onSuccess: () => {
                     setSubject(null);
                     setTeacher(null);
                     setStudents(null);
                     setTemp(null);
                     setHumidity(null);
-                  }
-                )
-              }
+                  },
+                  rollback: () => queryClient.setQueryData(['campus', 'classroom'], prev),
+                });
+              }}
             >
               Day len OLED
             </Button>
@@ -479,7 +512,7 @@ export function ClassroomClient() {
           <div className="flex flex-wrap items-center gap-2">
             <Input
               className="max-w-xs"
-              placeholder="Hoặc gõ: bật đèn..."
+              placeholder="Hoặc gõ: mở cửa..."
               value={voiceText}
               onChange={(event) => setVoiceText(event.target.value)}
               disabled={!canControl}
@@ -510,13 +543,13 @@ export function ClassroomClient() {
             <p className="text-[11px] uppercase tracking-widest text-slate-400">Lệnh vừa nói</p>
             <p className="mt-1 font-mono text-xs">{(voiceTranscript ?? transcript) || '—'}</p>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {voiceError ?? voiceStatus ?? 'Ví dụ: bật đèn • tắt quạt • nhiệt độ • bắt đầu lớp • chế độ auto'}
+              {voiceError ?? voiceStatus ?? 'Ví dụ: bật đèn • tắt quạt • mở cửa • đóng cửa • khoảng cách • nhiệt độ • bắt đầu lớp • chế độ auto'}
             </p>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">
             Đợi badge “Đang nghe...” rồi nói trong ~5 giây. Nếu điện thoại không trả kết quả cuối, bấm
             “Gửi lời nói” hoặc gõ tay. Lệnh đi qua API <code>/api/nodes/.../command</code>; ACK{' '}
-            <code>classroom.voice</code> qua WebSocket sẽ hiện ở đây và cập nhật đèn/quạt, OLED.
+            <code>classroom.voice</code> qua WebSocket sẽ hiện ở đây và cập nhật đèn/quạt, cửa, OLED.
           </p>
         </CardContent>
       </Card>

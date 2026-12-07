@@ -65,7 +65,7 @@ export function ParkingClient() {
     try {
       await api.post('/api/parking/control', { gate });
       setSuccess(`Lệnh barie "${gate}" đã được gửi tới parking-01.`);
-      void queryClient.invalidateQueries({ queryKey: ['campus'] });
+      void queryClient.invalidateQueries({ queryKey: ['campus', 'parking'] });
     } catch (cause) {
       setError(toErrorMessage(cause));
     } finally {

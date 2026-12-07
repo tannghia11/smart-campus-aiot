@@ -4,7 +4,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { API_BASE_URL, clearToken, getToken } from '@/lib/api';
 
-const RELEVANT_EVENT = /(?:^|[./_-])(pool|parking|garden|classroom|alert|node|control|voice|access)(?:[./_-]|$)/i;
 const MAX_BACKOFF_MS = 30_000;
 
 type CampusEventHandler = (type: string, payload: Record<string, unknown>) => void;
@@ -64,9 +63,45 @@ export function useCampusWebSocket(): { connected: boolean } {
             : [String(event.data).toLowerCase()];
 
           const type = typeof record?.type === 'string' ? record.type : null;
+          const data = record && typeof record.data === 'object' && record.data ? (record.data as Record<string, unknown>) : record;
+          const roomId = data && typeof data.room_id === 'string' ? data.room_id : (data && typeof data.room === 'string' ? data.room : 'A101');
           if (type && record) eventHandlers.forEach((handler) => handler(type, record));
-          if (candidates.some((value) => RELEVANT_EVENT.test(value))) {
-            void queryClient.invalidateQueries({ queryKey: ['campus'] });
+
+          if (!type) return;
+          if (type.startsWith('parking.')) {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'parking'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
+            return;
+          }
+          if (type.startsWith('pool.')) {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'pool'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
+            return;
+          }
+          if (type.startsWith('garden.')) {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'garden'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
+            return;
+          }
+          if (type.startsWith('classroom.') || type === 'classroom.update') {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'classroom'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'classroom'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'status'] });
+            if (typeof roomId === 'string' && roomId) {
+              void queryClient.invalidateQueries({ queryKey: ['campus', 'classroom'] });
+            }
+            return;
+          }
+          if (type.startsWith('alert.')) {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'alerts'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'alerts'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'status'] });
+            return;
+          }
+          if (type.startsWith('node.') || type === 'mqtt.status' || type.startsWith('control.')) {
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
+            void queryClient.invalidateQueries({ queryKey: ['campus', 'master'] });
+            return;
           }
         } catch {
           // ignore malformed frames
