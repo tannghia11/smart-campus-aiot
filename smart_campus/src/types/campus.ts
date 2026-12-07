@@ -285,6 +285,9 @@ export interface ClassroomState {
   fan_state: string | null;
   device_mode: string | null;
   air_quality: number | null;
+  distance_cm: number | null;
+  person_near: boolean | null;
+  door_state: string | null;
   node_status: string | null;
   last_seen: string | null;
   updated_at: string | null;
@@ -292,30 +295,11 @@ export interface ClassroomState {
   delivered?: boolean;
 }
 
-export interface ClassroomAccessLog {
-  id: string | number;
-  room_id: string;
-  node_id: string;
-  finger_id: number | null;
-  user_id: string | number | null;
-  user_code: string | null;
-  full_name: string | null;
-  user_type: string | null;
-  result: string;
-  confidence: number | null;
-  created_at: string;
-}
-
 export interface ClassroomListResponse {
   items: ClassroomState[];
 }
 
 export type ClassroomStateResponse = ClassroomState;
-
-export interface ClassroomAccessResponse {
-  room_id: string;
-  items: ClassroomAccessLog[];
-}
 
 export interface ClassroomCommandResult {
   room_id: string;
@@ -333,7 +317,7 @@ export type ClassroomControlBody = Partial<
 >;
 
 export interface ClassroomDeviceBody {
-  device: 'light' | 'fan' | 'mode';
-  state: 'on' | 'off' | 'auto' | 'manual';
+  device: 'light' | 'fan' | 'door' | 'mode';
+  state: 'on' | 'off' | 'open' | 'close' | 'closed' | 'auto' | 'manual';
   mode?: 'auto' | 'manual';
 }
