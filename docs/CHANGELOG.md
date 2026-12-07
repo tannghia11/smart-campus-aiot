@@ -5,25 +5,136 @@
 
 ---
 
+## [2026-11-30] - Bo luong xac thuc cu, cap nhat tai lieu phan cung moi
+
+### [Xoa]
+- Bo hoan toan luong xac thuc cu va bang nhat ky truy cap phong hoc, kem truong
+  du lieu tren `users`, topic `campus/classroom/+/access`, API
+  `GET /api/classroom/{room}/access` va cac su kien/WS tuong ung. Bo setting si
+  so tu dong khong con duoc su dung.
+- Xoa cac de cap phan cung cu khoi mo hinh, seed, firmware/docs va env mau.
+
+### [Sua]
+- Cap nhat README/API/MQTT_TOPICS/KIEM_THU/DAU_DAY/BAO_CAO/PROGRESS/kich ban va
+  firmware README theo phan cung hien tai: HC-SR04 (GPIO12/5), servo MG996R
+  (GPIO15), telemetry `distance_cm`/`person_near`/`door_state`, lenh `door`.
+- Tong so: 12 bang + 2 view, 19 topic MQTT, 34 duong REST (38 thao tac).
+
+---
+
+## [2026-11-30] - Cam bien sieu am + servo cua phong hoc (firmware 2.2.0)
+
+### [Them]
+- Firmware classroom: HC-SR04 (`TRIG=GPIO12`, `ECHO=GPIO5`) doc khoang cach
+  500ms/lan, nguong 120cm; servo MG996R dieu khien bang LEDC 50Hz tren GPIO15
+  (`door_manager.cpp/h`), 0° dong / 90° mo, tu dong dong sau 8s.
+- Lenh `door` (`state=open/closed`) tu dashboard/voice voi ACK `SET_DOOR`, popup
+  OLED va buzzer; telemetry them `door`, `distance_cm`, `person_near`.
+- Backend luu 3 truong moi vao `classroom_states` (kem migration tu dong), REST
+  `/api/classroom/{room}/device` nhan `door`, ACK cap nhat `door_state` qua WS.
+- Voice web/PC hieu "Mo cua/Dong cua/Khoang cach"; simulator, dashboard Next.js,
+  MQTT_TOPICS/API/DAU_DAY/README va kich ban smart campus cap nhat theo.
+
+### [Sua]
+- OLED dong thiet bi hien `D:... Q:... C:MO|DONG A|M` (bo chi so khong khi khoi
+  dong 21 ky tu; chi so van co trong telemetry/API).
+
+---
+
+## [2026-11-30] - Mic tro ly giong noi tren web
+
+### [Them]
+- Smart Classroom co nut **Noi lenh** dung Web Speech API (`vi-VN`), parse y
+  dinh o `smart_campus/src/lib/voice.ts`, gui qua
+  `POST /api/nodes/<node_id>/command` voi `source: "voice_assistant"` va
+  `request_id` de firmware van hien popup/buzzer voice.
+- `smart_campus/src/hooks/useVoiceRecognition.ts`: mic, transcript, xu ly
+  `no-speech` (tu nghe lai 1 lan), error va stop. Web nhan ACK `classroom.voice`
+  qua bus su kien moi `subscribeCampusEvent` trong `useCampusWebSocket.ts`, hien
+  ket qua, invalidate query va phan hoi bang `speechSynthesis`.
+- Fallback dien thoai: nut **Gui loi noi** (gui transcript da nghe duoc) va o
+  **Gui chu** de go tay; huong dan cap quyen mic tren HTTPS.
+
+### [Sua]
+- README/PROGRESS/MQTT_TOPICS/KIEM_THU/DAU_DAY/BAO_CAO/API va firmware README
+  chuyen sang luong voice web truoc; PC client `tools/voice_assistant.py` van
+  duoc giu la tuy chon (Vosk + pyttsx3, `--env-file`, `--text`).
+
+---
+
+## [2026-11-29] - Voice assistant cloud va sua xoa OLED
+
+### [Them]
+- `tools/voice_assistant.py` them `--env-file` de doc cau hinh MQTT tu
+  `.env.cloud` (host/port/TLS/username/password), cho phep chay truc tiep voi
+  EMQX cloud ma khong can dath secret len dong lenh.
+
+### [Sua loi]
+- Smart Classroom: khi xoa/mon noi dung OLED roi bam "Day len OLED" khong con
+  nhay lai chu cu. Nguyen nhan la frontend dung `subject || state.subject` nen
+  gia tri rong `''` bi fallback ve du lieu cu; chuyen sang `??` va reset override
+  sau khi gui lenh thanh cong. Backend van chuan hoa rong thanh `--` tren OLED.
+- Thanh thong bao Smart Classroom khong con bi xoa moi lan bam nut: thong bao
+  thanh cong cua lenh truoc duoc giu lai cap nhat tai cho thay vi an roi hien lai.
+
+- Nut Auto/Manual: truoc day nut Auto gui `light/on` kem `mode:auto` nen firmware
+  van bat den va khong doi che do. Nay gui lenh `mode` rieng; backend luu
+  `device_mode` vao DB truoc khi publish MQTT, dong thoi kho 60s de telemetry
+  firmware cu khong ghi de mode. Frontend them override lac quan (optimistic):
+  nut Auto/Manual doi mau ngay khi bam, tu xoa override khi query da co du lieu
+  moi. Firmware cap nhat mode, chay lai logic auto
+  va publish telemetry ngay. Logic auto den khong con bi chan boi thieu DHT.
+
+---
+
+## [2026-12-07] - Chuyen backend sang Render va toi uu do tre dashboard
+
+### [Them]
+- Backend production chay tren Render:
+  `https://smart-campus-aiot-4p8v.onrender.com`; `render.yaml` la cau hinh
+  deploy duy nhat, da bo `railway.json`.
+- Vercel project `smart_campus`, env
+  `NEXT_PUBLIC_API_URL=https://smart-campus-aiot-4p8v.onrender.com`.
+
+### [Sua]
+- `DashboardClient`: tach 6 API thanh query rieng, render dan tung phan thay vi
+  cho du ca 6 API.
+- `Classroom/Garden/SwimmingPool/Parking`: cap nhat UI lac quan (optimistic) +
+  rollback khi loi, invalidate dung module thay vi toan bo `['campus']`.
+- `useCampusWebSocket`: invalidate theo loai event (`parking/pool/garden/
+  classroom/alert/node`) de giam refetch.
+- `backend/api/system.py`: gop query dem node (`count` + `sum(case ...)`) va
+  dung `count().select_from(...)` cho tuong thich MySQL/TiDB.
+
+---
+
 ## [2026-11-29] - Deploy Cloud chay that va toi uu region
 
 ### [Them]
-- Railway service `smart-campus-aiot` chay tai region `Southeast Asia` (doi tu
+- Backend service `smart-campus-aiot` chay tai region `Southeast Asia` (doi tu
   `iad`); replica `us-east=0`, `iad=0`, domain khong doi:
-  `https://smart-campus-aiot-production.up.railway.app`.
+  `https://smart-campus-aiot-4p8v.onrender.com`.
 - Vercel project `ntn10/smart_campus`, alias
-  `https://smartcampus-orpin-two.vercel.app`, env `NEXT_PUBLIC_API_URL` tro
-  Railway Production/Preview.
+  `https://smartcampus-ntn10.vercel.app`, env `NEXT_PUBLIC_API_URL` tro
+  Render Production/Preview.
 - Seed TiDB Cloud that bang `python tools/init_db.py --env-file .env.cloud`
   (15 bang/views). Health cuoi: `database:true, mqtt:true`.
+- Firmware `firmware/classroom_a101` (v2.1.0) nang cap MQTT TLS/EMQX `:8883`,
+  credentials dat rieng trong `config.local.h` (da them vao `.gitignore`), va
+  publish heartbeat `campus/system/status` cho node master dung chung
+  (`SHARED_MASTER=1`).
 
 ### [Sua]
-- Do latency 6 API dashboard tu ~1-3.3s xuong ~0.17-0.27s sau khi doi Railway
-  tu Virginia sang Singapore (gan TiDB `ap-southeast-1` va nguoi dung).
+- Do latency 6 API dashboard tu ~1-3.3s xuong ~0.17-0.27s sau khi chon region
+  gan TiDB `ap-southeast-1` va nguoi dung.
 - Ghi nhan 4 node core (master, parking-01, pool-01, garden-01) **khong co
-  source firmware trong repo nay**; chi co `firmware/classroom_a101` v2.1.0 va
-  firmware do van dung MQTT plaintext, can them TLS/auth de noi EMQX `:8883`.
+  source firmware trong repo nay**; `firmware/classroom_a101` v2.1.0 da duoc
+  nang cap TLS/auth va dam nhan them vai tro master.
 - `smart_campus/.gitignore` them `.env*` de Vercel CLI khong commit OIDC token.
+- Sua loi backend khong nhan du lieu MQTT tren EMQX Serverless: gop 20
+  subscription thanh 1 wildcard `campus/#` do gioi han 10 subscription/client.
+  Sau khi nap firmware classroom da test: `received` tang deu, `reconnects` dung,
+  `classroom_a101` va `master` online, lenh OLED `delivered:true`.
 
 ---
 
@@ -32,11 +143,11 @@
 ### [Them]
 - `tools/init_db.py --env-file .env.cloud`: nap schema/seed vao TiDB Cloud tu may
   local ma khong ghi de `.env` dang dung cho MySQL local.
-- `Dockerfile`, `.dockerignore`, `.env.cloud.example`, `railway.json`,
+- `Dockerfile`, `.dockerignore`, `.env.cloud.example`,
   `render.yaml` va `smart_campus/vercel.json` để deploy đúng stack:
-  Vercel + Railway/Render + TiDB Cloud + EMQX Cloud Serverless.
+  Vercel + Render + TiDB Cloud + EMQX Cloud Serverless.
 - `docs/HUONG_DAN_DEPLOY_CLOUD.md`: huong dan TiDB port 4000/SSL, EMQX TLS
-  8883, Railway/Render, Vercel, seed va worker mo phong. Luong khuyen dung la
+  8883, Render, Vercel, seed va worker mo phong. Luong khuyen dung la
   deploy qua GitHub/web UI, khong can cai CLI.
 - `.gitignore` root chan `.env`, `.env.*`, `.vercel/` nhung van giu cac file
   `.env.example` va `.env.cloud.example`.
@@ -63,8 +174,8 @@
 - Huong dan mo firewall inbound TCP 3000/8000 trong
   `docs/HUONG_DAN_CHAY_THU.md`.
 - Module **Smart Classroom** (mo rong) trong frontend `smart_campus/`: OLED,
-  cam bien, den/quat, chuyen canh, goi y voice va API client (khong hien van tay).
-- Simulator phong hoc phat canh bao `CLASSROOM_*` (da bo luong `/access` van tay).
+  cam bien, den/quat, chuyen canh, goi y voice va API client.
+- Simulator phong hoc phat canh bao `CLASSROOM_*`.
 - `handle_system_alert` giu `subsystem` tu payload de loc canh bao phong hoc.
 
 ### [Sua]

@@ -1,9 +1,9 @@
-# HUONG DAN DEPLOY CLOUD - Vercel + Railway/Render + TiDB Cloud + EMQX Cloud
+# HUONG DAN DEPLOY CLOUD - Vercel + Render + TiDB Cloud + EMQX Cloud
 
 Tai lieu nay mo ta cach chay Smart Campus AIoT khong phu thuoc may ca nhan:
 
 - **Frontend**: Next.js tren Vercel.
-- **Backend**: FastAPI dang container tren Railway hoac Render.
+- **Backend**: FastAPI dang container tren Render.
 - **Database**: TiDB Cloud Serverless Free (MySQL protocol, port 4000, SSL).
 - **MQTT**: EMQX Cloud Serverless Free (TLS port 8883).
 - **Worker mo phong**: chay tren cloud neu chua co ESP32 that.
@@ -19,7 +19,7 @@ ESP32 / Simulator cloud
 EMQX Cloud Serverless
         | subscribe campus/#
         v
-Railway/Render Backend (Dockerfile)
+Render Backend (Dockerfile)
    |            |            |
    | REST       | WS /ws     | publish campus/control/<node>
    v            v            v
@@ -39,10 +39,9 @@ Luong du lieu giu nguyen nghiep vu:
 
 | File | Muc dich |
 |---|---|
-| `Dockerfile` | Build va chay backend bang uvicorn, doc `PORT` tu Railway/Render |
+| `Dockerfile` | Build va chay backend bang uvicorn, doc `PORT` tu Render |
 | `.dockerignore` | Giam context build, loai `node_modules`, `.next`, `.env` |
-| `.env.cloud.example` | Mau env cho Railway/Render + TiDB + EMQX Cloud |
-| `railway.json` | Cau hinh Railway build Dockerfile + health check |
+| `.env.cloud.example` | Mau env cho Render + TiDB + EMQX Cloud |
 | `render.yaml` | Render Blueprint cho web service Docker + env secrets |
 | `smart_campus/vercel.json` | Cau hinh Next.js cho Vercel |
 | `smart_campus/.env.example` | Mau env frontend, ghi chu cloud |
@@ -54,46 +53,37 @@ da chan `.env`, `.env.*` va `.vercel/`, ngoai tru cac file `.env*.example`.
 
 ## 2.1 Deploy qua GitHub tren trinh duyet (khuyen dung)
 
-Khong can cai `vercel`, `railway`, `render` hay `docker` tren may.
+Khong can cai `vercel`, `render` hay `docker` tren may.
 
 ### Buoc A - Day code len GitHub
 
 - Khoi tao/push toan bo thu muc `master_1` len mot repo GitHub.
 - Chi push file mau: `.env.example`, `.env.cloud.example`, `smart_campus/.env.example`.
 - Khong push `.env`, `.env.cloud`, `.env.local` hoac secret that.
-- Root repo GitHub chinh la root `master_1` (co `Dockerfile`, `railway.json`, `render.yaml`).
+- Root repo GitHub chinh la root `master_1` (co `Dockerfile`, `render.yaml`).
 
-### Buoc B - Backend tren Railway hoac Render
-
-Railway:
-
-1. Vao `railway.app` -> **New Project** -> **Deploy from GitHub repo**.
-2. Chon repo GitHub vua push.
-3. Railway tu doc `railway.json` va build `Dockerfile` o root repo.
-4. Tab **Variables**: dien `DB_*`, `MQTT_*`, `AUTH_JWT_SECRET`, `CORS_ORIGINS`.
-5. Tab **Settings > Networking**: tao Public Domain.
-6. Copy domain dang `https://<service>.up.railway.app`.
-
-Render:
+### Buoc B - Backend tren Render
 
 1. Vao `render.com` -> **New** -> **Blueprint** -> chon cung repo GitHub.
 2. Render tu doc `render.yaml` va tao service `smart-campus-backend`.
 3. Dien cac bien `sync: false` (`DB_*`, `MQTT_*`, `AUTH_JWT_SECRET`).
 4. Cap nhat `CORS_ORIGINS` sau khi co domain Vercel.
-5. Copy domain dang `https://<service>.onrender.com`.
+5. Copy domain dang `https://<service>.onrender.com` (production hien tai:
+   `https://smart-campus-aiot-4p8v.onrender.com`).
 
 ### Buoc C - Frontend tren Vercel
 
 1. Vao `vercel.com` -> **Add New... > Project** -> chon cung repo GitHub.
 2. **Root Directory**: `smart_campus`.
 3. Framework: **Next.js**; Build Command: `npm run build`.
-4. Environment Variables: `NEXT_PUBLIC_API_URL=https://<backend-domain>`.
+4. Environment Variables:
+   `NEXT_PUBLIC_API_URL=https://smart-campus-aiot-4p8v.onrender.com`.
 5. Bam **Deploy**, doi `https://<your-app>.vercel.app`.
-6. Quay lai Railway/Render, cap nhat `CORS_ORIGINS=https://<your-app>.vercel.app` roi redeploy backend.
+6. Quay lai Render, cap nhat `CORS_ORIGINS=https://<your-app>.vercel.app` roi redeploy backend.
 
 ### Buoc D - Seed 1 lan
 
-Mo tab **Shell** cua service backend tren Railway/Render va chay:
+Mo tab **Shell** cua service backend tren Render va chay:
 
 ```bash
 python tools/init_db.py --seed-only
@@ -191,7 +181,7 @@ Ghi chu:
 - `CORS_ORIGINS` co the nhieu domain, cach dau phay.
 - `WS_REQUIRE_AUTH=true` bat buoc JWT cho `/ws`.
 - `AUTH_JWT_SECRET` phai la secret ngau nhien, khong dung gia tri mac dinh.
-- Railway/Render tu set `PORT`; Dockerfile da doc bien nay.
+- Render tu set `PORT`; Dockerfile da doc bien nay.
 
 ---
 
@@ -210,30 +200,21 @@ Kiem tra:
 curl http://127.0.0.1:8000/api/health
 ```
 
-### 6.2 Railway
-
-- Tao Project moi va Deploy from GitHub repo.
-- Railway se doc `railway.json`, build bang `Dockerfile` o root repo.
-- Settings > Variables: dien env tu muc 5. `PORT` khong can khai bao.
-- Settings > Networking: tao public domain, vi du `https://smart-campus.up.railway.app`.
-- Health check duoc cau hinh san tai `/api/health`.
-
-### 6.3 Render
+### 6.2 Render
 
 - Tao Blueprint tu `render.yaml` hoac tao Web Service thu cong.
 - Runtime: **Docker**, Root Directory: root repo.
 - Render se hoi cac bien `sync: false` (DB/MQTT/JWT secrets).
 - Cap nhat `CORS_ORIGINS` thanh domain Render hoac domain Vercel.
-- Domain Render: `https://smart-campus-backend.onrender.com`.
+- Domain Render production hien tai: `https://smart-campus-aiot-4p8v.onrender.com`.
 - Health check: `/api/health`.
 
-### 6.4 Lay backend domain
+### 6.3 Lay backend domain
 
 Sau khi deploy, luu lai domain that:
 
 ```text
-Railway: https://<service>.up.railway.app
-Render:  https://<service>.onrender.com
+Render: https://smart-campus-aiot-4p8v.onrender.com
 ```
 
 Domain nay se la gia tri `NEXT_PUBLIC_API_URL` ben Vercel.
@@ -255,16 +236,15 @@ Lenh tren tao database, nap schema va seed ma khong ghi de `.env` local. Co the
 dung `--schema` hoac `--seed-only` neu can chay lai tung buoc. Script bao loi ro
 rang neu co cau lenh SQL that bai (thieu quyen, constraint, ...).
 
-Neu khong co may local, mo tab **Shell** cua backend tren web Railway/Render va chay:
+Neu khong co may local, mo tab **Shell** cua backend tren web Render va chay:
 
 ```bash
 python tools/init_db.py --seed-only
 ```
 
-Khong bat buoc phai cai CLI. Neu van muon dung CLI/Docker local:
+Khong bat buoc phai cai CLI. Neu van muon dung Docker local:
 
 ```bash
-railway run python tools/init_db.py --seed-only
 docker exec <container> python tools/init_db.py --seed-only
 ```
 
@@ -295,7 +275,7 @@ docker run --env-file .env.cloud smart-campus-backend \
   python tools/simulate_nodes.py --speed 2
 ```
 
-Tren Railway/Render, tao them mot Worker/Background service khong public domain,
+Tren Render, tao them mot Worker/Background service khong public domain,
 dung chung env voi backend nhung override Start Command thanh:
 
 ```bash
@@ -320,11 +300,7 @@ Trong Vercel:
 - Environment Variables:
 
 ```env
-# Railway
-NEXT_PUBLIC_API_URL=https://<service>.up.railway.app
-
-# Hoac Render
-NEXT_PUBLIC_API_URL=https://<service>.onrender.com
+NEXT_PUBLIC_API_URL=https://smart-campus-aiot-4p8v.onrender.com
 ```
 
 Khong truyen duong dan `/ws`; frontend tu tao:

@@ -11,16 +11,16 @@
 |---|---|
 | Backend Master (parking/pool/garden + mo rong classroom) | Hoan thanh |
 | Auth JWT/Bcrypt + users/settings | Hoan thanh |
-| Database schema + seed | Hoan thanh (13 bang + 2 view) |
+| Database schema + seed | Hoan thanh (12 bang + 2 view) |
 | Smart Swimming Pool (entry/shower/control) | Hoan thanh |
 | Frontend `smart_campus/` (Next.js, JWT login) | Hoan thanh |
-| Deploy Cloud: Vercel + Railway (SG) + TiDB + EMQX TLS | Hoan thanh |
-| Frontend Smart Classroom (OLED/cam bien/den-quat/voice) | Hoan thanh |
-| Firmware classroom v2.1.0 (mo rong) | Hoan thanh (chua nap thu phan cung) |
-| Tro ly giong noi PC (voice loop) | Hoan thanh (da test parse intent) |
+| Deploy Cloud: Vercel + Render + TiDB + EMQX TLS | Hoan thanh |
+| Frontend Smart Classroom (OLED/cam bien/den-quat/voice web) | Hoan thanh |
+| Firmware classroom v2.2.0 (cloud TLS + master dung chung + HC-SR04/MG996R) | Hoan thanh (da nap that, da verify cloud); chua kiem thu thuc dia cua |
+| Tro ly giong noi tren web (voice loop) | Hoan thanh (deploy Vercel, da verify bundle); PC client giu la tuy chon |
 | Simulator 4 node core (+ expansion) | Hoan thanh |
 | Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh |
-| Kiem thu end-to-end voi phan cung that | Chua lam (can firmware 4 node core tu repo rieng) |
+| Kiem thu end-to-end voi phan cung that | Da test classroom + master (online, OLED nhan lenh); con parking/pool/garden |
 
 ---
 
@@ -28,8 +28,8 @@
 
 ### 2.1 Backend
 
-- 20 topic MQTT, dispatch day du (gom pool entry/shower/alert va classroom
-  ack/access cho phan he mo rong).
+- 19 topic MQTT, dispatch day du (gom pool entry/shower/alert va classroom
+  data/ack cho phan he mo rong); backend subscribe wildcard `campus/#`.
 - Smart Parking: ghi log, nhan dien khuon mat (`face_recognized`), tinh phi,
   canh bao; API `/api/parking/control`.
 - Smart Swimming Pool: kiem tra chieu cao (nho >= 120cm, lon >= 160cm), luu
@@ -37,16 +37,18 @@
   `shower_system_logs`, canh bao `POOL_DENIED_HEIGHT` / `POOL_ALERT`, API
   `/api/pool/summary|logs|control`.
 - Smart Garden: decision engine tuoi tuong + manual + cooldown.
-- Smart Classroom (mo rong): telemetry, OLED retained, ACK voice, API device.
+- Smart Classroom (mo rong): telemetry (gồm `distance_cm`/`person_near`/`door_state`),
+  OLED retained, ACK voice, API device (den/quat/cua), voice web qua
+  `/api/nodes/<node>/command`.
 - Alert Center 3 muc do + chong spam; WebSocket `/ws` (co `pool.entry`,
   `pool.shower`, `alert.new`).
 
 ### 2.2 Database
 
-- 13 bang: `auth_accounts`, `users`, `parking_logs`, `swimming_pool_logs`,
+- 12 bang: `auth_accounts`, `users`, `parking_logs`, `swimming_pool_logs`,
   `shower_system_logs`, `system_settings`, `garden_logs`, `garden_nodes`,
-  `nodes`, `alerts`, `control_commands`, `classroom_states`,
-  `classroom_access_logs`; 2 view `v_parking_occupied`, `v_garden_latest`.
+  `nodes`, `alerts`, `control_commands`, `classroom_states`;
+  2 view `v_parking_occupied`, `v_garden_latest`.
 - `users` co `department` va `face_image`; `parking_logs` co `face_recognized`.
 - Seed: 7 node (`master`, `parking-01`, `pool-01`, `garden-01`, `garden-02`,
   `classroom_a101`, `expansion-01`), 1 classroom A101 (mo rong).
@@ -72,15 +74,20 @@
 - Canh bao: `CLASSROOM_FIRE`, `CLASSROOM_VIBRATION`, `CLASSROOM_AIR_QUALITY`.
 - ACK moi lenh `control` + OLED popup. Xem `docs/DAU_DAY.md`.
 
-### 2.5 Voice loop (PC, mo rong)
+### 2.5 Voice loop (web truoc, PC tuy chon)
 
-- `tools/voice_assistant.py`: Vosk STT -> intent -> MQTT control ->
-  doi ACK 8s -> pyttsx3 TTS.
-- Chi bao thanh cong khi co ACK that; timeout bao ro rang. Che do `--text`.
+- Web: `src/hooks/useVoiceRecognition.ts` (Web Speech API `vi-VN`) ->
+  `src/lib/voice.ts` parse intent -> `POST /api/nodes/<node>/command` voi
+  `source: "voice_assistant"` + `request_id` -> doi `classroom.voice` qua WS 8s
+  -> hien ket qua + `speechSynthesis`.
+- Mobile: tu nghe lai khi `no-speech`, co nut "Gui loi noi" va o "Gui chu".
+- PC client `tools/voice_assistant.py` van co Vosk STT + pyttsx3, che do
+  `--text` de test khong mic.
+- Chi bao thanh cong khi co ACK that; timeout bao ro rang.
 
 ### 2.6 Tai lieu
 
-- `docs/MQTT_TOPICS.md`: hop dong 20 topic (pool register/entry/shower/alert).
+- `docs/MQTT_TOPICS.md`: hop dong 19 topic (pool register/entry/shower/alert).
 - `docs/API.md`: REST + JWT + WS events (`pool.entry`, `pool.shower`).
 - `docs/KIEM_THU.md`: test case ho boi (120/160cm, tu choi, voi phun tu dong).
 - `docs/HUONG_DAN_CHAY_THU.md`: kich ban demo + xu ly loi.
@@ -102,8 +109,12 @@ Terminal khac:
 ```bash
 python tools/simulate_nodes.py --speed 2
 cd smart_campus && npm run dev
-python tools/voice_assistant.py --text     # tuy chon
 ```
+
+Voice web: mo `http://127.0.0.1:3000` (hoac HTTPS tren Vercel) -> Smart
+Classroom -> **Noi lenh**. PC client con la tuy chon:
+`python tools/voice_assistant.py --text` hoac
+`python tools/voice_assistant.py --env-file .env.cloud --text --no-tts`.
 
 Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 
@@ -111,17 +122,18 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 
 ## 4. Con lai / viec tiep theo
 
-0. **Cloud da chay that**: Vercel `https://smartcampus-orpin-two.vercel.app`,
-   Railway region `Southeast Asia`
-   `https://smart-campus-aiot-production.up.railway.app`, TiDB `campus_iot`,
-   EMQX `o0057f6f.ala.us-east-1.emqxsl.com:8883`. API dashboard ~0.2s sau khi
-   doi region tu `iad` sang Singapore.
+0. **Cloud da chay that**: Vercel `https://smartcampus-ntn10.vercel.app`,
+   Render `https://smart-campus-aiot-4p8v.onrender.com`, TiDB `campus_iot`,
+   EMQX `o0057f6f.ala.us-east-1.emqxsl.com:8883`. Backend da chuyen tu Railway
+   sang Render; dashboard load tung phan va toi uu invalidate WS.
 1. **Nap firmware that** cho 4 node core: master, parking-01, pool-01,
-   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** repo nay khong co source
-   4 firmware do (chi co `firmware/classroom_a101`); can lay tu repo/doi ESP32
-   va them cau hinh TLS/auth cho EMQX `:8883` truoc khi nap.
-2. **Kiem thu end-to-end** that: ESP32 -> Mosquitto -> Master -> Frontend +
-   voice assistant (mo rong). Kiem tra OLED doi ngay khi bam nut tren web.
+   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** master da duoc gop vao
+   `firmware/classroom_a101` (TLS/auth + `SHARED_MASTER=1`); van can source
+   parking-01, pool-01, garden-01 tu repo/doi ESP32 truoc khi nap.
+2. **Kiem thu end-to-end** that: ESP32 -> EMQX cloud -> Master -> Frontend +
+   mic web (HTTPS/WSS); PC client van co the dung `--env-file` de noi TLS.
+   Kiem tra OLED doi ngay khi bam nut hoac noi lenh tren web, xoa/noi dung se
+   hien `--`.
 3. **Hieu chinh cam bien**: MQ135 can hieu chuan R0; BH1750 do lux thuc te.
 4. **Bao cao**: bo sung hinh anh dau day + ket qua do vao `docs/BAO_CAO.md`.
 
@@ -134,5 +146,6 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 | `create_all` khong ALTER bang cu | Da co `_migrate_schema()` tu them cot khi khoi dong |
 | Nguoi di boi khong dat nguong | Gui `denied_height`, cua dong, canh bao `POOL_DENIED_HEIGHT` |
 | Nhan dien khuon mat sai | Van luu `face_recognized` de doi chieu, khong tu mo cua |
-| Voice bao thanh cong gia | Chi tin ACK that trong 8s, timeout bao loi |
-| `đ` trong STT | Chuan hoa thu cong `đ` -> `d` truoc khi so khop |
+| Voice bao thanh cong gia | Web/PC chi tin ACK that trong 8s, timeout bao loi |
+| `đ` trong STT | `parseVoiceIntent` va `parse_intent` chuan hoa `đ` -> `d` |
+| Mic mobile khong nghe | Chrome co the doi `no-speech`; web tu nghe lai + co go tay |

@@ -56,12 +56,12 @@ khac chi la **phan he mo rong**, khong phai node core.
 
 | Vai tro | Mo ta |
 |---|---|
-| **MQTT subscriber** | Lang nghe 20 topic, phan loai va chuyen den handler phu hop |
-| **Data hub** | Ghi 13 bang du lieu (giao dich + mo rong), 2 view tien ich |
+| **MQTT subscriber** | Lang nghe 19 topic, phan loai va chuyen den handler phu hop |
+| **Data hub** | Ghi 12 bang du lieu (giao dich + mo rong), 2 view tien ich |
 | **Decision engine** | Kiem tra chieu cao nguoi di boi, dieu khien voi phun tu dong, tuoi tuong, tinh phi gui xe, canh bao |
 | **Control plane** | Gui lenh xuong node qua `campus/control/<node_id>` |
 | **Monitoring** | Heartbeat 6s, watchdog 90s, Alert Center 3 muc do |
-| **API server** | 35 duong REST (39 thao tac) + 1 WebSocket, JWT/Bcrypt cho thao tac quan tri |
+| **API server** | 34 duong REST (38 thao tac) + 1 WebSocket, JWT/Bcrypt cho thao tac quan tri |
 
 ---
 
@@ -112,7 +112,7 @@ Cam bien do am dat, nhiet do, do am khong khi, anh sang, muc nuoc + bom tuoi.
 ### 2.4 Smart Classroom - Phong hoc (mo rong, khong bat buoc)
 
 ESP32 + OLED SSD1306 hien thi trang thai phong hoc; Master la nguon su that
-cho noi dung hien thi tren OLED. Firmware 2.1.0 (`firmware/classroom_a101`)
+cho noi dung hien thi tren OLED. Firmware 2.2.0 (`firmware/classroom_a101`)
 dieu khien den/quat, doc DHT22 + BH1750 + MQ135, cam bien lua/rung.
 
 * Node gui `campus/classroom/<room>/data` (trang thai, mon, giang vien, si so,
@@ -120,13 +120,16 @@ dieu khien den/quat, doc DHT22 + BH1750 + MQ135, cam bien lua/rung.
 * Master cap nhat bang `classroom_states`, publish retained
   `campus/classroom/<room>/display` de node hien thi.
 * Tu dong hoa: den bat khi co nguoi + thieu sang; quat bat khi nong / khong
-  khi kem; che do `manual` duoc node ghi de 30 phut roi ve `auto`.
-* **Voice loop**: PC client (`tools/voice_assistant.py`) nhan giong noi ->
-  publish lenh -> node thuc hien -> ACK `campus/classroom/<room>/ack` ->
-  loa phan hoi. Xem muc 2.6.
-* API: `/api/classroom`, `/api/classroom/{room_id}/control|display|device|access`.
-* Frontend: module **Smart Classroom** trong sidebar hien OLED, cam bien, dieu
-  khien den/quat, chuyen canh va goi y voice (khong hien van tay).
+  khi kem; HC-SR04 (<120cm) mo cua servo MG996R, tu dong dong sau 8s; che do
+  `manual` duoc node ghi de 30 phut roi ve `auto`.
+* **Voice loop**: mic tren web (hoac PC client `tools/voice_assistant.py`) ->
+  parse y dinh -> publish lenh -> node thuc hien -> ACK
+  `campus/classroom/<room>/ack` -> phan hoi tren web/loa. Xem muc 2.6.
+* API: `/api/classroom`, `/api/classroom/{room_id}/control|display|device`,
+  `/api/nodes/<node_id>/command` (dung cho voice web).
+* Frontend: module **Smart Classroom** hien OLED, cam bien, den/quat, chuyen
+  canh, nut **Noi lenh**, transcript va ACK realtime; co o go tay khi mic mobile
+  khong tra ket qua.
 
 ### 2.5 Master Control (core)
 
@@ -136,22 +139,28 @@ dieu khien den/quat, doc DHT22 + BH1750 + MQ135, cam bien lua/rung.
 * Watchdog 15s quet node mat ket noi > `NODE_OFFLINE_SECONDS` (mac dinh 90s).
 * Ghi nhat ky moi lenh vao `control_commands` de truy vet.
 
-### 2.6 Tro ly giong noi (PC client, mo rong)
+### 2.6 Tro ly giong noi (web truoc, PC client tuy chon)
 
-`tools/voice_assistant.py` chay tren PC (khong phai tren ESP32):
+Mac dinh dung mic ngay tren web (HTTPS, dang nhap tai khoan `admin`/`staff`):
 
 ```
-mic -> Vosk STT -> parse y dinh -> campus/control/classroom_a101
-                                           |
-      loa <- pyttsx3 <- ACK (8s) <- campus/classroom/a101/ack
+[Web] mic -> Web Speech API (vi-VN) -> parseVoiceIntent
+                                            |
+          POST /api/nodes/classroom_a101/command {cmd, source, request_id}
+                                            |
+[Web] speechSynthesis <- ACK (8s) <- WS classroom.voice <- Master <- campus/classroom/a101/ack
 ```
 
 * Ho tro: bat/tat den-quat, doi kich ban phong (bat dau/nghi/ket thuc/trong/
-  bao tri), hoi nhiet do-do am-khong khi-anh sang.
+  bao tri), hoi nhiet do-do am-khong khi-anh sang, doi che do auto/manual.
 * Chi bao "thanh cong" khi nhan **ACK that** tu node; qua 8s -> bao timeout.
-* Che do `--text` de go lenh thay vi micro (kiem thu khong can am thanh).
-* Cai dat: `pip install -r requirements-voice.txt` + tai model Vosk
-  `vosk-model-small-vi-0.22`.
+* Mobile: tu nghe lai khi Chrome bao `no-speech`; co nut **Gui loi noi** (gui
+  text da nghe duoc) va o **Gui chu** de go tay.
+* PC client van giu la tuy chon: `tools/voice_assistant.py` chay tren PC
+  (khong phai ESP32), dung Vosk STT + pyttsx3. Cai dat
+  `pip install -r requirements-voice.txt` + model `vosk-model-small-vi-0.22`;
+  che do `--text` de test khong can mic. Xem `docs/MQTT_TOPICS.md` muc 7.1.
+
 
 ---
 
@@ -163,7 +172,7 @@ mic -> Vosk STT -> parse y dinh -> campus/control/classroom_a101
 | Server | Uvicorn | ASGI server |
 | Broker | Mosquitto (paho-mqtt 2.1) | MQTT 3.1.1, QoS 1 |
 | ORM | SQLAlchemy 2.0 | Pythonic query, `Mapped[]` kieu moi |
-| CSDL | MySQL 8 / MariaDB 10.6 | 13 bang + 2 view |
+| CSDL | MySQL 8 / MariaDB 10.6 | 12 bang + 2 view |
 | Auth | JWT + Bcrypt | Dang ky/dang nhap, phan quyen admin/staff |
 | Cau hinh | pydantic-settings | Doc `.env` co type safety |
 | Frontend | `smart_campus/` (Next.js) | Giao dien quan tri, dang nhap JWT |
@@ -218,20 +227,20 @@ route dieu khien (admin/staff). Tai khoan `student` chi xem.
 master_1/
 |-- run.py                    # Diem khoi dong
 |-- requirements.txt
-|-- requirements-voice.txt    # Thu vien tro ly giong noi (tuy chon)
+|-- requirements-voice.txt    # Thu vien PC voice client (tuy chon)
 |-- .env / .env.example       # Cau hinh
-|-- .env.cloud.example        # Env mau cho TiDB + EMQX Cloud + Railway/Render
-|-- Dockerfile                # Backend container cho Railway/Render
-|-- railway.json / render.yaml # Cau hinh deploy backend
+|-- .env.cloud.example        # Env mau cho TiDB + EMQX Cloud + Render
+|-- Dockerfile                # Backend container cho Render
+|-- render.yaml               # Cau hinh deploy backend (Render)
 |
 |-- backend/
 |   |-- main.py               # FastAPI app + lifespan + watchdog
 |   |-- config.py             # Settings (pydantic-settings)
 |   |-- context.py            # AppContext (settings + mqtt + ws + loop)
 |   |-- database.py           # Engine, Session, session_scope()
-|   |-- models.py             # 13 bang ORM
+|   |-- models.py             # 12 bang ORM
 |   |-- mqtt_bus.py           # Wrapper paho: connect/reconnect/handler/publish
-|   |-- topics.py             # 20 topic + danh sach subscribe
+|   |-- topics.py             # 19 topic + danh sach subscribe
 |   |-- dispatch.py           # Topic -> handler
 |   |-- rules.py              # Decision engine + lenh dieu khien
 |   |-- security.py           # JWT + bcrypt
@@ -239,19 +248,19 @@ master_1/
 |   |-- api/                  # router: auth, users, settings, system, parking, pool, garden, classroom
 |   `-- handlers/             # Module xu ly MQTT
 |
-|-- smart_campus/             # Frontend Next.js (npm run dev)
+|-- smart_campus/             # Frontend Next.js (npm run dev; co mic web voice)
 |-- dashboard/                # Giao dien JSON don gian (khong build)
 |-- db/
-|   |-- schema.sql            # 13 bang + 2 view
+|   |-- schema.sql            # 12 bang + 2 view
 |   `-- seed.sql              # 12 user, 7 node, du lieu mau ho boi/vuon
 |
 |-- firmware/
-|   `-- classroom_a101/       # Firmware ESP32 phong hoc v2.1.0 (mo rong)
+|   `-- classroom_a101/       # Firmware ESP32 phong hoc v2.2.0 (mo rong)
 |
 |-- tools/
 |   |-- init_db.py            # Cai DB + nap du lieu mau
 |   |-- simulate_nodes.py     # Mo phong node ao (parking/pool/garden/classroom)
-|   `-- voice_assistant.py    # Tro ly giong noi PC (Vosk + pyttsx3)
+|   `-- voice_assistant.py    # PC voice client tuy chon (Vosk + pyttsx3)
 |
 `-- docs/                     # Tai lieu ky thuat
     |-- HUONG_DAN_CAI_DAT.md
@@ -273,8 +282,8 @@ master_1/
 |---|---|
 | [HUONG_DAN_CAI_DAT.md](docs/HUONG_DAN_CAI_DAT.md) | Cai MySQL, Mosquitto, Python, `.env`, khoi tao du lieu |
 | [HUONG_DAN_CHAY_THU.md](docs/HUONG_DAN_CHAY_THU.md) | Chay thu 5 phut, tinh huong loi thuong gap |
-| [HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md) | Deploy qua GitHub/web UI: Vercel + Railway/Render + TiDB Cloud + EMQX Cloud |
-| [MQTT_TOPICS.md](docs/MQTT_TOPICS.md) | **20 topic, format JSON, mau lenh** — hop dong voi nhom firmware |
+| [HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md) | Deploy qua GitHub/web UI: Vercel + Render + TiDB Cloud + EMQX Cloud |
+| [MQTT_TOPICS.md](docs/MQTT_TOPICS.md) | **19 topic, format JSON, mau lenh** — hop dong voi nhom firmware |
 | [API.md](docs/API.md) | REST API + JWT + WebSocket, vi du curl |
 | [DAU_DAY.md](docs/DAU_DAY.md) | So do dau day ESP32 classroom (mo rong) |
 | [KIEM_THU.md](docs/KIEM_THU.md) | Ke hoach kiem thu theo phan he, tieu chi dat |
@@ -290,18 +299,18 @@ master_1/
 `auth_accounts`, `users` (co `department`, `face_image`), `parking_logs`
 (co `face_recognized`), `swimming_pool_logs`, `shower_system_logs`,
 `system_settings`, `garden_logs`, `garden_nodes`, `nodes`, `alerts`,
-`control_commands`, `classroom_states`, `classroom_access_logs`.
+`control_commands`, `classroom_states`.
 View: `v_parking_occupied`, `v_garden_latest`.
 Khong con cac bang `products`, `carts`, `cart_items` hay bang giao dich cu.
 
-### MQTT (20 topic subscribe)
+### MQTT (19 topic, subscribe bang wildcard `campus/#`)
 
 | Nhom | Topic |
 |---|---|
 | Parking | `campus/parking/entry`, `/exit`, `/alert`, `/register` |
 | Pool | `campus/pool/register`, `/entry`, `/shower`, `/alert` |
 | Garden | `campus/garden/data`, `/ack`, `/alert`, `/register` |
-| Classroom (mo rong) | `campus/classroom/+/data`, `/display`, `/ack`, `/access` |
+| Classroom (mo rong) | `campus/classroom/+/data`, `/display`, `/ack` |
 | He thong | `campus/control`, `campus/nodes/+/status`, `campus/system/status`, `campus/system/alert`, `campus/expansion/register` |
 | Dieu khien | `campus/control/<node_id>` (publish) |
 
@@ -334,7 +343,6 @@ GARDEN_PUMP_MAX_SECONDS=60     # Han muc 1 lan tuoi
 GARDEN_PUMP_COOLDOWN=300       # Nghi giua 2 lan tuoi
 GARDEN_WATER_LOW=25            # Canh bao thieu nuoc
 NODE_OFFLINE_SECONDS=90        # Nguong coi node la offline
-CLASSROOM_TOTAL_STUDENTS=40    # Si so chuan phong hoc (mo rong)
 ```
 
 ---
@@ -362,12 +370,12 @@ Muon rut gon, chi can them bang data moi vao `models.py` va 1 handler trong
 
 | Vai tro | Nhiem vu |
 |---|---|
-| **Nhom Master** | Repo nay — backend, CSDL, simulator, voice client, tich hop frontend |
+| **Nhom Master** | Repo nay — backend, CSDL, simulator, mic voice tren web + PC client tuy chon |
 | **Nhom ESP32** | Firmware 4 node core: Master, Parking, Swimming Pool, Garden; classroom la mo rong |
 
 Hop dong giao tiep giua 2 nhom: [`docs/MQTT_TOPICS.md`](docs/MQTT_TOPICS.md).
 
 ---
 
-*Smoke test: 35 duong REST (39 thao tac), 20 topic MQTT, 13 bang CSDL, 1 WebSocket —*
+*Smoke test: 34 duong REST (38 thao tac), 19 topic MQTT, 12 bang CSDL, 1 WebSocket —*
 *tat ca duoc kiem tra load dung tu `backend.main:app`.*
