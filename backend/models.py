@@ -297,6 +297,8 @@ class ClassroomState(Base):
     # HC-SR04 (khoang cach truoc cua) + servo MG996R (trang thai cua)
     distance_cm: Mapped[float | None] = mapped_column(Numeric(6, 2))
     person_near: Mapped[bool] = mapped_column(Boolean, default=False)
+    presence: Mapped[bool] = mapped_column(Boolean, default=False)
+    flame_detected: Mapped[bool] = mapped_column(Boolean, default=False)
     door_state: Mapped[str] = mapped_column(String(8), default="closed", index=True)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False

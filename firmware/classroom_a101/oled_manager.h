@@ -11,9 +11,9 @@ struct OledData {
   String subject;
   String teacher;
   String students;
-  String tempText;   // "28.5C"
-  String humidText;  // "65%"
-  String deviceLine; // "D:BAT Q:TAT AUTO AQ:42"
+  String presenceText; // "NGUOI: CO" / "NGUOI: 0"
+  String flameText;    // "CHAY: CO!" / "CHAY: OK"
+  String deviceLine;   // "D:BAT Q:TAT C:DONG A"
   bool   mqttUp;
   bool   wifiUp;
 };

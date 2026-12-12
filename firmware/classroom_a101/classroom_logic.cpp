@@ -17,8 +17,6 @@ static unsigned long doorManualUntil = 0;
 
 // Noi dung OLED tu Master (topic display)
 static OledData oled;
-static bool remoteTemp = false;           // Master dang gui nhiet do cho OLED
-static bool remoteHumid = false;          // Master dang gui do am cho OLED
 
 // Chu ky
 static unsigned long lastDataPublish = 0;
@@ -169,6 +167,7 @@ static void publish_data() {
   doc["mode"] = deviceMode;
   doc["presence"] = sensors_motion_active() || s.personNear;
   doc["person_near"] = s.personNear;
+  doc["flame"] = s.flame;
   if (s.distanceCm > 0) doc["distance_cm"] = (int)s.distanceCm;
   doc["timestamp"] = epochText();
 
@@ -299,6 +298,13 @@ static void handle_control(DynamicJsonDocument& doc) {
       manualUntil = 0;
       apply_auto_control();
       msg = "CHE DO AUTO " + device;
+    } else if (device == "presence") {
+      bool hasPerson = sensors_motion_active() || s.personNear;
+      data["presence"] = hasPerson;
+      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
+    } else if (device == "flame") {
+      data["flame"] = s.flame;
+      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
     } else {
       if (cmd == "light") relay_set_light(on); else relay_set_fan(on);
 
@@ -379,6 +385,13 @@ static void handle_control(DynamicJsonDocument& doc) {
       }
       data["distance_cm"] = (int)s.distanceCm;
       msg = "KHOANG CACH " + String((int)s.distanceCm) + " CM";
+    } else if (device == "presence") {
+      bool hasPerson = sensors_motion_active() || s.personNear;
+      data["presence"] = hasPerson;
+      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
+    } else if (device == "flame") {
+      data["flame"] = s.flame;
+      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
     } else {
       publish_ack(requestId, cmd, "REJECTED", "GET_SENSOR",
                   "KHONG RO THIET BI", "", JsonVariant());
@@ -399,6 +412,13 @@ static void handle_control(DynamicJsonDocument& doc) {
     if (modeField == "manual") {
       deviceMode = "manual";
       manualUntil = millis() + MANUAL_TIMEOUT_MS;
+    } else if (device == "presence") {
+      bool hasPerson = sensors_motion_active() || s.personNear;
+      data["presence"] = hasPerson;
+      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
+    } else if (device == "flame") {
+      data["flame"] = s.flame;
+      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
     } else {
       deviceMode = "auto";
       manualUntil = 0;
@@ -427,11 +447,10 @@ static void handle_display(DynamicJsonDocument& doc) {
   if (!doc["teacher"].isNull()) oled.teacher = String((const char*)doc["teacher"]);
   if (!doc["students"].isNull()) oled.students = String((const char*)doc["students"]);
 
-  // Nhiet do / do am chi lay tu Master (web hoac DB) - node khong con cam bien DHT22.
-  remoteTemp = !doc["temp"].isNull();
-  if (remoteTemp) oled.tempText = String(doc["temp"].as<float>(), 1) + "C";
-  remoteHumid = !doc["humidity"].isNull();
-  if (remoteHumid) oled.humidText = String(doc["humidity"].as<float>(), 0) + "%";
+  SensorData s = sensors_get();
+  bool hasPerson = sensors_motion_active() || s.personNear;
+  oled.presenceText = hasPerson ? "NGUOI: CO" : "NGUOI: 0";
+  oled.flameText = s.flame ? "CHAY: CO!" : "CHAY: OK";
 
   oled.scene = scene;
   oled_show(oled);   // cap nhat OLED ngay, khong doi chu ky 1s
@@ -453,16 +472,13 @@ void logic_init() {
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_ALERT, LOW);
 
-  remoteTemp = false;
-  remoteHumid = false;
-
   oled.room = DEFAULT_ROOM;
   oled.scene = scene;
   oled.subject = "--";
   oled.teacher = "--";
   oled.students = "--";
-  oled.tempText = "--";
-  oled.humidText = "--";
+  oled.presenceText = "NGUOI: 0";
+  oled.flameText = "CHAY: OK";
   oled.deviceLine = "D:TAT Q:TAT C:DONG A";
   oled.mqttUp = false;
   oled.wifiUp = false;
@@ -528,10 +544,12 @@ void logic_update() {
   // OLED moi 1s
   if (now - lastOledPush >= OLED_REFRESH_MS) {
     lastOledPush = now;
+    SensorData s = sensors_get();
+    bool hasPerson = sensors_motion_active() || s.personNear;
 
     oled.scene = scene;
-    if (!remoteTemp) oled.tempText = "--C";
-    if (!remoteHumid) oled.humidText = "--%";
+    oled.presenceText = hasPerson ? "NGUOI: CO" : "NGUOI: 0";
+    oled.flameText = s.flame ? "CHAY: CO!" : "CHAY: OK";
 
     String line = "D:";
     line += relay_light_on() ? "BAT" : "TAT";

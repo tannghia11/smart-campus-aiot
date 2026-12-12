@@ -287,6 +287,8 @@ export interface ClassroomState {
   air_quality: number | null;
   distance_cm: number | null;
   person_near: boolean | null;
+  presence: boolean | null;
+  flame_detected: boolean | null;
   door_state: string | null;
   node_status: string | null;
   last_seen: string | null;
@@ -312,7 +314,7 @@ export interface ClassroomCommandResult {
 export type ClassroomControlBody = Partial<
   Pick<
     ClassroomState,
-    'status' | 'subject' | 'teacher' | 'students' | 'temp' | 'humidity' | 'room_name'
+    'status' | 'subject' | 'teacher' | 'students' | 'room_name'
   >
 >;
 

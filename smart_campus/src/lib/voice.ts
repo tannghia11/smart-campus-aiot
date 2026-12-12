@@ -71,11 +71,11 @@ export function parseVoiceIntent(raw: string): VoiceIntent | null {
     return { intent: 'SET_SCENE', cmd: 'scene', scene: 'MAINTENANCE' };
   }
 
-  if (text.includes('nhiet do')) {
-    return { intent: 'GET_SENSOR', cmd: 'report', device: 'temperature' };
+  if (includesAny(text, ['co nguoi', 'nguoi', 'chuyen dong'])) {
+    return { intent: 'GET_SENSOR', cmd: 'report', device: 'presence' };
   }
-  if (text.includes('do am')) {
-    return { intent: 'GET_SENSOR', cmd: 'report', device: 'humidity' };
+  if (includesAny(text, ['chay', 'lua', 'hoa hoan'])) {
+    return { intent: 'GET_SENSOR', cmd: 'report', device: 'flame' };
   }
   if (includesAny(text, ['khong khi', 'khoi'])) {
     return { intent: 'GET_SENSOR', cmd: 'report', device: 'air' };
@@ -124,8 +124,8 @@ export function voiceAckReply(intent: VoiceIntent, ack: VoiceAck): string {
   }
 
   const data = ack.data && typeof ack.data === 'object' ? (ack.data as Record<string, unknown>) : {};
-  if (intent.device === 'temperature') return `Nhiệt độ hiện tại ${numeric(data.temperature)} độ C.`;
-  if (intent.device === 'humidity') return `Độ ẩm hiện tại ${numeric(data.humidity)} phần trăm.`;
+  if (intent.device === 'presence') return data.presence ? 'Phòng hiện đang có người.' : 'Phòng hiện không có người.';
+  if (intent.device === 'flame') return data.flame ? 'Cảnh báo: phát hiện có cháy!' : 'An toàn, không phát hiện cháy.';
   if (intent.device === 'air') return `Chỉ số không khí hiện tại ${numeric(data.air)} trên 100.`;
   if (intent.device === 'light') return `Ánh sáng hiện tại ${numeric(data.lux)} lux.`;
   if (intent.device === 'distance') return `Khoảng cách hiện tại ${numeric(data.distance_cm)} cm.`;

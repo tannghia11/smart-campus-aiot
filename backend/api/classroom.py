@@ -30,8 +30,6 @@ class ClassroomUpdateIn(BaseModel):
     subject: str | None = Field(default=None, max_length=80)
     teacher: str | None = Field(default=None, max_length=80)
     students: str | None = Field(default=None, max_length=20)
-    temp: float | None = Field(default=None, ge=-20, le=80)
-    humidity: float | None = Field(default=None, ge=0, le=100)
     room_name: str | None = Field(default=None, max_length=80)
 
 

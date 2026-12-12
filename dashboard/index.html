@@ -232,7 +232,7 @@
             <div class="oled-row"><span>GV:</span><b id="oledTeacher">--</b></div>
             <div class="oled-row oled-bottom">
               <span>SV: <b id="oledStudents">--</b></span>
-              <span>T: <b id="oledTemp">--</b>C</span>
+              <span id="oledPresence">NGUOI: --</span>
             </div>
           </div>
           <div class="oled-meta">
@@ -245,8 +245,8 @@
           <div class="mini-grid">
             <div class="metric"><small>Trang thai</small><strong id="classroomStatus">--</strong></div>
             <div class="metric"><small>Si so</small><strong id="classroomStudents">--</strong></div>
-            <div class="metric"><small>Nhiet do</small><strong id="classroomTemp">--</strong></div>
-            <div class="metric"><small>Do am</small><strong id="classroomHumidity">--</strong></div>
+            <div class="metric"><small>Co nguoi</small><strong id="classroomPresence">--</strong></div>
+            <div class="metric"><small>Bao chay</small><strong id="classroomFlame">--</strong></div>
             <div class="metric"><small>Den phong</small><strong id="classroomLight">--</strong></div>
             <div class="metric"><small>Quat</small><strong id="classroomFan">--</strong></div>
             <div class="metric"><small>Che do thiet bi</small><strong id="classroomMode">--</strong></div>
@@ -281,8 +281,6 @@
             <label>Mon hoc<input id="classroomSubjectInput" maxlength="80" placeholder="VD: IoT Campus"></label>
             <label>Giang vien<input id="classroomTeacherInput" maxlength="80" placeholder="VD: TS. Nguyen Van A"></label>
             <label>Si so<input id="classroomStudentsInput" maxlength="20" placeholder="VD: 35/40"></label>
-            <label>Nhiet do (C)<input id="classroomTempInput" type="number" step="0.1" min="-20" max="80" placeholder="28.5"></label>
-            <label>Do am (%)<input id="classroomHumidityInput" type="number" step="0.1" min="0" max="100" placeholder="65"></label>
             <div class="classroom-form-actions">
               <button class="btn btn-primary" type="submit">Cap nhat OLED</button>
               <button class="btn btn-ghost" type="button" id="btnClassroomRefresh">Tai lai</button>

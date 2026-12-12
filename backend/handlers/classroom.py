@@ -29,7 +29,7 @@ _mode_lock_until: dict[str, float] = {}
 def lock_dashboard_mode(room_id: str) -> None:
     _mode_lock_until[normalize_room_id(room_id)] = time.monotonic() + MODE_LOCK_SECONDS
 
-FIELDS = ("status", "subject", "teacher", "students", "temp", "humidity", "room_name")
+FIELDS = ("status", "subject", "teacher", "students", "room_name")
 DEVICE_FIELDS = (
     "light_state",
     "fan_state",
@@ -37,6 +37,8 @@ DEVICE_FIELDS = (
     "air_quality",
     "distance_cm",
     "person_near",
+    "presence",
+    "flame_detected",
     "door_state",
 )
 # Noi dung phong (status/mon/GV/si so) do Master lam nguon su that. Telemetry
@@ -93,6 +95,8 @@ def serialize_classroom(db: Session, row: ClassroomState) -> dict[str, Any]:
         "air_quality": float(row.air_quality) if row.air_quality is not None else None,
         "distance_cm": float(row.distance_cm) if row.distance_cm is not None else None,
         "person_near": bool(row.person_near) if row.person_near is not None else False,
+        "presence": bool(row.presence) if row.presence is not None else False,
+        "flame_detected": bool(row.flame_detected) if row.flame_detected is not None else False,
         "door_state": row.door_state or "closed",
         "node_status": node.status if node else None,
         "last_seen": iso(node.last_seen) if node else None,
@@ -101,18 +105,16 @@ def serialize_classroom(db: Session, row: ClassroomState) -> dict[str, Any]:
 
 
 def display_payload(row: ClassroomState) -> dict[str, Any]:
-    payload: dict[str, Any] = {
+    return {
         "room": row.room_id,
         "status": row.status or DEFAULT_STATUS,
         "subject": row.subject or "--",
         "teacher": row.teacher or "--",
         "students": row.students or "--",
-        "temp": float(row.temp) if row.temp is not None else None,
+        "presence": bool(row.presence) if row.presence is not None else False,
+        "flame": bool(row.flame_detected) if row.flame_detected is not None else False,
         "timestamp": now().isoformat(timespec="seconds"),
     }
-    if row.humidity is not None:
-        payload["humidity"] = float(row.humidity)
-    return payload
 
 
 def _publish_display(
@@ -140,6 +142,7 @@ def apply_classroom_update(
     room_id: str,
     fields: dict[str, Any],
     source: str = "dashboard",
+    publish_display: bool = True,
 ) -> tuple[ClassroomState, bool]:
     row = get_classroom(db, room_id)
     for key in FIELDS:
@@ -151,7 +154,7 @@ def apply_classroom_update(
     row.updated_at = now()
     db.flush()
 
-    ok = _publish_display(ctx, db, row, source)
+    ok = _publish_display(ctx, db, row, source) if publish_display else True
     db.commit()
     ctx.push("classroom.update", serialize_classroom(db, row))
     return row, ok
@@ -200,6 +203,14 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
             break
     if data.get("person_near") is not None:
         fields["person_near"] = str(data["person_near"]).lower() in ("1", "true", "yes", "on")
+    for alias in ("presence", "motion"):
+        if data.get(alias) is not None:
+            fields["presence"] = str(data[alias]).lower() in ("1", "true", "yes", "on")
+            break
+    for alias in ("flame_detected", "flame"):
+        if data.get(alias) is not None:
+            fields["flame_detected"] = str(data[alias]).lower() in ("1", "true", "yes", "on")
+            break
     door_value = data.get("door") if data.get("door") is not None else data.get("door_state")
     if door_value is not None:
         door_state = str(door_value).lower()
@@ -211,7 +222,9 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
     if time.monotonic() < _mode_lock_until.get(normalize_room_id(str(room_id)), 0):
         fields.pop("device_mode", None)
 
-    row, _ = apply_classroom_update(ctx, db, str(room_id), fields, source="mqtt")
+    row, _ = apply_classroom_update(
+        ctx, db, str(room_id), fields, source="mqtt", publish_display=False
+    )
     log.debug("Classroom data %s: %s", row.room_id, fields)
 
 

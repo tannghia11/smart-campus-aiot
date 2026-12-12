@@ -372,16 +372,20 @@
     $("oledStatus").style.color = st.color;
     $("oledSubject").textContent = d.subject || "--";
     $("oledTeacher").textContent = d.teacher || "--";
+    var hasPerson = !!(d.presence || d.person_near);
+    var hasFlame = !!d.flame_detected;
     $("oledStudents").textContent = d.students || "--";
-    $("oledTemp").textContent = d.temp == null ? "--" : Number(d.temp).toFixed(1);
+    $("oledPresence").textContent = hasPerson ? "NGUOI: CO" : "NGUOI: 0";
 
     $("classroomNode").textContent = d.node_id || "-";
     $("classroomUpdated").textContent = d.updated_at ? dateTime(d.updated_at) : "--";
     $("classroomStatus").textContent = st.label;
     $("classroomStatus").style.color = st.color;
     $("classroomStudents").textContent = d.students || "--";
-    $("classroomTemp").textContent = d.temp == null ? "--" : Number(d.temp).toFixed(1) + " C";
-    $("classroomHumidity").textContent = d.humidity == null ? "--" : Number(d.humidity).toFixed(0) + " %";
+    $("classroomPresence").textContent = hasPerson ? "CO NGUOI" : "KHONG";
+    $("classroomPresence").style.color = hasPerson ? COLORS.ok : COLORS.mute;
+    $("classroomFlame").textContent = hasFlame ? "CO CHAY!" : "AN TOAN";
+    $("classroomFlame").style.color = hasFlame ? COLORS.alert : COLORS.ok;
 
     // Trang thai thiet bi (relay den / quat + che do + khong khi)
     var light = d.light_state === "on";
@@ -418,8 +422,6 @@
     setVal("classroomSubjectInput", d.subject || "");
     setVal("classroomTeacherInput", d.teacher || "");
     setVal("classroomStudentsInput", d.students || "");
-    setVal("classroomTempInput", d.temp == null ? "" : Number(d.temp).toFixed(1));
-    setVal("classroomHumidityInput", d.humidity == null ? "" : Number(d.humidity).toFixed(0));
   }
 
   function renderVoiceFeed(ev) {
@@ -768,10 +770,6 @@
           teacher: $("classroomTeacherInput").value.trim(),
           students: $("classroomStudentsInput").value.trim()
         };
-        var t = $("classroomTempInput").value.trim();
-        if (t !== "") body.temp = Number(t);
-        var h = $("classroomHumidityInput").value.trim();
-        if (h !== "") body.humidity = Number(h);
         API.classroomControl(S.classroomRoom, body).then(function (r) {
           renderClassroom(r);
           toast("Da cap nhat phong", (r.room_id || S.classroomRoom) + " - " + statusLabel(r.status) +

@@ -1,4 +1,4 @@
-﻿"""REST API - AI Assistant (Gemini) cho Tong quan Campus."""
+"""REST API - AI Assistant (Gemini) cho Tong quan Campus."""
 
 from __future__ import annotations
 
@@ -151,8 +151,10 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
                 "status": c.status,
                 "subject": c.subject,
                 "teacher": c.teacher,
-                "temp": float(c.temp) if c.temp is not None else None,
-                "humidity": float(c.humidity) if c.humidity is not None else None,
+                "presence": bool(c.presence),
+                "flame_detected": bool(c.flame_detected),
+                "air_quality": float(c.air_quality) if c.air_quality is not None else None,
+                "distance_cm": float(c.distance_cm) if c.distance_cm is not None else None,
                 "light_state": c.light_state,
                 "fan_state": c.fan_state,
                 "device_mode": c.device_mode,

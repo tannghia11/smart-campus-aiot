@@ -102,17 +102,17 @@ static void renderFrame() {
   display.setCursor(2, 28);
   display.print("TT: ");
   display.print(fitText(shown.scene, 9));
-  drawRightAligned(fitText(shown.tempText, 10), 28);
+  drawRightAligned(fitText(shown.presenceText, 10), 28);
 
   display.setCursor(2, 38);
   display.print("GV: ");
   display.print(fitText(shown.teacher, 15));
 
-  // ---- SV / do am ----
+  // ---- SV / chay ----
   display.setCursor(2, 48);
   display.print("SV: ");
   display.print(fitText(shown.students, 6));
-  drawRightAligned(fitText(shown.humidText, 10), 48);
+  drawRightAligned(fitText(shown.flameText, 10), 48);
 
   // ---- Dong thiet bi ----
   display.setCursor(2, 56);

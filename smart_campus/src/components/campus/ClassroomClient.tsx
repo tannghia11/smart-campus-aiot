@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, BookOpen, DoorOpen, Fan, Lightbulb, Mic, MicOff, Monitor, Radio } from 'lucide-react';
+import { Activity, BookOpen, DoorOpen, Fan, Flame, Lightbulb, Mic, MicOff, Monitor, Radio, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -49,13 +49,6 @@ function statusTone(status: string): 'green' | 'amber' | 'slate' | 'red' {
   return 'slate';
 }
 
-function optionalNumber(value: string): number | undefined {
-  const trimmed = value.trim();
-  if (!trimmed) return undefined;
-  const parsed = Number(trimmed);
-  return Number.isFinite(parsed) ? parsed : undefined;
-}
-
 function text(value: string | null | undefined): string {
   return value && value.trim() ? value : '--';
 }
@@ -77,8 +70,6 @@ export function ClassroomClient() {
   const [subject, setSubject] = useState<string | null>(null);
   const [teacher, setTeacher] = useState<string | null>(null);
   const [students, setStudents] = useState<string | null>(null);
-  const [temp, setTemp] = useState<string | null>(null);
-  const [humidity, setHumidity] = useState<string | null>(null);
   const [modeOverride, setModeOverride] = useState<'auto' | 'manual' | null>(null);
   const [voiceStatus, setVoiceStatus] = useState<string | null>(null);
   const [voiceTranscript, setVoiceTranscript] = useState<string | null>(null);
@@ -266,8 +257,8 @@ export function ClassroomClient() {
   const effectiveSubject = subject ?? text(state.subject);
   const effectiveTeacher = teacher ?? text(state.teacher);
   const effectiveStudents = students ?? text(state.students);
-  const effectiveTemp = temp ?? (state.temp === null ? '' : String(state.temp));
-  const effectiveHumidity = humidity ?? (state.humidity === null ? '' : String(state.humidity));
+  const hasPerson = Boolean(state.presence || state.person_near);
+  const hasFlame = Boolean(state.flame_detected);
 
   return (
     <>
@@ -313,10 +304,14 @@ export function ClassroomClient() {
                   <dt className="text-slate-500">Si so</dt>
                   <dd className="text-right">{text(state.students)}</dd>
                 </div>
+                <div className="flex justify-between gap-4 border-b border-[#1E293B] pb-1">
+                  <dt className="text-slate-500">Co nguoi</dt>
+                  <dd className="text-right">{hasPerson ? 'Co nguoi' : 'Khong'}</dd>
+                </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Nhiet do</dt>
-                  <dd className="text-right">
-                    {formatValue(state.temp, 1)} C • {formatValue(state.humidity, 0)}%
+                  <dt className="text-slate-500">Bao chay</dt>
+                  <dd className={hasFlame ? 'text-right font-bold text-[#EF4444]' : 'text-right'}>
+                    {hasFlame ? 'CO CHAY!' : 'An toan'}
                   </dd>
                 </div>
               </dl>
@@ -333,21 +328,31 @@ export function ClassroomClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-4">
-              <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Nhiet do</p>
-                <p className="mt-1 text-xl font-bold">{formatValue(state.temp, 1)} °C</p>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+              <div className={`rounded-lg border p-3 ${hasPerson ? 'border-[#22C55E]/50 bg-[#22C55E]/10' : 'border-slate-200 dark:border-slate-800'}`}>
+                <p className="flex items-center gap-1 text-xs text-slate-500">
+                  <UserCheck className="h-3.5 w-3.5 text-[#22C55E]" />
+                  Phát hiện có người
+                </p>
+                <p className={`mt-1 text-lg font-bold ${hasPerson ? 'text-[#22C55E]' : ''}`}>
+                  {hasPerson ? 'Có người' : 'Không'}
+                </p>
+              </div>
+              <div className={`rounded-lg border p-3 ${hasFlame ? 'border-[#EF4444] bg-[#EF4444]/15' : 'border-slate-200 dark:border-slate-800'}`}>
+                <p className="flex items-center gap-1 text-xs text-slate-500">
+                  <Flame className="h-3.5 w-3.5 text-[#EF4444]" />
+                  Phát hiện cháy
+                </p>
+                <p className={`mt-1 text-lg font-bold ${hasFlame ? 'text-[#EF4444]' : 'text-[#22C55E]'}`}>
+                  {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
+                </p>
               </div>
               <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Do am</p>
-                <p className="mt-1 text-xl font-bold">{formatValue(state.humidity, 0)}%</p>
-              </div>
-              <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Chat luong khong khi</p>
+                <p className="text-xs text-slate-500">Chất lượng không khí</p>
                 <p className="mt-1 text-xl font-bold">{formatValue(state.air_quality, 0)}</p>
               </div>
               <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Khoang cach truoc cua</p>
+                <p className="text-xs text-slate-500">Khoảng cách trước cửa</p>
                 <p className="mt-1 text-xl font-bold">{formatValue(state.distance_cm, 0)} cm</p>
               </div>
             </div>
@@ -409,7 +414,7 @@ export function ClassroomClient() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="class-subject">Mon hoc</Label>
               <Input id="class-subject" value={effectiveSubject} onChange={(event) => setSubject(event.target.value)} disabled={!canControl} />
@@ -422,14 +427,6 @@ export function ClassroomClient() {
               <Label htmlFor="class-students">Si so</Label>
               <Input id="class-students" value={effectiveStudents} onChange={(event) => setStudents(event.target.value)} disabled={!canControl} />
             </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="class-temp">Nhiet do (°C)</Label>
-              <Input id="class-temp" type="number" step="0.1" value={effectiveTemp} onChange={(event) => setTemp(event.target.value)} disabled={!canControl} />
-            </div>
-            <div className="space-y-1.5">
-              <Label htmlFor="class-humidity">Do am (%)</Label>
-              <Input id="class-humidity" type="number" step="0.1" value={effectiveHumidity} onChange={(event) => setHumidity(event.target.value)} disabled={!canControl} />
-            </div>
           </div>
           <div className="mt-4 flex flex-wrap items-center gap-2">
             <Button
@@ -441,8 +438,6 @@ export function ClassroomClient() {
                   subject: effectiveSubject,
                   teacher: effectiveTeacher,
                   students: effectiveStudents,
-                  temp: optionalNumber(effectiveTemp),
-                  humidity: optionalNumber(effectiveHumidity),
                 };
                 patchClassroom(body as Partial<ClassroomState>);
                 void runAction('cap nhat OLED', () => api.classroom.control(roomId, body), {
@@ -450,8 +445,6 @@ export function ClassroomClient() {
                     setSubject(null);
                     setTeacher(null);
                     setStudents(null);
-                    setTemp(null);
-                    setHumidity(null);
                   },
                   rollback: () => queryClient.setQueryData(['campus', 'classroom'], prev),
                 });
@@ -543,7 +536,7 @@ export function ClassroomClient() {
             <p className="text-[11px] uppercase tracking-widest text-slate-400">Lệnh vừa nói</p>
             <p className="mt-1 font-mono text-xs">{(voiceTranscript ?? transcript) || '—'}</p>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-              {voiceError ?? voiceStatus ?? 'Ví dụ: bật đèn • tắt quạt • mở cửa • đóng cửa • khoảng cách • nhiệt độ • bắt đầu lớp • chế độ auto'}
+              {voiceError ?? voiceStatus ?? 'Ví dụ: bật đèn • tắt quạt • mở cửa • đóng cửa • khoảng cách • có người không • có cháy không • bắt đầu lớp • chế độ auto'}
             </p>
           </div>
           <p className="text-xs text-slate-500 dark:text-slate-400">

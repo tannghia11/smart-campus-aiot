@@ -86,6 +86,8 @@ _COLUMNS_V2 = {
         "air_quality": "DECIMAL(6,2) NULL",
         "distance_cm": "DECIMAL(6,2) NULL",
         "person_near": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "presence": "BOOLEAN NOT NULL DEFAULT FALSE",
+        "flame_detected": "BOOLEAN NOT NULL DEFAULT FALSE",
         "door_state": "VARCHAR(8) NOT NULL DEFAULT 'closed'",
     },
 }
