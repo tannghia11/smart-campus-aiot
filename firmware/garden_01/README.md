@@ -54,7 +54,14 @@ Board: **ESP32S3 Dev Module** (`esp32:esp32:esp32s3`), không phải board class
 | PSRAM | **OPI PSRAM** (N16R8 là PSRAM octal) |
 | Flash Mode | QIO 80MHz |
 | Partition Scheme | Default 4MB (hoặc 16MB) |
-| **USB CDC On Boot** | **Enabled** nếu board chỉ có 1 cổng USB-C (Serial đi qua USB); board 2 cổng thì cắm cổng UART và để Disabled |
+| **USB CDC On Boot** | Enabled (khuyên dùng): log in ra **cả** USB CDC (GPIO19/20) **và** UART0 (GPIO43/44, chip CH340/CP2102) nhờ `log_port.cpp` — cắm cổng nào, để Enabled hay Disabled đều thấy log trên Serial Monitor 115200 |
+
+## Gỡ lỗi Serial
+
+- Sau khi nạp, ROM in `ESP-ROM:esp32s3-...` rồi `entry 0x403c88b8` — đó là bootloader (Arduino tắt log bootloader). Phần **app** bắt đầu bằng `===== SMART GARDEN NODE v1.1.0 =====`.
+- Mỗi 5s in `[SYS] up=..s wifi=.. mqtt=.. ip=.. heap=.. lcd=.. ir=..` (tắt bằng cách đặt `SERIAL_STATUS_MS 0`). Thấy dòng này = app đang chạy sống; không thấy = sai cổng Serial / board bị reset liên tục.
+- Nhấn nút **RST** sau khi mở Serial Monitor 115200 (cổng USB-CDC đôi khi cần host mở sẵn mới nhận).
+- `[LCD] Bus I2C bi ket (SDA/SCL = LOW)` = module LCD kéo bus xuống thấp → kiểm tra dây/cấp nguồn LCD; firmware bỏ qua LCD và vẫn chạy.
 
 ## 3. Cấu hình
 

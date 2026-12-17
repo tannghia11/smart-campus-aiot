@@ -114,6 +114,9 @@
 #define LCD_UPDATE_MS      500UL  // chu ky ve lai LCD
 #define LCD_PAGE_MS        2500UL // doi trang thong tin moi 2.5s
 
+// In dong [SYS] trang thai song ra Serial moi chu ky (0 = tat)
+#define SERIAL_STATUS_MS   5000UL
+
 // ----------------------- Hieu chuan cam bien analog -----------------------
 // Do gia tri ADC thuc te roi thay vao day (12 bit, 0..4095, attenuation 11dB/~3.1V).
 // LUU Y: 4 so duoi day do tren ESP32 classic - phai do lai bang lenh Serial `status`

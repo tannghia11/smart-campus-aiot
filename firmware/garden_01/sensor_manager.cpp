@@ -2,6 +2,7 @@
 #include <DHT.h>
 #include <BH1750.h>
 #include "config.h"
+#include "log_port.h"
 #include "sensor_manager.h"
 
 static DHT dht(PIN_DHT, DHT_TYPE);
@@ -98,9 +99,10 @@ void sensors_init() {
   dht.begin();
 
   Wire.begin(I2C_SDA, I2C_SCL);
+  Wire.setTimeOut(50);
   bh1750Ok = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
   current.bhOk = bh1750Ok;
-  if (!bh1750Ok) Serial.println(F("BH1750 init failed"));
+  if (!bh1750Ok) Log.println(F("BH1750 init failed"));
 
   sensors_force_read();
 }

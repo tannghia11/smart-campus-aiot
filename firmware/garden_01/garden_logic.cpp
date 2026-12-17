@@ -1,6 +1,7 @@
 #include <ArduinoJson.h>
 #include <WiFi.h>
 #include "config.h"
+#include "log_port.h"
 #include "garden_logic.h"
 #include "mqtt_manager.h"
 #include "wifi_manager.h"
@@ -59,7 +60,7 @@ static void publish_registration() {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_REGISTER, out, true);
-  Serial.println(F("REGISTER -> campus/garden/register"));
+  Log.println(F("REGISTER -> campus/garden/register"));
 }
 
 static void publish_heartbeat() {
@@ -125,8 +126,8 @@ static void publish_data() {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_DATA, out, false);
-  Serial.print(F("DATA -> campus/garden/data: "));
-  Serial.println(out);
+  Log.print(F("DATA -> campus/garden/data: "));
+  Log.println(out);
 }
 
 static void publish_ack(const String& message) {
@@ -139,8 +140,8 @@ static void publish_ack(const String& message) {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_ACK, out, false);
-  Serial.print(F("ACK: "));
-  Serial.println(message);
+  Log.print(F("ACK: "));
+  Log.println(message);
 }
 
 static void publish_alert(const char* level, const char* code, const String& message) {
@@ -155,8 +156,8 @@ static void publish_alert(const char* level, const char* code, const String& mes
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_ALERT, out, false);
-  Serial.print(F("ALERT: "));
-  Serial.println(message);
+  Log.print(F("ALERT: "));
+  Log.println(message);
 }
 
 // ===================== Lenh tu Master / Dashboard (web) =====================
@@ -251,7 +252,7 @@ static void check_safety() {
   if (pump_is_on() && s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
     pump_off();
     syncPumpState();
-    Serial.println(F("LOW WATER -> pump OFF"));
+    Log.println(F("LOW WATER -> pump OFF"));
     if (now - lastLowWaterAlert >= ALERT_DEDUP_MS) {
       lastLowWaterAlert = now;
       publish_alert("critical", "GARDEN_LOW_WATER",
@@ -353,9 +354,9 @@ void logic_init() {
   soilThreshold = DEFAULT_SOIL_THRESHOLD;
   pumpMode = "auto";
   lastPumpState = pump_is_on();
-  Serial.print(F("Garden logic ready. Soil threshold = "));
-  Serial.print(soilThreshold, 1);
-  Serial.println(F("%"));
+  Log.print(F("Garden logic ready. Soil threshold = "));
+  Log.print(soilThreshold, 1);
+  Log.println(F("%"));
 }
 
 void logic_on_mqtt_connected() {
@@ -369,8 +370,8 @@ void logic_handle_message(const String& topic, const String& payload) {
   DynamicJsonDocument doc(768);
   DeserializationError err = deserializeJson(doc, payload);
   if (err) {
-    Serial.print(F("JSON error: "));
-    Serial.println(err.c_str());
+    Log.print(F("JSON error: "));
+    Log.println(err.c_str());
     return;
   }
 

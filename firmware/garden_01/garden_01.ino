@@ -25,7 +25,9 @@
  */
 
 #include <time.h>
+#include <WiFi.h>
 #include "config.h"
+#include "log_port.h"
 
 #if !defined(CONFIG_IDF_TARGET_ESP32S3)
 #warning "garden_01: firmware viet cho ESP32-S3 (N16R8). Hay chon board ESP32S3 Dev Module (esp32:esp32:esp32s3)."
@@ -46,43 +48,43 @@ static void on_connected() {
 }
 
 static void serial_menu() {
-  if (!Serial.available()) return;
-  String line = Serial.readStringUntil('\n');
+  if (!Log.available()) return;
+  String line = Log.readStringUntil('\n');
   line.trim();
   if (line.length() == 0) return;
 
   if (line == "help" || line == "?") {
-    Serial.println(F("Lenh: help | status"));
+    Log.println(F("Lenh: help | status"));
   } else if (line == "status") {
     GardenData s = sensors_get();
-    Serial.print(F("soil="));
-    Serial.print(s.soilMoisture, 1);
-    Serial.print(F("%("));
-    Serial.print(s.soilRaw);
-    Serial.print(F(") water="));
-    Serial.print(s.waterLevel, 1);
-    Serial.print(F("%("));
-    Serial.print(s.waterRaw);
-    Serial.print(F(") T="));
-    Serial.print(s.temperature, 1);
-    Serial.print(F("C H="));
-    Serial.print(s.humidity, 1);
-    Serial.print(F("% lux="));
-    Serial.print(s.lux, 0);
-    Serial.print(F(" pump="));
-    Serial.print(pump_is_on() ? F("on") : F("off"));
-    Serial.print(F(" ir="));
-    Serial.println(s.irDetected ? F("1") : F("0"));
+    Log.print(F("soil="));
+    Log.print(s.soilMoisture, 1);
+    Log.print(F("%("));
+    Log.print(s.soilRaw);
+    Log.print(F(") water="));
+    Log.print(s.waterLevel, 1);
+    Log.print(F("%("));
+    Log.print(s.waterRaw);
+    Log.print(F(") T="));
+    Log.print(s.temperature, 1);
+    Log.print(F("C H="));
+    Log.print(s.humidity, 1);
+    Log.print(F("% lux="));
+    Log.print(s.lux, 0);
+    Log.print(F(" pump="));
+    Log.print(pump_is_on() ? F("on") : F("off"));
+    Log.print(F(" ir="));
+    Log.println(s.irDetected ? F("1") : F("0"));
   } else {
-    Serial.println(F("Lenh khong ro. Go: help"));
+    Log.println(F("Lenh khong ro. Go: help"));
   }
 }
 
 void setup() {
-  Serial.begin(115200);
+  Log.begin(115200);
   delay(100);
-  Serial.println();
-  Serial.println(F("===== SMART GARDEN NODE v" FIRMWARE_VERSION " ====="));
+  Log.println();
+  Log.println(F("===== SMART GARDEN NODE v" FIRMWARE_VERSION " ====="));
 
   pump_init();       // tat bom truoc tien (an toan)
   sensors_init();    // mo I2C (GPIO41/42) + doc cam bien
@@ -97,10 +99,35 @@ void setup() {
 
   configTime(7 * 3600, 0, "pool.ntp.org", "time.google.com");
 
-  Serial.println(F("Khoi dong xong. Serial: help | status"));
+  Log.println(F("Khoi dong xong. Serial: help | status"));
+}
+
+static unsigned long lastSerialStatus = 0;
+
+static void serial_status_tick() {
+  if (SERIAL_STATUS_MS == 0) return;
+  unsigned long now = millis();
+  if (now - lastSerialStatus < SERIAL_STATUS_MS) return;
+  lastSerialStatus = now;
+  GardenData s = sensors_get();
+  Log.print(F("[SYS] up="));
+  Log.print(now / 1000UL);
+  Log.print(F("s wifi="));
+  Log.print(wifi_connected() ? 1 : 0);
+  Log.print(F(" mqtt="));
+  Log.print(mqtt_connected() ? 1 : 0);
+  Log.print(F(" ip="));
+  Log.print(WiFi.localIP());
+  Log.print(F(" heap="));
+  Log.print(ESP.getFreeHeap());
+  Log.print(F(" lcd="));
+  Log.print(lcd_ok() ? 1 : 0);
+  Log.print(F(" ir="));
+  Log.println(s.irDetected ? 1 : 0);
 }
 
 void loop() {
+  serial_status_tick();
   wifi_ensure();
   mqtt_ensure();
   mqtt_loop();

@@ -1,5 +1,6 @@
 #include <WiFi.h>
 #include "config.h"
+#include "log_port.h"
 #include "wifi_manager.h"
 
 static unsigned long lastAttempt = 0;
@@ -23,9 +24,9 @@ void wifi_init() {
   WiFi.mode(WIFI_STA);
   WiFi.setAutoReconnect(true);
   WiFi.setSleep(false);
-  Serial.print(F("[WiFi] Ket noi SSID '"));
-  Serial.print(WIFI_SSID);
-  Serial.println(F("' ..."));
+  Log.print(F("[WiFi] Ket noi SSID '"));
+  Log.print(WIFI_SSID);
+  Log.println(F("' ..."));
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   lastAttempt = millis();
   lastStatus = WiFi.status();
@@ -36,17 +37,17 @@ void wifi_ensure() {
   if (status != lastStatus) {
     lastStatus = status;
     if (status == WL_CONNECTED) {
-      Serial.print(F("[WiFi] Da ket noi, IP="));
-      Serial.print(WiFi.localIP());
-      Serial.print(F(" RSSI="));
-      Serial.print(WiFi.RSSI());
-      Serial.println(F(" dBm"));
+      Log.print(F("[WiFi] Da ket noi, IP="));
+      Log.print(WiFi.localIP());
+      Log.print(F(" RSSI="));
+      Log.print(WiFi.RSSI());
+      Log.println(F(" dBm"));
     } else {
-      Serial.print(F("[WiFi] Trang thai="));
-      Serial.print((int)status);
-      Serial.print(F(" ("));
-      Serial.print(wifiStatusText(status));
-      Serial.println(F(")"));
+      Log.print(F("[WiFi] Trang thai="));
+      Log.print((int)status);
+      Log.print(F(" ("));
+      Log.print(wifiStatusText(status));
+      Log.println(F(")"));
     }
   }
   if (status == WL_CONNECTED) return;
@@ -57,7 +58,7 @@ void wifi_ensure() {
   lastAttempt = now;
   WiFi.disconnect();
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
-  Serial.println(F("[WiFi] Thu ket noi lai..."));
+  Log.println(F("[WiFi] Thu ket noi lai..."));
 }
 
 bool wifi_connected() {

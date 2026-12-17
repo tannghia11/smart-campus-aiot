@@ -2,6 +2,7 @@
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include "config.h"
+#include "log_port.h"
 #include "mqtt_manager.h"
 
 #if MQTT_USE_TLS
@@ -63,12 +64,12 @@ void mqtt_ensure() {
   lastMqttAttempt = now;
   String clientId = String(NODE_ID) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
 
-  Serial.print(F("[MQTT] Ket noi "));
-  Serial.print(MQTT_HOST);
-  Serial.print(':');
-  Serial.print(MQTT_PORT);
-  Serial.print(F(" clientId="));
-  Serial.println(clientId);
+  Log.print(F("[MQTT] Ket noi "));
+  Log.print(MQTT_HOST);
+  Log.print(':');
+  Log.print(MQTT_PORT);
+  Log.print(F(" clientId="));
+  Log.println(clientId);
 
   bool connected = false;
   if (String(MQTT_USER).length() > 0) {
@@ -79,14 +80,14 @@ void mqtt_ensure() {
 
   if (connected) {
     mqtt.subscribe(TOPIC_CONTROL, 1);
-    Serial.println(F("[MQTT] Da ket noi broker"));
+    Log.println(F("[MQTT] Da ket noi broker"));
     if (on_connect_cb) on_connect_cb();
   } else {
-    Serial.print(F("[MQTT] That bai, rc="));
-    Serial.print(mqtt.state());
-    Serial.print(F(" ("));
-    Serial.print(mqttStateText(mqtt.state()));
-    Serial.println(')');
+    Log.print(F("[MQTT] That bai, rc="));
+    Log.print(mqtt.state());
+    Log.print(F(" ("));
+    Log.print(mqttStateText(mqtt.state()));
+    Log.println(')');
   }
 }
 

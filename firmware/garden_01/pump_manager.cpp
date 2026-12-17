@@ -1,4 +1,5 @@
 #include "config.h"
+#include "log_port.h"
 #include "pump_manager.h"
 
 static bool pumpOn = false;
@@ -54,6 +55,6 @@ uint32_t pump_remaining_seconds() {
 void pump_update() {
   if (pumpOn && autoOffArmed && (long)(millis() - pumpOffAt) >= 0) {
     pump_set(false);
-    Serial.println(F("Pump auto-off (het thoi gian tuoi)"));
+    Log.println(F("Pump auto-off (het thoi gian tuoi)"));
   }
 }

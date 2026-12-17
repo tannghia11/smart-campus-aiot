@@ -1,5 +1,6 @@
 #include <Wire.h>
 #include "config.h"
+#include "log_port.h"
 #include "lcd_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
@@ -126,7 +127,22 @@ static void buildPage(char* l0, char* l1) {
 // ===================== API =====================
 void lcd_init() {
   lcdBl = LCD_BACKLIGHT ? LCD_BIT_BL : 0;
-  static const uint8_t candidates[] = { 0x27, 0x3F, 0x20, 0x21, 0x22, 0x23, 0x24, 0x25, 0x26, 0x38 };
+
+  // Kiem tra bus I2C truoc khi quet: neu SDA/SCL bi keo LOW (module LCD cap sai/
+  // day long) thi bo qua LCD de khong treo bus lam watchdog reset board.
+  pinMode(I2C_SDA, INPUT_PULLUP);
+  pinMode(I2C_SCL, INPUT_PULLUP);
+  delayMicroseconds(100);
+  bool busStuck = (digitalRead(I2C_SDA) == LOW) || (digitalRead(I2C_SCL) == LOW);
+  Wire.begin(I2C_SDA, I2C_SCL);   // tra lai vai tro I2C
+  Wire.setTimeOut(50);
+  if (busStuck) {
+    Log.println(F("[LCD] Bus I2C bi ket (SDA/SCL = LOW) - bo qua LCD"));
+    return;
+  }
+
+  // 0x23 la BH1750 -> KHONG quet de tranh nham la LCD
+  static const uint8_t candidates[] = { 0x27, 0x3F, 0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x38 };
   for (uint8_t i = 0; i < sizeof(candidates); i++) {
     if (lcd_probe(candidates[i])) {
       lcdAddr = candidates[i];
@@ -136,13 +152,13 @@ void lcd_init() {
   }
 
   if (!lcdFound) {
-    Serial.println(F("[LCD] Khong thay module I2C (0x27/0x3F) - bo qua LCD"));
+    Log.println(F("[LCD] Khong thay module I2C (0x27/0x3F) - bo qua LCD"));
     return;
   }
 
   lcd_hwInit();
-  Serial.print(F("[LCD] LCD 16x2 I2C tai dia chi 0x"));
-  Serial.println(lcdAddr, HEX);
+  Log.print(F("[LCD] LCD 16x2 I2C tai dia chi 0x"));
+  Log.println(lcdAddr, HEX);
 
   shownLine0[0] = '\0';
   shownLine1[0] = '\0';
