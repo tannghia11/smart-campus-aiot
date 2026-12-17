@@ -10,4 +10,8 @@ void lcd_init();      // goi sau sensors_init() (Wire da begin)
 void lcd_update();    // goi moi vong loop: tu ve lai theo LCD_UPDATE_MS, doi trang theo LCD_PAGE_MS
 bool lcd_ok();        // true neu tim thay module LCD tren bus I2C
 
+// Chep 2 dong dang hien thi (moi dong LCD_COLS ky tu + '\0') va so trang 1..4 dang xem
+// de firmware gui kem telemetry len web. Tra ve false neu khong co LCD.
+bool lcd_snapshot(char* line1, size_t len1, char* line2, size_t len2, uint8_t* pageOut);
+
 #endif  // GARDEN_LCD_H

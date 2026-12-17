@@ -32,6 +32,10 @@ def _serialize_latest_row(row: dict) -> dict:
         "water_level": float(row["water_level"]) if row["water_level"] is not None else None,
         "pump_state": row["garden_pump_state"],
         "pump_mode": row["garden_pump_mode"],
+        "ir_detected": row["ir_detected"],
+        "lcd_line1": row["lcd_line1"],
+        "lcd_line2": row["lcd_line2"],
+        "lcd_page": row["lcd_page"],
         "recorded_at": iso(row["garden_recorded_at"]),
     }
 
@@ -54,6 +58,10 @@ _GARDEN_SUMMARY_SQL = text(
         gl.water_level,
         gl.pump_state AS garden_pump_state,
         gl.pump_mode AS garden_pump_mode,
+        gl.ir_detected,
+        gl.lcd_line1,
+        gl.lcd_line2,
+        gl.lcd_page,
         gl.recorded_at AS garden_recorded_at
     FROM garden_nodes AS gn
     LEFT JOIN (
@@ -84,6 +92,10 @@ def _serialize(row: GardenLog) -> dict:
         "water_level": float(row.water_level) if row.water_level is not None else None,
         "pump_state": row.pump_state,
         "pump_mode": row.pump_mode,
+        "ir_detected": row.ir_detected,
+        "lcd_line1": row.lcd_line1,
+        "lcd_line2": row.lcd_line2,
+        "lcd_page": row.lcd_page,
         "recorded_at": iso(row.recorded_at),
     }
 

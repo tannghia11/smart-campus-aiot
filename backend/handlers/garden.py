@@ -33,6 +33,30 @@ from .common import iso, now, parse_dt, raise_alert, recent_duplicate_alert, to_
 log = logging.getLogger("campus.garden")
 
 
+def _to_bool(value) -> bool | None:
+    """ir_detected tu node: bool / 0-1 / "true"-"false"."""
+    if value is None:
+        return None
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)):
+        return bool(value)
+    text = str(value).strip().lower()
+    if text in ("1", "true", "yes", "on", "co"):
+        return True
+    if text in ("0", "false", "no", "off", "khong"):
+        return False
+    return None
+
+
+def _clip(value, limit: int = 24) -> str | None:
+    """Cat chuoi LCD cho vua cot DB (16 ky tu tren thiet bi)."""
+    if value is None:
+        return None
+    text = str(value)[:limit]
+    return text or None
+
+
 def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
     node_id = str(data.get("node_id") or "garden-01")
 
@@ -56,6 +80,14 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
         "light_intensity": to_float(data.get("light_intensity"), None) if data.get("light_intensity") is not None else None,
         "water_level": to_float(data.get("water_level"), None) if data.get("water_level") is not None else None,
     }
+    ir_detected = _to_bool(data.get("ir_detected"))
+    lcd_line1 = _clip(data.get("lcd_line1"))
+    lcd_line2 = _clip(data.get("lcd_line2"))
+    try:
+        lcd_page = int(data.get("lcd_page")) if data.get("lcd_page") is not None else None
+    except (TypeError, ValueError):
+        lcd_page = None
+
     recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
 
     cfg = get_garden_config(db, node_id)
@@ -71,6 +103,10 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
         water_level=reading["water_level"],
         pump_mode=cfg.mode,
         pump_state=str(data.get("pump_state") or cfg.pump_state or "off"),
+        ir_detected=ir_detected,
+        lcd_line1=lcd_line1,
+        lcd_line2=lcd_line2,
+        lcd_page=lcd_page,
         recorded_at=recorded_at,
     )
     db.add(row)
@@ -113,6 +149,10 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
             "pump_state": decision.pump_state,
             "pump_mode": cfg.mode,
             "auto_decision": decision.to_dict(),
+            "ir_detected": ir_detected,
+            "lcd_line1": lcd_line1,
+            "lcd_line2": lcd_line2,
+            "lcd_page": lcd_page,
             "recorded_at": iso(recorded_at),
         },
     )

@@ -199,6 +199,10 @@ export interface GardenLatest {
   light_intensity: number | null;
   water_level: number | null;
   pump_state: string;
+  ir_detected?: boolean | null;
+  lcd_line1?: string | null;
+  lcd_line2?: string | null;
+  lcd_page?: number | null;
   recorded_at: string | null;
 }
 
@@ -226,6 +230,10 @@ export interface GardenHistoryItem {
   light_intensity: number | null;
   water_level: number | null;
   pump_state?: string | null;
+  ir_detected?: boolean | null;
+  lcd_line1?: string | null;
+  lcd_line2?: string | null;
+  lcd_page?: number | null;
   recorded_at: string;
 }
 

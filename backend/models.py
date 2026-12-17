@@ -207,6 +207,11 @@ class GardenLog(Base):
     # auto | manual | off
     pump_mode: Mapped[str | None] = mapped_column(String(12))
     pump_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
+    # Cam bien hong ngoai LM393 + man hinh LCD 16x2 tren node
+    ir_detected: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    lcd_line1: Mapped[str | None] = mapped_column(String(24))
+    lcd_line2: Mapped[str | None] = mapped_column(String(24))
+    lcd_page: Mapped[int | None] = mapped_column(Integer, nullable=True)
     recorded_at: Mapped[datetime] = mapped_column(DateTime, index=True, nullable=False)
     created_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), nullable=False

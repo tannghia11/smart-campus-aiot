@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Droplets, Leaf, Lightbulb, Thermometer, Waves } from 'lucide-react';
+import { Droplets, Eye, Leaf, Lightbulb, Monitor, Thermometer, Waves } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -98,6 +98,13 @@ export function GardenClient() {
   const effectiveThreshold = threshold || String(zone?.soil_threshold ?? summary.thresholds.soil_min ?? 30);
   const isAuto = zone?.mode?.toLowerCase() === 'auto';
   const isPumpOn = zone?.pump_state?.toLowerCase() === 'on';
+  const irDetected = latest?.ir_detected ?? null;
+  const lcdLine1 = latest?.lcd_line1 ?? '';
+  const lcdLine2 = latest?.lcd_line2 ?? '';
+  const lcdPage = latest?.lcd_page ?? null;
+  const lcdPages = ['CẢM BIẾN', 'IR + KẾT NỐI', 'ÁNH SÁNG + CHẾ ĐỘ', 'MẠNG'];
+  const lcdPageName = lcdPage && lcdPage >= 1 && lcdPage <= lcdPages.length ? lcdPages[lcdPage - 1] : null;
+  const hasLcdData = Boolean(lcdLine1 || lcdLine2);
   const chartData = history.items.map((item) => ({
     time: formatDate(item.recorded_at).slice(-8),
     soil: item.soil_moisture,
@@ -140,6 +147,64 @@ export function GardenClient() {
             </Card>
           );
         })}
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <Monitor className="h-4 w-4 text-emerald-400" />
+              Màn hình LCD 16x2 trên thiết bị
+              {lcdPageName ? (
+                <Badge tone="slate">Trang {lcdPage}/4 · {lcdPageName}</Badge>
+              ) : null}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {hasLcdData ? (
+              <>
+                <div className="rounded-xl border border-emerald-800/60 bg-[#0B3A2B] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.16em] text-emerald-200 shadow-inner">
+                  <div className="whitespace-pre">{lcdLine1 || ' '.repeat(16)}</div>
+                  <div className="whitespace-pre">{lcdLine2 || ' '.repeat(16)}</div>
+                </div>
+                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
+                  Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD
+                  tự nhảy sang trang IR 4 giây).
+                  {latest?.recorded_at ? ` Cập nhật lúc ${formatDate(latest.recorded_at).slice(-8)}.` : ''}
+                </p>
+              </>
+            ) : (
+              <EmptyState
+                title="Chưa có dữ liệu LCD"
+                description="Node sẽ gửi 2 dòng LCD kèm telemetry (10s/lần) khi tìm thấy module LCD I2C ở địa chỉ 0x27/0x3F."
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-rose-400" />
+              Cảm biến hồng ngoại (LM393)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-slate-500 dark:text-slate-400">Phát hiện người / vật cản</span>
+              <Badge tone={irDetected === null ? 'slate' : irDetected ? 'amber' : 'green'}>
+                {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
+              </Badge>
+            </div>
+            <p className={`mt-3 text-2xl font-bold ${irDetected === null ? 'text-slate-400' : irDetected ? 'text-rose-400' : 'text-emerald-400'}`}>
+              {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
+            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi
+              <code className="mx-1 rounded bg-slate-800/60 px-1">ir_detected = true</code>.
+            </p>
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="mt-4">

@@ -121,6 +121,9 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
                 "temperature": float(latest.temperature) if latest and latest.temperature is not None else None,
                 "humidity": float(latest.humidity) if latest and latest.humidity is not None else None,
                 "water_level": float(latest.water_level) if latest and latest.water_level is not None else None,
+                "ir_detected": latest.ir_detected if latest else None,
+                "lcd_line1": latest.lcd_line1 if latest else None,
+                "lcd_line2": latest.lcd_line2 if latest else None,
             }
         )
 

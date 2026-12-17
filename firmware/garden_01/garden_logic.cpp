@@ -7,6 +7,7 @@
 #include "wifi_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
+#include "lcd_manager.h"
 
 // ===================== Trang thai noi bo =====================
 static String pumpMode = "auto";   // auto | manual (web/backend dieu khien)
@@ -40,6 +41,18 @@ static float clampPercent(float v) {
 
 static const char* pumpStateText() {
   return pump_is_on() ? "on" : "off";
+}
+
+// Gan 2 dong LCD dang hien thi + so trang vao payload (de web ve lai man hinh LCD)
+static void addLcdFields(DynamicJsonDocument& doc) {
+  char l0[LCD_COLS + 1];
+  char l1[LCD_COLS + 1];
+  uint8_t pg = 0;
+  if (lcd_snapshot(l0, sizeof(l0), l1, sizeof(l1), &pg)) {
+    doc["lcd_line1"] = l0;
+    doc["lcd_line2"] = l1;
+    doc["lcd_page"] = pg;
+  }
 }
 
 // ===================== Publish =====================
@@ -86,6 +99,7 @@ static void publish_heartbeat() {
   if (s.soilMoisture >= 0) doc["soil_moisture"] = round(s.soilMoisture * 10) / 10.0;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
   doc["ir_detected"] = s.irDetected;
+  addLcdFields(doc);
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
   doc["soil_threshold"] = soilThreshold;
@@ -117,6 +131,7 @@ static void publish_data() {
   if (s.lux >= 0) doc["light_intensity"] = (int)s.lux;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
   doc["ir_detected"] = s.irDetected;
+  addLcdFields(doc);
 
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;

@@ -309,6 +309,22 @@
       "</div>";
     }).join("");
 
+    // --- Ban sao man hinh LCD 16x2 tren node + cam bien hong ngoai ---
+    var lcd1 = latest.lcd_line1 || "";
+    var lcd2 = latest.lcd_line2 || "";
+    var lcdPage = num(latest.lcd_page, null);
+    var irOn = latest.ir_detected;
+    if ($("gardenLcd1")) {
+      var pad = function (s) { s = String(s || ""); while (s.length < 16) s += " "; return s.slice(0, 16); };
+      $("gardenLcd1").textContent = pad(lcd1);
+      $("gardenLcd2").textContent = pad(lcd2);
+      $("gardenLcd").style.opacity = (lcd1 || lcd2) ? "1" : ".55";
+      $("gardenLcdPage").textContent = lcdPage ? ("LCD 16x2 · trang " + lcdPage + "/4") : "LCD 16x2";
+      var irEl = $("gardenIr");
+      irEl.className = "pump-badge " + (irOn === true || irOn === 1 ? "on" : "off");
+      irEl.textContent = "IR: " + (irOn == null ? "--" : (irOn ? "CO NGUOI" : "KHONG CO"));
+    }
+
     // --- Pump badge + chart ---
     var pumpOn = zones.some(function (z) { return z.pump_state === "on"; });
     var chip = $("gardenChip");

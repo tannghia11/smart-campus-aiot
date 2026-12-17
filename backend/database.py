@@ -78,6 +78,12 @@ _COLUMNS_V2 = {
         "department": "VARCHAR(100) NULL",
         "face_image": "VARCHAR(255) NULL",
     },
+    "garden_logs": {
+        "ir_detected": "BOOLEAN NULL",
+        "lcd_line1": "VARCHAR(24) NULL",
+        "lcd_line2": "VARCHAR(24) NULL",
+        "lcd_page": "TINYINT NULL",
+    },
     "parking_logs": {"face_recognized": "VARCHAR(64) NULL"},
     "classroom_states": {
         "light_state": "VARCHAR(6) NOT NULL DEFAULT 'off'",

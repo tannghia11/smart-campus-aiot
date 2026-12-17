@@ -422,3 +422,22 @@ body {
 canvas { display: block; }
 #occCanvas       { width: 150px; height: 150px; }
 #gardenChart     { width: 100%;  height: 230px; }
+
+/* Man hinh LCD 16x2 mo phong (ban sao LCD tren node garden-01) */
+.lcd-wrap { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; margin: 14px 0 4px; }
+.lcd-screen {
+  flex: 1 1 260px; max-width: 380px;
+  background: #0b3a2b;
+  border: 1px solid rgba(16, 185, 129, .35);
+  border-radius: 10px;
+  padding: 10px 14px;
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px; line-height: 24px;
+  letter-spacing: .16em;
+  color: #a7f3d0;
+  white-space: pre;
+  box-shadow: inset 0 2px 10px rgba(0, 0, 0, .45);
+}
+.lcd-line { white-space: pre; min-height: 24px; }
+.lcd-meta { display: flex; flex-direction: column; gap: 6px; }
+.lcd-meta .pump-badge.on { background: rgba(239, 68, 68, .16); color: #f87171; }

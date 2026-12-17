@@ -155,6 +155,7 @@ static unsigned long peekUntil = 0;          // dang cho xem trang IR tam thoi
 static unsigned long lastUpdate = 0;
 static char shownLine0[LCD_COLS + 1] = "";
 static char shownLine1[LCD_COLS + 1] = "";
+static uint8_t curPage = 1;   // trang dang hien thi (1..LCD_PAGES), cho telemetry web
 
 // nut nhan
 static bool btnLevel = HIGH;
@@ -253,6 +254,7 @@ void lcd_init() {
   lastUpdate = 0;
   lastPageSwitch = millis();
   page = 0;
+  curPage = 1;
   prevIr = sensors_get().irDetected;
 }
 
@@ -302,6 +304,8 @@ void lcd_update() {
   char l1[LCD_COLS + 1];
   buildPage(shown, l0, l1);
 
+  curPage = shown + 1;
+
   if (strcmp(l0, shownLine0) != 0) {
     lcd_printLine(0, l0);
     strcpy(shownLine0, l0);
@@ -310,4 +314,18 @@ void lcd_update() {
     lcd_printLine(1, l1);
     strcpy(shownLine1, l1);
   }
+}
+
+bool lcd_snapshot(char* line1, size_t len1, char* line2, size_t len2, uint8_t* pageOut) {
+  if (!lcdFound) return false;
+  if (len1 > 0) {
+    strncpy(line1, shownLine0, len1 - 1);
+    line1[len1 - 1] = ' ';
+  }
+  if (len2 > 0) {
+    strncpy(line2, shownLine1, len2 - 1);
+    line2[len2 - 1] = ' ';
+  }
+  if (pageOut) *pageOut = curPage;
+  return true;
 }
