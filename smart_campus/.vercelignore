@@ -1,0 +1,9 @@
+# Khong upload len Vercel: secret/env local + build artifacts
+.env
+.env.*
+.vercel
+node_modules
+.next
+out
+tsconfig.tsbuildinfo
+next-env.d.ts
