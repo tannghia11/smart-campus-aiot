@@ -12,6 +12,9 @@ Moi API truoc day chay nhieu query **tuan tu** tren ket noi TLS toi TiDB
 2.0s, va trang Tong quan goi 6 endpoint rieng (~29 round-trip/lan tai).
 
 ### [Them]
+- Tai lieu: `docs/KIEN_TRUC_HE_THONG.md` (kien truc hien tai + huong dan nap
+  firmware/ket noi ESP + luu y), `docs/KIEN_TRUC_KET_NOI.md` (hoi dap
+  master/ESP, ESP-NOW), `docs/VIEC_SAU_KHI_PUSH.md` (checklist sau khi push).
 - `GET /api/dashboard`: tra 6 khoi (status/nodes/parking/pool/classroom/alerts)
   trong **1 request**, chay song song bang thread rieng (moi khoi 1 session DB).
 - `GET /api/dashboard/garden`: khoi phu cho trang Garden.

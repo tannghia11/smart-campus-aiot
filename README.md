@@ -273,6 +273,9 @@ master_1/
     |-- HUONG_DAN_CHAY_THU.md
     |-- HUONG_DAN_DEPLOY_CLOUD.md
     |-- MQTT_TOPICS.md
+    |-- KIEN_TRUC_HE_THONG.md
+    |-- KIEN_TRUC_KET_NOI.md
+    |-- VIEC_SAU_KHI_PUSH.md
     |-- API.md
     |-- DAU_DAY.md
     |-- CHANGELOG.md
@@ -290,6 +293,9 @@ master_1/
 | [HUONG_DAN_CHAY_THU.md](docs/HUONG_DAN_CHAY_THU.md) | Chay thu 5 phut, tinh huong loi thuong gap |
 | [HUONG_DAN_DEPLOY_CLOUD.md](docs/HUONG_DAN_DEPLOY_CLOUD.md) | Deploy qua GitHub/web UI: Vercel + Render + TiDB Cloud + EMQX Cloud |
 | [MQTT_TOPICS.md](docs/MQTT_TOPICS.md) | **19 topic, format JSON, mau lenh** — hop dong voi nhom firmware |
+| [KIEN_TRUC_HE_THONG.md](docs/KIEN_TRUC_HE_THONG.md) | **Kien truc he thong hien tai** (so do, thanh phan, luong du lieu, backend/DB/frontend), huong dan nap firmware + ket noi ESP, luu y khi thuc hien |
+| [KIEN_TRUC_KET_NOI.md](docs/KIEN_TRUC_KET_NOI.md) | Master co phai ESP khong, ESP classroom vua node vua master, tat ESP classroom thi sao, cach cac node ket noi (WiFi/MQTT, khong can MAC), ESP-NOW la gi + viec can lam |
+| [VIEC_SAU_KHI_PUSH.md](docs/VIEC_SAU_KHI_PUSH.md) | Checklist kiem tra sau moi lan push (Render/Vercel/keep-alive) + cau hoi can quyet dinh |
 | [API.md](docs/API.md) | REST API + JWT + WebSocket, vi du curl |
 | [DAU_DAY.md](docs/DAU_DAY.md) | So do dau day ESP32 classroom (mo rong) |
 | [KIEM_THU.md](docs/KIEM_THU.md) | Ke hoach kiem thu theo phan he, tieu chi dat |
