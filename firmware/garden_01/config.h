@@ -99,6 +99,21 @@
 #define PIN_BUZZER         47     // Buzzer bao dong / phan hoi (tuy chon)
 #define PIN_LED_ALERT      48     // LED board (nhieu board la WS2812 - digitalWrite chi sang mo, tuy chon)
 
+// ----------------------- Cam bien hong ngoai LM393 + LCD I2C -----------------------
+// Module IR LM393 (FC-51): 3 chan VCC/GND/OUT, OUT = muc THAP khi phat hien vat can.
+// Neu module cua ban co ca chan AO thi de trong AO, chi dung OUT (DO).
+#define PIN_IR             4      // DO (digital out) cua module LM393
+#define IR_ACTIVE_LOW      true   // true: LOW = co vat can / co nguoi
+#define IR_DEBOUNCE_MS     80UL
+
+// LCD 16x2 + module I2C PCF8574 (dung chung bus I2C voi BH1750 0x23).
+// Firmware tu do dia chi 0x27 / 0x3F (khong can cai thu vien LCD nao).
+#define LCD_COLS           16
+#define LCD_ROWS           2
+#define LCD_BACKLIGHT      1      // 1 = bat den nen
+#define LCD_UPDATE_MS      500UL  // chu ky ve lai LCD
+#define LCD_PAGE_MS        2500UL // doi trang thong tin moi 2.5s
+
 // ----------------------- Hieu chuan cam bien analog -----------------------
 // Do gia tri ADC thuc te roi thay vao day (12 bit, 0..4095, attenuation 11dB/~3.1V).
 // LUU Y: 4 so duoi day do tren ESP32 classic - phai do lai bang lenh Serial `status`

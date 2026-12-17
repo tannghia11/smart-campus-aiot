@@ -34,6 +34,7 @@
 #include "mqtt_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
+#include "lcd_manager.h"
 #include "garden_logic.h"
 
 static void on_message(const String& topic, const String& payload) {
@@ -69,7 +70,9 @@ static void serial_menu() {
     Serial.print(F("% lux="));
     Serial.print(s.lux, 0);
     Serial.print(F(" pump="));
-    Serial.println(pump_is_on() ? F("on") : F("off"));
+    Serial.print(pump_is_on() ? F("on") : F("off"));
+    Serial.print(F(" ir="));
+    Serial.println(s.irDetected ? F("1") : F("0"));
   } else {
     Serial.println(F("Lenh khong ro. Go: help"));
   }
@@ -82,7 +85,8 @@ void setup() {
   Serial.println(F("===== SMART GARDEN NODE v" FIRMWARE_VERSION " ====="));
 
   pump_init();       // tat bom truoc tien (an toan)
-  sensors_init();
+  sensors_init();    // mo I2C (GPIO41/42) + doc cam bien
+  lcd_init();        // LCD 16x2 I2C tren cung bus I2C
   wifi_init();
 
   mqtt_init();
@@ -102,6 +106,7 @@ void loop() {
   mqtt_loop();
 
   sensors_update();
+  lcd_update();
   logic_update();
 
   serial_menu();

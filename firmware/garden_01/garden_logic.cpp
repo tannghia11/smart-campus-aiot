@@ -52,7 +52,8 @@ static void publish_registration() {
   doc["firmware"] = FIRMWARE_VERSION;
   doc["ip"] = WiFi.localIP().toString();
   doc["mac"] = WiFi.macAddress();
-  doc["sensors"] = "soil_moisture,dht22,bh1750,water_level";
+  doc["sensors"] = "soil_moisture,dht22,bh1750,water_level,ir_lm393";
+  doc["display"] = "lcd16x2_i2c";
   doc["devices"] = "pump";
 
   String out;
@@ -83,6 +84,7 @@ static void publish_heartbeat() {
   doc["free_heap"] = ESP.getFreeHeap();
   if (s.soilMoisture >= 0) doc["soil_moisture"] = round(s.soilMoisture * 10) / 10.0;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
+  doc["ir_detected"] = s.irDetected;
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
   doc["soil_threshold"] = soilThreshold;
@@ -113,6 +115,7 @@ static void publish_data() {
   if (!isnan(s.humidity)) doc["humidity"] = round(s.humidity * 10) / 10.0;
   if (s.lux >= 0) doc["light_intensity"] = (int)s.lux;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
+  doc["ir_detected"] = s.irDetected;
 
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;

@@ -43,6 +43,23 @@ static void readSoilAndWater() {
   current.waterLevel = waterFiltered;
 }
 
+// Cam bien hong ngoai LM393 (digital out, co loc nhieu theo thoi gian)
+static bool irPrev = false;
+static bool irStable = false;
+static unsigned long irChangeAt = 0;
+
+static void readIR() {
+  bool levelHigh = digitalRead(PIN_IR) == HIGH;
+  bool active = IR_ACTIVE_LOW ? !levelHigh : levelHigh;
+  if (active != irPrev) {
+    irPrev = active;
+    irChangeAt = millis();
+  } else if (active != irStable && millis() - irChangeAt >= IR_DEBOUNCE_MS) {
+    irStable = active;
+  }
+  current.irDetected = irStable;
+}
+
 static void readDht() {
   float t = dht.readTemperature();
   float h = dht.readHumidity();
@@ -69,11 +86,14 @@ void sensors_init() {
   current.waterLevel = -1;
   current.soilRaw = 0;
   current.waterRaw = 0;
+  current.irDetected = false;
   current.dhtOk = false;
   current.bhOk = false;
 
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
+
+  pinMode(PIN_IR, INPUT);          // module LM393 da co tro keo len tren board
 
   dht.begin();
 
@@ -87,12 +107,15 @@ void sensors_init() {
 
 void sensors_force_read() {
   readSoilAndWater();
+  readIR();
   readDht();
   readLux();
 }
 
 void sensors_update() {
   unsigned long now = millis();
+
+  readIR();   // digitalRead re, goi moi vong loop de bat nguoi di qua nhanh
 
   if (now - lastSensorRead >= SENSOR_READ_MS) {
     lastSensorRead = now;

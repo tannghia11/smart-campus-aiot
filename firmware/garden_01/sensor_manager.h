@@ -12,6 +12,7 @@ struct GardenData {
   float waterLevel;    // muc nuoc bon, % (0..100)
   int   soilRaw;       // ADC tho 0..4095 (debug / hieu chuan)
   int   waterRaw;      // ADC tho 0..4095 (debug / hieu chuan)
+  bool  irDetected;    // cam bien hong ngoai LM393: co vat can / co nguoi
   bool  dhtOk;         // lan doc DHT22 gan nhat thanh cong
   bool  bhOk;          // BH1750 khoi tao thanh cong
 };

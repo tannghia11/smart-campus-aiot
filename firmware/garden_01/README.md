@@ -16,6 +16,8 @@ khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel
 | Nút nhấn tại chỗ | GPIO40 | INPUT_PULLUP, nhấn xuống GND |
 | Buzzer | GPIO47 | tùy chọn |
 | LED cảnh báo | GPIO48 | LED onboard (nhiều board là WS2812 - `digitalWrite` chỉ sáng mờ) |
+| Cảm biến hồng ngoại LM393 (FC-51) | DO → GPIO4 | `IR_ACTIVE_LOW=true`: LOW = có vật cản/người; chân AO để trống |
+| LCD 16x2 + module I2C PCF8574 | SDA 41 / SCL 42 | chung bus I2C với BH1750; tự dò địa chỉ 0x27 hoặc 0x3F |
 
 > Trên S3 **chỉ GPIO1–10 là ADC1** (chạy được khi WiFi bật); GPIO11–20 là ADC2 (không đọc được khi WiFi bật).
 > Đừng dùng GPIO0/3/45/46 (strapping), 19/20 (USB), 26–32 (flash/PSRAM), **35–37 (PSRAM octal của N16R8)**, 43/44 (UART0).
@@ -27,6 +29,21 @@ khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel
 - BH1750 (by claws)
 - PubSubClient
 - ArduinoJson (v6 hoặc v7)
+
+LCD I2C và cảm biến LM393 **không cần thư viện thêm**: driver PCF8574 tự viết trong `lcd_manager.cpp` (4-bit), LM393 đọc bằng `digitalRead`.
+
+### Màn hình LCD 16x2 (tự chuyển 2 trang, 2.5s/trang)
+
+```
+Trang 0                Trang 1
+T:29.5C H:65%          IR:CO   WIFI:OK
+S:45% W:80%            MQTT:OK PUMP:OFF
+```
+
+- `IR:CO` / `IR:KHONG` = cảm biến LM393 phát hiện vật cản/người.
+- Giá trị chưa đọc được hiển thị `--` (DHT22 lỗi, analog chưa có).
+- Không tìm thấy LCD trên bus I2C thì firmware chỉ in `[LCD] Khong thay module I2C` ra Serial và chạy tiếp bình thường.
+- Telemetry `campus/garden/data` và heartbeat có thêm trường `ir_detected` (true/false).
 
 Board: **ESP32S3 Dev Module** (`esp32:esp32:esp32s3`), không phải board classic ESP32.
 
