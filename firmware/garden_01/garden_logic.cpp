@@ -8,7 +8,7 @@
 #include "pump_manager.h"
 
 // ===================== Trang thai noi bo =====================
-static String pumpMode = "auto";                 // auto | manual
+static String pumpMode = "auto";   // auto | manual (web/backend dieu khien)
 static float soilThreshold = DEFAULT_SOIL_THRESHOLD;
 
 static unsigned long lastDataPublish = 0;
@@ -17,10 +17,14 @@ static unsigned long lastLowWaterAlert = 0;
 static unsigned long lastOverflowAlert = 0;
 static unsigned long lastDhtAlert = 0;
 static unsigned long lastLocalWatered = 0;
+static bool lastPumpState = false;
 
 // Nut nhan tai cho
 static bool lastBtnLevel = HIGH;
 static unsigned long lastBtnChange = 0;
+static bool btnPrevPressed = false;
+
+static void syncPumpState() { lastPumpState = pump_is_on(); }
 
 // ===================== Helper =====================
 static String epochText() {
@@ -31,6 +35,10 @@ static String epochText() {
 
 static float clampPercent(float v) {
   return constrain(v, 0.0f, 100.0f);
+}
+
+static const char* pumpStateText() {
+  return pump_is_on() ? "on" : "off";
 }
 
 // ===================== Publish =====================
@@ -50,6 +58,7 @@ static void publish_registration() {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_REGISTER, out, true);
+  Serial.println(F("REGISTER -> campus/garden/register"));
 }
 
 static void publish_heartbeat() {
@@ -60,7 +69,7 @@ static void publish_heartbeat() {
 
   GardenData s = sensors_get();
 
-  DynamicJsonDocument doc(640);
+  DynamicJsonDocument doc(768);
   doc["node_id"] = NODE_ID;
   doc["name"] = NODE_NAME;
   doc["role"] = "garden";
@@ -74,8 +83,9 @@ static void publish_heartbeat() {
   doc["free_heap"] = ESP.getFreeHeap();
   if (s.soilMoisture >= 0) doc["soil_moisture"] = round(s.soilMoisture * 10) / 10.0;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
-  doc["pump_state"] = pump_is_on() ? "on" : "off";
+  doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
+  doc["soil_threshold"] = soilThreshold;
   doc["timestamp"] = epochText();
 
   String out;
@@ -97,13 +107,14 @@ static void publish_data() {
   doc["uptime"] = millis() / 1000UL;
   doc["free_heap"] = ESP.getFreeHeap();
 
+  // 5 cam bien hien thi tren web Smart Garden
   if (s.soilMoisture >= 0) doc["soil_moisture"] = round(s.soilMoisture * 10) / 10.0;
   if (!isnan(s.temperature)) doc["temperature"] = round(s.temperature * 10) / 10.0;
   if (!isnan(s.humidity)) doc["humidity"] = round(s.humidity * 10) / 10.0;
   if (s.lux >= 0) doc["light_intensity"] = (int)s.lux;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
 
-  doc["pump_state"] = pump_is_on() ? "on" : "off";
+  doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
   doc["soil_threshold"] = soilThreshold;
   doc["timestamp"] = epochText();
@@ -111,12 +122,14 @@ static void publish_data() {
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_DATA, out, false);
+  Serial.print(F("DATA -> campus/garden/data: "));
+  Serial.println(out);
 }
 
 static void publish_ack(const String& message) {
   DynamicJsonDocument doc(384);
   doc["node_id"] = NODE_ID;
-  doc["pump_state"] = pump_is_on() ? "on" : "off";
+  doc["pump_state"] = pumpStateText();
   doc["message"] = message;
   doc["timestamp"] = epochText();
 
@@ -139,35 +152,48 @@ static void publish_alert(const char* level, const char* code, const String& mes
   String out;
   serializeJson(doc, out);
   mqtt_publish(TOPIC_ALERT, out, false);
+  Serial.print(F("ALERT: "));
+  Serial.println(message);
 }
 
-// ===================== Lenh tu Master / Dashboard =====================
+// ===================== Lenh tu Master / Dashboard (web) =====================
+// Web -> /api/garden/control -> backend publish campus/control/garden-01
 static void handle_control(DynamicJsonDocument& doc) {
   String cmd = doc["cmd"] | "";
+  cmd.toLowerCase();
 
   if (cmd == "pump") {
     String state = doc["state"] | "";
+    state.toLowerCase();
     if (state != "on" && state != "off") {
       publish_ack("TRANG THAI BOM KHONG HOP LE");
       return;
     }
 
-    if (!doc["mode"].isNull()) pumpMode = doc["mode"].as<String>();
+    if (!doc["mode"].isNull()) {
+      String m = doc["mode"].as<String>();
+      m.toLowerCase();
+      if (m == "auto" || m == "manual") pumpMode = m;
+    }
 
     if (state == "on") {
       GardenData s = sensors_get();
       if (s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
         pump_off();
-        publish_ack("TU CHOI: muc nuoc qua thap");
+        syncPumpState();
+        publish_ack("TU CHOI: muc nuoc qua thap (" + String(s.waterLevel, 1) + "%)");
         publish_alert("critical", "GARDEN_LOW_WATER",
                       String(ZONE_NAME) + ": muc nuoc thap - khong bat bom");
+        publish_data();
         return;
       }
-      uint32_t duration = doc["duration"] | PUMP_MAX_SECONDS;
+      uint32_t duration = doc["duration"] | (uint32_t)PUMP_MAX_SECONDS;
       pump_on_for(duration);
-      publish_ack("Da bat bom " + String(pump_remaining_seconds()) + "s");
+      syncPumpState();
+      publish_ack("Da bat bom " + String(pump_remaining_seconds()) + "s (mode " + pumpMode + ")");
     } else {
       pump_off();
+      syncPumpState();
       publish_ack("Da tat bom");
     }
 
@@ -176,24 +202,29 @@ static void handle_control(DynamicJsonDocument& doc) {
   }
 
   if (cmd == "config") {
-    if (!doc["mode"].isNull()) pumpMode = doc["mode"].as<String>();
+    if (!doc["mode"].isNull()) {
+      String m = doc["mode"].as<String>();
+      m.toLowerCase();
+      if (m == "auto" || m == "manual") pumpMode = m;
+    }
     if (!doc["soil_threshold"].isNull()) {
       soilThreshold = clampPercent(doc["soil_threshold"].as<float>());
     }
-    publish_ack("Da cap nhat cau hinh tuoi (nguong " +
-                String(soilThreshold, 1) + "%, mode " + pumpMode + ")");
+    publish_ack("Da cap nhat cau hinh (mode " + pumpMode +
+                ", nguong " + String(soilThreshold, 1) + "%)");
     publish_data();
     return;
   }
 
   if (cmd == "mode") {
     String m = doc["mode"] | "";
+    m.toLowerCase();
     if (m != "auto" && m != "manual") {
       publish_ack("CHE DO KHONG HOP LE");
       return;
     }
     pumpMode = m;
-    publish_ack("Che do " + pumpMode);
+    publish_ack("Da chuyen che do " + pumpMode);
     publish_data();
     return;
   }
@@ -202,6 +233,7 @@ static void handle_control(DynamicJsonDocument& doc) {
     publish_ack("Node se khoi dong lai");
     delay(300);
     ESP.restart();
+    return;
   }
 
   publish_ack("LENH KHONG HOP LE: " + cmd);
@@ -215,6 +247,7 @@ static void check_safety() {
   // Het nuoc -> ngat bom ngay (uu tien cao nhat)
   if (pump_is_on() && s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
     pump_off();
+    syncPumpState();
     Serial.println(F("LOW WATER -> pump OFF"));
     if (now - lastLowWaterAlert >= ALERT_DEDUP_MS) {
       lastLowWaterAlert = now;
@@ -222,10 +255,11 @@ static void check_safety() {
                     String(ZONE_NAME) + ": muc nuoc " + String(s.waterLevel, 1) +
                     "% - da ngat bom");
     }
+    publish_ack("Da ngat bom do muc nuoc thap");
     publish_data();
   }
 
-  // Muc nuoc cao -> canh bao tran (chi canh bao)
+  // Muc nuoc cao -> canh bao tran
   if (s.waterLevel >= WATER_FULL_PERCENT && now - lastOverflowAlert >= ALERT_DEDUP_MS) {
     lastOverflowAlert = now;
     publish_alert("info", "GARDEN_WATER_OVERFLOW",
@@ -254,10 +288,14 @@ static void local_auto_control() {
       (lastLocalWatered == 0 || now - lastLocalWatered >= PUMP_COOLDOWN_MS)) {
     pump_on_for(PUMP_MAX_SECONDS);
     lastLocalWatered = now;
+    syncPumpState();
+    publish_ack("Auto local: bat bom (dat " + String(s.soilMoisture, 1) + "%)");
     publish_data();
   } else if (pump_is_on() && s.soilMoisture >= SOIL_STOP_PERCENT) {
     pump_off();
     lastLocalWatered = now;
+    syncPumpState();
+    publish_ack("Auto local: tat bom (dat da am)");
     publish_data();
   }
 #endif
@@ -273,20 +311,30 @@ static void update_button() {
   }
   if (now - lastBtnChange < BUTTON_DEBOUNCE_MS) return;
 
-  static bool prevPressed = false;
   bool pressed = (level == LOW);
-  if (pressed && !prevPressed) {
+  if (pressed && !btnPrevPressed) {
+    // Nut nhan tai cho -> chuyen manual, dao trang thai bom
     pumpMode = "manual";
     if (pump_is_on()) {
       pump_off();
-      publish_ack("Nut nhan: tat bom");
+      syncPumpState();
+      publish_ack("Nut nhan: tat bom (manual)");
     } else {
+      GardenData s = sensors_get();
+      if (s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
+        publish_ack("Nut nhan: khong bat bom (het nuoc)");
+        publish_alert("critical", "GARDEN_LOW_WATER",
+                      String(ZONE_NAME) + ": muc nuoc thap - khong bat bom");
+        btnPrevPressed = pressed;
+        return;
+      }
       pump_on_for(PUMP_MAX_SECONDS);
-      publish_ack("Nut nhan: bat bom");
+      syncPumpState();
+      publish_ack("Nut nhan: bat bom (manual)");
     }
     publish_data();
   }
-  prevPressed = pressed;
+  btnPrevPressed = pressed;
 }
 
 // ===================== API public =====================
@@ -297,17 +345,21 @@ void logic_init() {
   digitalWrite(PIN_BUZZER, LOW);
   digitalWrite(PIN_LED_ALERT, LOW);
   lastBtnLevel = digitalRead(PIN_BTN_PUMP);
+  btnPrevPressed = (lastBtnLevel == LOW);
 
   soilThreshold = DEFAULT_SOIL_THRESHOLD;
   pumpMode = "auto";
+  lastPumpState = pump_is_on();
   Serial.print(F("Garden logic ready. Soil threshold = "));
-  Serial.println(soilThreshold, 1);
+  Serial.print(soilThreshold, 1);
+  Serial.println(F("%"));
 }
 
 void logic_on_mqtt_connected() {
   publish_registration();
   publish_data();
   lastHeartbeat = 0;
+  publish_heartbeat();
 }
 
 void logic_handle_message(const String& topic, const String& payload) {
@@ -330,6 +382,16 @@ void logic_update() {
   local_auto_control();
   update_button();
   publish_heartbeat();
+
+  // Phat hien bom tu tat (het timer) -> gui ACK + data de web/backend dong bo
+  bool nowPump = pump_is_on();
+  if (nowPump != lastPumpState) {
+    lastPumpState = nowPump;
+    if (!nowPump) {
+      publish_ack("Bom da tu tat");
+      publish_data();
+    }
+  }
 
   unsigned long now = millis();
   if (now - lastDataPublish >= DATA_PUBLISH_MS && mqtt_connected()) {

@@ -1,22 +1,20 @@
 /*
  * =====================================================================
  *  SMART CAMPUS AIoT - SMART GARDEN NODE (ESP32)
- *  Firmware 1.0.0
+ *  Firmware 1.1.0
  *
- *  Chuc nang:
- *   - Cam bien: do am dat, DHT22, BH1750, muc nuoc bon chua
- *   - Relay may bom tuoi: nghe lenh Master (auto) + nut nhan tai cho
- *   - An toan: tu tat bom sau thoi han, ngat khan cap khi het nuoc
- *   - MQTT: dang ky (retained), heartbeat 6s, telemetry 10s, ACK lenh
- *   - Canh bao: GARDEN_LOW_WATER, GARDEN_WATER_OVERFLOW, GARDEN_SENSOR_FAULT
+ *  Chuc nang (khop web https://smartcampus-orpin-two.vercel.app/):
+ *   - Cam bien: do am dat, DHT22 (nhiet do/do am KK), BH1750 (lux), muc nuoc bon
+ *   - Telemetry moi 10s -> campus/garden/data (web hien thi 5 cam bien + bom)
+ *   - Heartbeat moi 6s (retained) -> campus/nodes/garden-01/status
+ *   - Dang ky retained -> campus/garden/register
+ *   - Nhan lenh web/backend -> campus/control/garden-01:
+ *       pump {state,on/off,duration,mode} | config {mode,soil_threshold} | reboot
+ *   - ACK sau moi lenh -> campus/garden/ack (backend dong bo trang thai bom)
+ *   - An toan: tu tat bom het timer, ngat khan cap khi het nuoc, canh bao alert
  *
- *  Serial menu (115200):
- *   help    : danh sach lenh
- *
- *  Thu vien can (Arduino IDE Library Manager):
- *   Adafruit DHT sensor library (+ Adafruit Unified Sensor),
- *   BH1750 (by claws), PubSubClient, ArduinoJson (v6/v7).
- *
+ *  Serial menu (115200): help | status
+ *  Thu vien: DHT sensor library, BH1750 (claws), PubSubClient, ArduinoJson v6/v7
  *  Hop dong topic: docs/MQTT_TOPICS.md muc 6 + 7
  * =====================================================================
  */
@@ -49,15 +47,19 @@ static void serial_menu() {
     GardenData s = sensors_get();
     Serial.print(F("soil="));
     Serial.print(s.soilMoisture, 1);
-    Serial.print(F("% water="));
+    Serial.print(F("%("));
+    Serial.print(s.soilRaw);
+    Serial.print(F(") water="));
     Serial.print(s.waterLevel, 1);
-    Serial.print(F("% T="));
+    Serial.print(F("%("));
+    Serial.print(s.waterRaw);
+    Serial.print(F(") T="));
     Serial.print(s.temperature, 1);
     Serial.print(F("C H="));
     Serial.print(s.humidity, 1);
     Serial.print(F("% lux="));
     Serial.print(s.lux, 0);
-    Serial.print(F(" bom="));
+    Serial.print(F(" pump="));
     Serial.println(pump_is_on() ? F("on") : F("off"));
   } else {
     Serial.println(F("Lenh khong ro. Go: help"));
