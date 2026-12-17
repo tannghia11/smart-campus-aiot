@@ -342,6 +342,14 @@ static void update_button() {
 }
 
 // ===================== API public =====================
+const char* logic_pump_mode() {
+  return pumpMode.c_str();
+}
+
+float logic_soil_threshold() {
+  return soilThreshold;
+}
+
 void logic_init() {
   pinMode(PIN_BTN_PUMP, INPUT_PULLUP);
   pinMode(PIN_BUZZER, OUTPUT);

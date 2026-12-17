@@ -16,7 +16,8 @@ khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel
 | Nút nhấn tại chỗ | GPIO40 | INPUT_PULLUP, nhấn xuống GND |
 | Buzzer | GPIO47 | tùy chọn |
 | LED cảnh báo | GPIO48 | LED onboard (nhiều board là WS2812 - `digitalWrite` chỉ sáng mờ) |
-| Cảm biến hồng ngoại LM393 (FC-51) | DO → GPIO4 | `IR_ACTIVE_LOW=true`: LOW = có vật cản/người; chân AO để trống |
+| Cảm biến hồng ngoại LM393 (FC-51) | DO → GPIO38 | `IR_ACTIVE_LOW=true`: LOW = có vật cản/người; chân AO để trống |
+| Nút nhấn chuyển trang LCD | GPIO39 → GND | INPUT_PULLUP, nhấn = LOW |
 | LCD 16x2 + module I2C PCF8574 | SDA 41 / SCL 42 | chung bus I2C với BH1750; tự dò địa chỉ 0x27 hoặc 0x3F |
 
 > Trên S3 **chỉ GPIO1–10 là ADC1** (chạy được khi WiFi bật); GPIO11–20 là ADC2 (không đọc được khi WiFi bật).
@@ -32,18 +33,25 @@ khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel
 
 LCD I2C và cảm biến LM393 **không cần thư viện thêm**: driver PCF8574 tự viết trong `lcd_manager.cpp` (4-bit), LM393 đọc bằng `digitalRead`.
 
-### Màn hình LCD 16x2 (tự chuyển 2 trang, 2.5s/trang)
+### Màn hình LCD 16x2 (4 trang, có nút nhấn chuyển trang)
 
-```
-Trang 0                Trang 1
-T:29.5C H:65%          IR:CO   WIFI:OK
-S:45% W:80%            MQTT:OK PUMP:OFF
-```
+| Trang | Dòng 1 | Dòng 2 |
+|---|---|---|
+| 1 CẢM BIẾN | `T:25.0C H:65%` | `S45% W80% P:ON` |
+| 2 IR + KẾT NỐI | `IR:CO WIFI:OK` | `MQTT:OK PUMP:OFF` |
+| 3 ÁNH SÁNG + CHẾ ĐỘ | `L:320 M:AUTO` | `Nguong:30% P:OFF` |
+| 4 MẠNG | `IP:192.168.1.13` | `RSSI:-58 up:3m` |
 
+- **Nút nhấn GPIO39** (nối xuống GND):
+  - **nhấn ngắn** → sang trang kế tiếp (xoay vòng 4 trang), Serial in `[LCD] Trang 2/4: IR + KET NOI`.
+  - **nhấn giữ ≥1.2s** → bật/tắt tự động xoay trang (mặc định bật, 2.5s/trang; `LCD_AUTO_ROTATE` trong `config.h`).
+- **IR phát hiện người**: LCD **tự nhảy sang trang 2 (IR)** trong 4s (`LCD_PEEK_MS`) và buzzer bíp ngắn 80ms (`LCD_BUZZER_MS`, đặt 0 để tắt) rồi quay lại trang đang xem.
 - `IR:CO` / `IR:KHONG` = cảm biến LM393 phát hiện vật cản/người.
-- Giá trị chưa đọc được hiển thị `--` (DHT22 lỗi, analog chưa có).
+- Giá trị chưa đọc được hiển thị `--` (DHT lỗi, analog chưa có).
 - Không tìm thấy LCD trên bus I2C thì firmware chỉ in `[LCD] Khong thay module I2C` ra Serial và chạy tiếp bình thường.
 - Telemetry `campus/garden/data` và heartbeat có thêm trường `ir_detected` (true/false).
+
+> **Chân để dành cho camera (dùng sau)**: GPIO4–13, 15–18 (DVP + XCLK/SIOD/SIOC/PCLK/VSYNC/HREF). Các chân 14, 21, 38, 39 là chân thẻ SD trên board S3-CAM — nếu sau này cắm thẻ SD thì phải dời DHT(14), relay(21), IR(38), nút LCD(39).
 
 Board: **ESP32S3 Dev Module** (`esp32:esp32:esp32s3`), không phải board classic ESP32.
 

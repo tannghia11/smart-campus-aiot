@@ -108,9 +108,22 @@
 // ----------------------- Cam bien hong ngoai LM393 + LCD I2C -----------------------
 // Module IR LM393 (FC-51): 3 chan VCC/GND/OUT, OUT = muc THAP khi phat hien vat can.
 // Neu module cua ban co ca chan AO thi de trong AO, chi dung OUT (DO).
-#define PIN_IR             4      // DO (digital out) cua module LM393
+#define PIN_IR             38     // DO (digital out) cua module LM393 (tranh chan camera 4-13,15-18)
 #define IR_ACTIVE_LOW      true   // true: LOW = co vat can / co nguoi
 #define IR_DEBOUNCE_MS     80UL
+
+// Nut nhan chuyen trang LCD (INPUT_PULLUP, nhan = LOW)
+// Nhan ngan = trang ke tiep; nhan giu >= 1.2s = bat/tat tu dong xoay trang.
+#define PIN_BTN_LCD        39
+#define LCD_BTN_DEBOUNCE_MS 40UL
+#define LCD_BTN_LONG_MS    1200UL
+#define LCD_AUTO_ROTATE    1      // 1 = tu xoay trang moi 2.5s, 0 = chi doi khi nhan nut
+#define LCD_PEEK_MS        4000UL // IR phat hien nguoi -> LCD tu nhay sang trang IR 4s
+#define LCD_BUZZER_MS      80UL   // bip ngan khi IR phat hien nguoi (0 = tat)
+
+// DU PHONG CHO CAMERA (se dung sau): GPIO4-13, 15-18 (DVP + XCLK/SIOD/SIOC/PCLK/VSYNC/HREF).
+// Cac chan 14,21,38,39 la chan the SD tren board S3-CAM: neu sau nay cam the SD thi
+// phai doi DHT(14), relay(21), IR(38), nut LCD(39) sang chan khac.
 
 // LCD 16x2 + module I2C PCF8574 (dung chung bus I2C voi BH1750 0x23).
 // Firmware tu do dia chi 0x27 / 0x3F (khong can cai thu vien LCD nao).

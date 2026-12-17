@@ -1,4 +1,7 @@
 #include <Wire.h>
+#include <WiFi.h>
+#include <stdarg.h>
+#include <string.h>
 #include "config.h"
 #include "log_port.h"
 #include "lcd_manager.h"
@@ -6,6 +9,7 @@
 #include "pump_manager.h"
 #include "wifi_manager.h"
 #include "mqtt_manager.h"
+#include "garden_logic.h"
 
 // ===================== Driver PCF8574 (HD44780 4-bit) =====================
 // Bit cua PCF8574: P0=RS, P1=RW, P2=EN, P3=backlight
@@ -65,7 +69,7 @@ static void lcd_hwInit() {
   lcd_cmd(0x01);                        // xoa man hinh
 }
 
-// Ghi 1 dong 16 ky tu tai cot 0 (khong ghi de dong khac)
+// Ghi 1 dong 16 ky tu tai cot 0
 static void lcd_printLine(uint8_t row, const char* text) {
   lcd_cmd(row == 0 ? 0x80 : 0xC0);
   for (uint8_t i = 0; i < LCD_COLS; i++) {
@@ -74,59 +78,141 @@ static void lcd_printLine(uint8_t row, const char* text) {
   }
 }
 
-// ===================== Noi dung hien thi =====================
-static unsigned long lastUpdate = 0;
-static unsigned long lastPageSwitch = 0;
+// ===================== Dinh dang dong 16 ky tu =====================
+// Dien tu format vao out, cat/bu khoang trang cho du LCD_COLS
+static void formatLine(char* out, const char* fmt, ...) {
+  char tmp[40];
+  va_list ap;
+  va_start(ap, fmt);
+  vsnprintf(tmp, sizeof(tmp), fmt, ap);
+  va_end(ap);
+
+  uint8_t n = strlen(tmp);
+  if (n > LCD_COLS) n = LCD_COLS;
+  memcpy(out, tmp, n);
+  for (uint8_t i = n; i < LCD_COLS; i++) out[i] = ' ';
+  out[LCD_COLS] = '\0';
+}
+
+static void textOrDash(char* dst, size_t dstSize, float value, uint8_t decimals) {
+  if (isnan(value)) snprintf(dst, dstSize, "--");
+  else snprintf(dst, dstSize, "%.*f", decimals, value);
+}
+
+// ===================== Cac trang hien thi =====================
+#define LCD_PAGES 4
+static const char* const PAGE_NAMES[LCD_PAGES] = { "CAM BIEN", "IR + KET NOI", "ANH SANG + CHE DO", "MANG" };
+
+static void buildPage(uint8_t pg, char* l0, char* l1) {
+  GardenData s = sensors_get();
+  char a[12], b[12], c[12], d[12];
+
+  switch (pg) {
+    case 0: {
+      // Trang 0: nhiet do / do am KK + do am dat / muc nuoc / bom
+      textOrDash(a, sizeof(a), s.temperature, 1);
+      textOrDash(b, sizeof(b), s.humidity, 0);
+      textOrDash(c, sizeof(c), s.soilMoisture >= 0 ? s.soilMoisture : NAN, 0);
+      textOrDash(d, sizeof(d), s.waterLevel >= 0 ? s.waterLevel : NAN, 0);
+      formatLine(l0, "T:%sC H:%s%%", a, b);
+      formatLine(l1, "S%s%% W%s%% P:%s", c, d, pump_is_on() ? "ON" : "OFF");
+      break;
+    }
+    case 1: {
+      // Trang 1: cam bien hong ngoai + WiFi/MQTT + bom
+      formatLine(l0, "IR:%s WIFI:%s", s.irDetected ? "CO" : "KHONG", wifi_connected() ? "OK" : "--");
+      formatLine(l1, "MQTT:%s PUMP:%s", mqtt_connected() ? "OK" : "--", pump_is_on() ? "ON" : "OFF");
+      break;
+    }
+    case 2: {
+      // Trang 2: anh sang (BH1750) + che do bom + nguong do am dat
+      if (s.lux >= 0) snprintf(a, sizeof(a), "%d", (int)s.lux);
+      else strcpy(a, "--");
+      const char* mode = strcmp(logic_pump_mode(), "manual") == 0 ? "MAN" : "AUTO";
+      formatLine(l0, "L:%s M:%s", a, mode);
+      textOrDash(b, sizeof(b), logic_soil_threshold(), 0);
+      formatLine(l1, "Nguong:%s%% P:%s", b, pump_is_on() ? "ON" : "OFF");
+      break;
+    }
+    default: {
+      // Trang 3: IP + RSSI + uptime
+      formatLine(l0, "IP:%s", WiFi.localIP().toString().c_str());
+      unsigned long up = millis() / 1000UL;
+      if (up < 60UL) snprintf(b, sizeof(b), "%lus", up);
+      else snprintf(b, sizeof(b), "%lum", up / 60UL);
+      int rssi = wifi_connected() ? WiFi.RSSI() : 0;
+      formatLine(l1, "RSSI:%d up:%s", rssi, b);
+      break;
+    }
+  }
+}
+
+// ===================== Dieu khien trang (nut nhan + IR) =====================
 static uint8_t page = 0;
+static bool autoRotate = LCD_AUTO_ROTATE ? true : false;
+static unsigned long lastPageSwitch = 0;
+static unsigned long peekUntil = 0;          // dang cho xem trang IR tam thoi
+static unsigned long lastUpdate = 0;
 static char shownLine0[LCD_COLS + 1] = "";
 static char shownLine1[LCD_COLS + 1] = "";
 
-// Chen chuoi vao cuoi buf (buf luon du 16 ky tu, khong ket thuc '\0')
-static void appendText(char* buf, uint8_t& pos, const char* text) {
-  while (*text && pos < LCD_COLS) buf[pos++] = *text++;
+// nut nhan
+static bool btnLevel = HIGH;
+static unsigned long btnChangedAt = 0;
+static bool btnDown = false;
+static bool btnLongFired = false;
+static unsigned long btnDownAt = 0;
+
+// IR greet
+static bool prevIr = false;
+static unsigned long beepOffAt = 0;
+
+static void gotoNextPage() {
+  page = (uint8_t)((page + 1) % LCD_PAGES);
+  lastPageSwitch = millis();
+  peekUntil = 0;
+  lastUpdate = 0;
+  Log.print(F("[LCD] Trang "));
+  Log.print(page + 1);
+  Log.print('/');
+  Log.print(LCD_PAGES);
+  Log.print(F(": "));
+  Log.println(PAGE_NAMES[page]);
 }
 
-static void appendNumber(char* buf, uint8_t& pos, float value, uint8_t decimals, const char* suffix) {
-  char tmp[12];
-  if (isnan(value)) snprintf(tmp, sizeof(tmp), "--");
-  else snprintf(tmp, sizeof(tmp), "%.*f", decimals, value);
-  appendText(buf, pos, tmp);
-  appendText(buf, pos, suffix);
-}
+static void handleButton() {
+  unsigned long now = millis();
+  bool level = digitalRead(PIN_BTN_LCD);
+  if (level != btnLevel) {
+    btnLevel = level;
+    btnChangedAt = now;
+  }
+  if (now - btnChangedAt < LCD_BTN_DEBOUNCE_MS) return;
 
-static void buildPage(char* l0, char* l1) {
-  memset(l0, ' ', LCD_COLS);
-  memset(l1, ' ', LCD_COLS);
-  l0[LCD_COLS] = '\0';
-  l1[LCD_COLS] = '\0';
-
-  GardenData s = sensors_get();
-  uint8_t p = 0;
-
-  if (page == 0) {
-    // Trang 0: nhiet do / do am KK + do am dat / muc nuoc
-    appendText(l0, p, "T:"); appendNumber(l0, p, s.temperature, 1, "C ");
-    appendText(l0, p, "H:"); appendNumber(l0, p, s.humidity, 0, "%");
-    p = 0;
-    appendText(l1, p, "S:"); appendNumber(l1, p, s.soilMoisture >= 0 ? s.soilMoisture : NAN, 0, "% ");
-    appendText(l1, p, "W:"); appendNumber(l1, p, s.waterLevel >= 0 ? s.waterLevel : NAN, 0, "%");
-  } else {
-    // Trang 1: cam bien hong ngoai + WiFi/MQTT + bom
-    appendText(l0, p, "IR:");
-    appendText(l0, p, s.irDetected ? "CO  " : "KHONG");
-    appendText(l0, p, " WIFI:");
-    appendText(l0, p, wifi_connected() ? "OK" : "--");
-    p = 0;
-    appendText(l1, p, "MQTT:");
-    appendText(l1, p, mqtt_connected() ? "OK" : "--");
-    appendText(l1, p, " PUMP:");
-    appendText(l1, p, pump_is_on() ? "ON" : "OFF");
+  bool pressed = (level == LOW);
+  if (pressed && !btnDown) {
+    btnDown = true;
+    btnDownAt = now;
+    btnLongFired = false;
+  } else if (!pressed && btnDown) {
+    btnDown = false;
+    if (!btnLongFired) gotoNextPage();   // nhan ngan -> trang ke tiep
+  } else if (pressed && btnDown && !btnLongFired && now - btnDownAt >= LCD_BTN_LONG_MS) {
+    btnLongFired = true;                 // nhan giu -> bat/tat tu dong xoay trang
+    autoRotate = !autoRotate;
+    lastPageSwitch = now;
+    Log.print(F("[LCD] Tu dong xoay trang: "));
+    Log.println(autoRotate ? F("BAT") : F("TAT"));
   }
 }
 
 // ===================== API =====================
 void lcd_init() {
   lcdBl = LCD_BACKLIGHT ? LCD_BIT_BL : 0;
+
+  pinMode(PIN_BTN_LCD, INPUT_PULLUP);
+  btnLevel = digitalRead(PIN_BTN_LCD);
+  btnChangedAt = millis();
 
   // Kiem tra bus I2C truoc khi quet: neu SDA/SCL bi keo LOW (module LCD cap sai/
   // day long) thi bo qua LCD de khong treo bus lam watchdog reset board.
@@ -158,13 +244,16 @@ void lcd_init() {
 
   lcd_hwInit();
   Log.print(F("[LCD] LCD 16x2 I2C tai dia chi 0x"));
-  Log.println(lcdAddr, HEX);
+  Log.print(lcdAddr, HEX);
+  Log.print(F(", nut chuyen trang GPIO"));
+  Log.println(PIN_BTN_LCD);
 
   shownLine0[0] = '\0';
   shownLine1[0] = '\0';
   lastUpdate = 0;
   lastPageSwitch = millis();
   page = 0;
+  prevIr = sensors_get().irDetected;
 }
 
 bool lcd_ok() {
@@ -172,20 +261,46 @@ bool lcd_ok() {
 }
 
 void lcd_update() {
+  unsigned long now = millis();
+
+  // IR vua phat hien nguoi -> bip ngan + LCD tu nhay sang trang IR 4s
+  GardenData s = sensors_get();
+  if (s.irDetected != prevIr) {
+    prevIr = s.irDetected;
+    if (s.irDetected) {
+      peekUntil = now + LCD_PEEK_MS;
+      lastUpdate = 0;
+#if LCD_BUZZER_MS > 0
+      digitalWrite(PIN_BUZZER, HIGH);
+      beepOffAt = now + LCD_BUZZER_MS;
+#endif
+    }
+  }
+#if LCD_BUZZER_MS > 0
+  if (beepOffAt != 0 && (long)(now - beepOffAt) >= 0) {
+    beepOffAt = 0;
+    digitalWrite(PIN_BUZZER, LOW);
+  }
+#endif
+
   if (!lcdFound) return;
 
-  unsigned long now = millis();
-  if (now - lastPageSwitch >= LCD_PAGE_MS) {
+  handleButton();
+
+  if (autoRotate && (long)(now - peekUntil) >= 0 && now - lastPageSwitch >= LCD_PAGE_MS) {
+    page = (uint8_t)((page + 1) % LCD_PAGES);
     lastPageSwitch = now;
-    page = (page + 1) % 2;
-    lastUpdate = 0;   // ve lai ngay khi doi trang
+    lastUpdate = 0;
   }
+
   if (now - lastUpdate < LCD_UPDATE_MS) return;
   lastUpdate = now;
 
+  uint8_t shown = ((long)(now - peekUntil) < 0) ? 1 : page;   // dang trong thoi gian peek trang IR
+
   char l0[LCD_COLS + 1];
   char l1[LCD_COLS + 1];
-  buildPage(l0, l1);
+  buildPage(shown, l0, l1);
 
   if (strcmp(l0, shownLine0) != 0) {
     lcd_printLine(0, l0);
