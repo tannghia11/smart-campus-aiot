@@ -298,13 +298,6 @@ static void handle_control(DynamicJsonDocument& doc) {
       manualUntil = 0;
       apply_auto_control();
       msg = "CHE DO AUTO " + device;
-    } else if (device == "presence") {
-      bool hasPerson = sensors_motion_active() || s.personNear;
-      data["presence"] = hasPerson;
-      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
-    } else if (device == "flame") {
-      data["flame"] = s.flame;
-      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
     } else {
       if (cmd == "light") relay_set_light(on); else relay_set_fan(on);
 
@@ -388,10 +381,10 @@ static void handle_control(DynamicJsonDocument& doc) {
     } else if (device == "presence") {
       bool hasPerson = sensors_motion_active() || s.personNear;
       data["presence"] = hasPerson;
-      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
+      msg = hasPerson ? "PHONG DANG CO NGUOI" : "PHONG KHONG CO NGUOI";
     } else if (device == "flame") {
       data["flame"] = s.flame;
-      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
+      msg = s.flame ? "CANH BAO PHAT HIEN CHAY" : "KHONG PHAT HIEN CHAY";
     } else {
       publish_ack(requestId, cmd, "REJECTED", "GET_SENSOR",
                   "KHONG RO THIET BI", "", JsonVariant());
@@ -412,13 +405,6 @@ static void handle_control(DynamicJsonDocument& doc) {
     if (modeField == "manual") {
       deviceMode = "manual";
       manualUntil = millis() + MANUAL_TIMEOUT_MS;
-    } else if (device == "presence") {
-      bool hasPerson = sensors_motion_active() || s.personNear;
-      data["presence"] = hasPerson;
-      msg = hasPerson ? F("PHONG DANG CO NGUOI") : F("PHONG KHONG CO NGUOI");
-    } else if (device == "flame") {
-      data["flame"] = s.flame;
-      msg = s.flame ? F("CANH BAO PHAT HIEN CHAY") : F("KHONG PHAT HIEN CHAY");
     } else {
       deviceMode = "auto";
       manualUntil = 0;

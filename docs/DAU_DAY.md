@@ -307,7 +307,7 @@ Tat ca chan khai bao tap trung trong `firmware/classroom_a101/config.h`:
 #define PIN_PIR            13
 #define PIN_MQ135          34     // phai la chan ADC (32-39)
 #define PIN_FLAME          27
-#define PIN_US_TRIG        12
+#define PIN_US_TRIG        14
 #define PIN_US_ECHO        5
 #define PIN_DOOR_SERVO     15
 #define PIN_RELAY_LIGHT    25

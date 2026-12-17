@@ -76,7 +76,7 @@
 #define PIN_PIR            13     // PIR HC-SR501: phat hien chuyen dong
 #define PIN_MQ135          34     // MQ135: khoi / chat luong khong khi (ADC1, chi input)
 #define PIN_FLAME          27     // Cam bien lua (digital out)
-#define PIN_US_TRIG        12
+#define PIN_US_TRIG        14
 #define PIN_US_ECHO        5
 
 #define PIN_DOOR_SERVO     15
@@ -116,7 +116,7 @@
 #define ALERT_BANNER_MS     10000UL   // dong canh bao giu tren OLED
 
 // ----------------------- Nguong logic AUTO -----------------------
-#define PRESENCE_TIMEOUT_MS   60000UL  // sau 60s khong co chuyen dong = khong con nguoi
+#define PRESENCE_TIMEOUT_MS   6000UL  // sau 6s khong co chuyen dong = khong con nguoi
 #define FAN_ON_AIR            60       // bat quat khi chi so khong khi >= 60/100
 #define FAN_OFF_AIR           50       // tat quat khi chi so khong khi <= 50/100
 #define MANUAL_TIMEOUT_MS     1800000UL // dieu khien tay 30 phut roi tu ve AUTO

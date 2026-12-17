@@ -15,6 +15,21 @@ static unsigned long lastMqttAttempt = 0;
 static void (*message_handler)(const String&, const String&) = nullptr;
 static void (*on_connect_cb)() = nullptr;
 
+static const char* mqttStateText(int rc) {
+  switch (rc) {
+    case -4: return "TIMEOUT (mang chan 8883 hoac TLS cham)";
+    case -3: return "CONNECTION_LOST";
+    case -2: return "CONNECT_FAILED (sai host/port hoac khong ra duoc mang)";
+    case -1: return "DISCONNECTED";
+    case 1: return "BAD_PROTOCOL";
+    case 2: return "BAD_CLIENT_ID";
+    case 3: return "SERVER_UNAVAILABLE";
+    case 4: return "BAD_USERNAME_PASSWORD";
+    case 5: return "NOT_AUTHORIZED (sai user/pass EMQX)";
+    default: return "UNKNOWN";
+  }
+}
+
 static void mqtt_callback(char* topic, byte* payload, unsigned int length) {
   String t(topic);
   String p;
@@ -48,6 +63,13 @@ void mqtt_ensure() {
   lastMqttAttempt = now;
   String clientId = String(NODE_ID) + "-" + String((uint32_t)ESP.getEfuseMac(), HEX);
 
+  Serial.print(F("[MQTT] Ket noi "));
+  Serial.print(MQTT_HOST);
+  Serial.print(':');
+  Serial.print(MQTT_PORT);
+  Serial.print(F(" clientId="));
+  Serial.println(clientId);
+
   bool connected = false;
   if (String(MQTT_USER).length() > 0) {
     connected = mqtt.connect(clientId.c_str(), MQTT_USER, MQTT_PASS);
@@ -58,11 +80,14 @@ void mqtt_ensure() {
   if (connected) {
     mqtt.subscribe(TOPIC_DISPLAY, 1);
     mqtt.subscribe(TOPIC_CONTROL, 1);
-    Serial.println(F("MQTT connected"));
+    Serial.println(F("[MQTT] Da ket noi broker"));
     if (on_connect_cb) on_connect_cb();
   } else {
-    Serial.print(F("MQTT failed, rc="));
-    Serial.println(mqtt.state());
+    Serial.print(F("[MQTT] That bai, rc="));
+    Serial.print(mqtt.state());
+    Serial.print(F(" ("));
+    Serial.print(mqttStateText(mqtt.state()));
+    Serial.println(')');
   }
 }
 
