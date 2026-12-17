@@ -114,6 +114,25 @@ def _migrate_schema() -> None:
                 log.info("Migration: them cot %s.%s", table, name)
 
 
+def warm_pool(count: int = 6) -> int:
+    """Mo san `count` ket noi de request dau tien khong phai bat tay TLS.
+
+    Moi lan bat tay toi TiDB ton ~300-500ms CPU/network; endpoint Dashboard mo
+    6 session song song nen lam san se giam ~1s cho request dau.
+    """
+    opened: list = []
+    try:
+        for _ in range(max(1, count)):
+            opened.append(engine.connect())
+    except Exception as exc:  # pragma: no cover - phu thuoc DB that
+        log.warning("Khong lam am pool duoc: %s", exc)
+    finally:
+        for conn in opened:
+            conn.close()  # tra ve pool, khong dong ket noi vat ly
+    log.info("Pool DB da lam am: %d ket noi", len(opened))
+    return len(opened)
+
+
 def ping_db() -> bool:
     try:
         with engine.connect() as conn:

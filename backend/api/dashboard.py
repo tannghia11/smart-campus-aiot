@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import asyncio
 import logging
+import time
 from typing import Any, Callable
 
 from fastapi import APIRouter, Depends
@@ -45,6 +46,14 @@ def _run(block: str, fn: Callable[[Session], Any]) -> Any:
         db.close()
 
 
+def _timed(block: str, fn: Callable[[Session], Any], timings: dict[str, float]) -> Any:
+    started = time.perf_counter()
+    try:
+        return _run(block, fn)
+    finally:
+        timings[block] = round((time.perf_counter() - started) * 1000, 1)
+
+
 async def _gather(ctx: AppContext) -> dict[str, Any]:
     blocks: dict[str, Callable[[Session], Any]] = {
         "status": lambda db: system_status(db, ctx),
@@ -62,15 +71,42 @@ async def _gather(ctx: AppContext) -> dict[str, Any]:
         ),
     }
     names = list(blocks)
+    timings: dict[str, float] = {}
     results = await asyncio.gather(
-        *(asyncio.to_thread(_run, name, blocks[name]) for name in names)
+        *(asyncio.to_thread(_timed, name, blocks[name], timings) for name in names)
     )
-    return dict(zip(names, results))
+    payload = dict(zip(names, results))
+    payload["_timing_ms"] = timings
+    return payload
+
+
+# Dashboard duoc refetch sau moi dot telemetry (WS da gop 1.5s), nhieu tab van
+# goi cung luc. Cache 2s de chi 1 request thuc su cham DB.
+_CACHE_TTL_SECONDS = 2.0
+_cache: dict[str, Any] = {"at": 0.0, "payload": None}
+_cache_lock = asyncio.Lock()
 
 
 @router.get("/api/dashboard")
-async def dashboard(ctx: AppContext = Depends(get_ctx)) -> dict:
-    return await _gather(ctx)
+async def dashboard(
+    timing: bool = False, ctx: AppContext = Depends(get_ctx)
+) -> dict:
+    started = time.monotonic()
+    cached = _cache["payload"]
+    if not timing and cached is not None and started - float(_cache["at"]) < _CACHE_TTL_SECONDS:
+        return cached
+
+    async with _cache_lock:
+        cached = _cache["payload"]
+        if not timing and cached is not None and time.monotonic() - float(_cache["at"]) < _CACHE_TTL_SECONDS:
+            return cached
+        payload = await _gather(ctx)
+        timings = payload.pop("_timing_ms", None)
+        _cache["payload"] = payload
+        _cache["at"] = time.monotonic()
+        if timing and timings:
+            return {**payload, "_timing_ms": timings}
+        return payload
 
 
 @router.get("/api/dashboard/garden")

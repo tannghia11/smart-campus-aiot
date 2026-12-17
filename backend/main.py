@@ -25,7 +25,7 @@ from .api import system as api_system
 from .api import users as api_users
 from .config import get_settings
 from .context import AppContext
-from .database import init_db, ping_db, session_scope
+from .database import init_db, ping_db, session_scope, warm_pool
 from .dispatch import register_handlers
 from .mqtt_bus import MQTTBus
 from .rules import check_offline_nodes
@@ -93,6 +93,9 @@ async def lifespan(app: FastAPI):
             init_db()
         except Exception:
             log.exception("Khong the tu dong tao bang")
+    # Lam am pool de request dau tien (nhat la GET /api/dashboard mo 6 session)
+    # khong phai bat tay TLS 6 lan.
+    warm_pool(6)
 
     ws = ConnectionManager()
     mqtt = MQTTBus(settings)
