@@ -6,6 +6,7 @@ import logging
 import time
 from typing import Any
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
@@ -76,8 +77,25 @@ def get_classroom(db: Session, room_id: str) -> ClassroomState:
     return row
 
 
+def get_classroom_with_node(db: Session, room_id: str) -> tuple[ClassroomState, Node | None]:
+    """Lay phong + node trong **1** query (JOIN) thay vi 2 round-trip."""
+    rid = normalize_room_id(room_id)
+    pair = db.execute(
+        select(ClassroomState, Node)
+        .outerjoin(Node, Node.node_id == ClassroomState.node_id)
+        .where(ClassroomState.room_id == rid)
+    ).first()
+    if pair is not None:
+        return pair[0], pair[1]
+    row = get_classroom(db, rid)  # tao moi neu chua co
+    return row, db.get(Node, row.node_id)
+
+
 def serialize_classroom(db: Session, row: ClassroomState) -> dict[str, Any]:
-    node = db.get(Node, row.node_id)
+    return serialize_classroom_with_node(row, db.get(Node, row.node_id))
+
+
+def serialize_classroom_with_node(row: ClassroomState, node: Node | None) -> dict[str, Any]:
     return {
         "room_id": row.room_id,
         "node_id": row.node_id,

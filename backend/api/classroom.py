@@ -12,12 +12,14 @@ from ..database import get_db
 from ..handlers.classroom import (
     apply_classroom_update,
     get_classroom,
+    get_classroom_with_node,
     lock_dashboard_mode,
     normalize_room_id,
     serialize_classroom,
+    serialize_classroom_with_node,
 )
 from ..handlers.common import now
-from ..models import ClassroomState
+from ..models import ClassroomState, Node
 from ..rules import send_command
 from ..topics import classroom_display_topic
 from .deps import get_ctx
@@ -51,15 +53,21 @@ def _result(row: ClassroomState, ok: bool, db: Session) -> dict:
 
 @router.get("")
 def list_classrooms(db: Session = Depends(get_db)) -> dict:
-    rows = db.execute(select(ClassroomState).order_by(ClassroomState.room_id)).scalars().all()
-    return {"items": [serialize_classroom(db, r) for r in rows]}
+    rows = db.execute(
+        select(ClassroomState, Node)
+        .outerjoin(Node, Node.node_id == ClassroomState.node_id)
+        .order_by(ClassroomState.room_id)
+    ).all()
+    return {"items": [serialize_classroom_with_node(row, node) for row, node in rows]}
 
 
 @router.get("/{room_id}")
 def get_classroom_state(room_id: str, db: Session = Depends(get_db)) -> dict:
-    row = get_classroom(db, room_id)
-    db.commit()
-    return serialize_classroom(db, row)
+    # 1 query JOIN (phong + node) thay vi 2 round-trip toi TiDB
+    row, node = get_classroom_with_node(db, room_id)
+    if db.new or db.dirty:
+        db.commit()  # chi commit khi vua tao phong moi (tranh 1 round-trip)
+    return serialize_classroom_with_node(row, node)
 
 
 @router.post("/{room_id}/control")
