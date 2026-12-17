@@ -1,22 +1,25 @@
 # Smart Garden Node (`garden-01`)
 
-Firmware ESP32 cho phân hệ **Smart Garden**, khớp hợp đồng MQTT backend và web:
-`https://smartcampus-orpin-two.vercel.app/` (trang Smart Garden).
+Firmware **ESP32-S3-WROOM-1 N16R8** (board ESP32-S3-CAM) cho phân hệ **Smart Garden**,
+khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel.app/`
+(trang Smart Garden).
 
 ## 1. Phần cứng
 
-| Thành phần | Chân ESP32 | Ghi chú |
+| Thành phần | Chân ESP32-S3 | Ghi chú |
 |---|---:|---|
-| DHT22 (nhiệt độ/độ ẩm) | GPIO4 | pull-up 10k lên 3V3 |
-| BH1750 (ánh sáng) | SDA 21 / SCL 22 | I2C, địa chỉ 0x23 |
-| Cảm biến độ ẩm đất | GPIO34 | analog, ADC1 (input-only) |
-| Cảm biến mực nước bồn | GPIO35 | analog, ADC1 (input-only) |
-| Relay máy bơm | GPIO26 | `RELAY_ACTIVE_LOW=true` (LOW = bật) |
-| Nút nhấn tại chỗ | GPIO27 | INPUT_PULLUP, nhấn xuống GND |
-| Buzzer | GPIO32 | tùy chọn |
-| LED cảnh báo | GPIO2 | LED onboard |
+| DHT22 (nhiệt độ/độ ẩm) | GPIO14 | pull-up 10k lên 3V3 |
+| BH1750 (ánh sáng) | SDA 41 / SCL 42 | I2C, địa chỉ 0x23 |
+| Cảm biến độ ẩm đất | GPIO1 | analog, **ADC1_CH0** |
+| Cảm biến mực nước bồn | GPIO2 | analog, **ADC1_CH1** |
+| Relay máy bơm | GPIO21 | `RELAY_ACTIVE_LOW=true` (LOW = bật) |
+| Nút nhấn tại chỗ | GPIO40 | INPUT_PULLUP, nhấn xuống GND |
+| Buzzer | GPIO47 | tùy chọn |
+| LED cảnh báo | GPIO48 | LED onboard (nhiều board là WS2812 - `digitalWrite` chỉ sáng mờ) |
 
-> Dùng GPIO34/35 (ADC1) vì ADC2 xung đột WiFi. Không cấp nguồn relay từ 3V3 ESP32.
+> Trên S3 **chỉ GPIO1–10 là ADC1** (chạy được khi WiFi bật); GPIO11–20 là ADC2 (không đọc được khi WiFi bật).
+> Đừng dùng GPIO0/3/45/46 (strapping), 19/20 (USB), 26–32 (flash/PSRAM), **35–37 (PSRAM octal của N16R8)**, 43/44 (UART0).
+> Cảm biến/bơm nối đất chung với ESP32; không cấp nguồn relay từ 3V3 ESP32.
 
 ## 2. Thư viện (Arduino IDE)
 
@@ -25,7 +28,16 @@ Firmware ESP32 cho phân hệ **Smart Garden**, khớp hợp đồng MQTT backen
 - PubSubClient
 - ArduinoJson (v6 hoặc v7)
 
-Board: **ESP32 Dev Module**.
+Board: **ESP32S3 Dev Module** (`esp32:esp32:esp32s3`), không phải board classic ESP32.
+
+| Mục Tools | Giá trị |
+|---|---|
+| Board | ESP32S3 Dev Module |
+| Flash Size | 16MB (64MB) |
+| PSRAM | **OPI PSRAM** (N16R8 là PSRAM octal) |
+| Flash Mode | QIO 80MHz |
+| Partition Scheme | Default 4MB (hoặc 16MB) |
+| **USB CDC On Boot** | **Enabled** nếu board chỉ có 1 cổng USB-C (Serial đi qua USB); board 2 cổng thì cắm cổng UART và để Disabled |
 
 ## 3. Cấu hình
 

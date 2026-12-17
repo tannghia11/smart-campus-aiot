@@ -1,7 +1,12 @@
 /*
  * =====================================================================
- *  SMART CAMPUS AIoT - SMART GARDEN NODE (ESP32)
+ *  SMART CAMPUS AIoT - SMART GARDEN NODE (ESP32-S3-WROOM-1 N16R8)
  *  Firmware 1.1.0
+ *
+ *  Board khi nap: "ESP32S3 Dev Module" (esp32:esp32:esp32s3)
+ *    Flash Size=16MB, PSRAM=OPI PSRAM, Flash Mode=QIO 80MHz,
+ *    USB CDC On Boot=Enabled (board 1 cong USB-C).
+ *  KHONG phai board classic ESP32 (WROOM-32) nua.
  *
  *  Chuc nang (khop web https://smartcampus-orpin-two.vercel.app/):
  *   - Cam bien: do am dat, DHT22 (nhiet do/do am KK), BH1750 (lux), muc nuoc bon
@@ -21,6 +26,10 @@
 
 #include <time.h>
 #include "config.h"
+
+#if !defined(CONFIG_IDF_TARGET_ESP32S3)
+#warning "garden_01: firmware viet cho ESP32-S3 (N16R8). Hay chon board ESP32S3 Dev Module (esp32:esp32:esp32s3)."
+#endif
 #include "wifi_manager.h"
 #include "mqtt_manager.h"
 #include "sensor_manager.h"

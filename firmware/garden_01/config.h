@@ -6,10 +6,18 @@
 #endif
 
 // =====================================================================
-//  SMART GARDEN - CAU HINH CHUNG (Node ESP32)
+//  SMART GARDEN - CAU HINH CHUNG (Node ESP32-S3)
+//  Board: ESP32-S3-WROOM-1 N16R8 (ESP32-S3-CAM) - 16MB flash + 8MB OPI PSRAM
 //  Node garden-01: do am dat, DHT22, BH1750, muc nuoc bon, relay bom tuoi.
 //  Hop dong dung voi backend (campus/garden/*) + web Smart Garden.
 //  Moi chan / nguong chi chinh o day, khong sua file khac.
+// =====================================================================
+//  NAP CODE: chon board "ESP32S3 Dev Module" (FQBN esp32:esp32:esp32s3)
+//    Flash Size     : 16MB
+//    PSRAM          : OPI PSRAM   (N16R8 = PSRAM octal)
+//    Flash Mode     : QIO 80MHz
+//    USB CDC On Boot: Enabled     (board 1 cong USB-C, Serial di qua USB)
+//  Board classic ESP32 (esp32:esp32:esp32) KHONG chay duoc chip S3.
 // =====================================================================
 
 // ----------------------- Danh tinh node -----------------------
@@ -58,28 +66,43 @@
 #define TOPIC_ACK          "campus/garden/ack"             // node -> Master (xac nhan lenh)
 #define TOPIC_ALERT        "campus/garden/alert"           // node -> Master (canh bao)
 
-// ----------------------- Chan cam bien / thiet bi (ESP32 DevKit) -----------------------
+// ----------------------- Chan cam bien / thiet bi (ESP32-S3 N16R8) -----------------------
+// KHONG dung tren N16R8:
+//   GPIO0/3/45/46  = strapping (boot / JTAG)
+//   GPIO19/20      = USB D-/D+
+//   GPIO26-32      = SPI flash + PSRAM (module)
+//   GPIO33/34      = khong dua ra chan module
+//   GPIO35-37      = PSRAM octal (R8) -> LAB CHET
+//   GPIO43/44      = UART0 TX/RX (boot log)
+//   GPIO1-2, 14, 21, 40-42, 47-48 = chan an toan dung duoc.
+// Camera/SD tren board CAM khong dung (khong goi esp_camera/SD) nen chan
+//  cam bien (4-13,15-18) va 14/21/38/39 van co the dung, nhung ta tranh.
+// ADC: tren S3 CHI GPIO1-10 la ADC1 (chay duoc khi WiFi bat);
+//      GPIO11-20 la ADC2 (KHONG doc duoc khi WiFi dang bat).
+//
 // Bus I2C: BH1750 (0x23)
-#define I2C_SDA            21
-#define I2C_SCL            22
+#define I2C_SDA            41
+#define I2C_SCL            42
 
-#define PIN_DHT            4      // DHT22: nhiet do / do am khong khi
+#define PIN_DHT            14     // DHT22: nhiet do / do am khong khi
 #define DHT_TYPE           DHT22
 
-#define PIN_SOIL           34     // Cam bien do am dat (analog, ADC1, input-only)
-#define PIN_WATER_LEVEL    35     // Cam bien muc nuoc bon (analog, ADC1, input-only)
+#define PIN_SOIL           1      // Cam bien do am dat (analog, ADC1_CH0)
+#define PIN_WATER_LEVEL    2      // Cam bien muc nuoc bon (analog, ADC1_CH1)
 
-#define PIN_RELAY_PUMP     26     // Relay may bom
+#define PIN_RELAY_PUMP     21     // Relay may bom
 #define RELAY_ACTIVE_LOW   true   // true: muc LOW = BAT bom (module relay pho bien)
 
-#define PIN_BTN_PUMP       27     // Nut nhan tai cho (INPUT_PULLUP, nhan = LOW)
+#define PIN_BTN_PUMP       40     // Nut nhan tai cho (INPUT_PULLUP, nhan = LOW)
 #define BUTTON_DEBOUNCE_MS 50
 
-#define PIN_BUZZER         32     // Buzzer bao dong / phan hoi (tuy chon)
-#define PIN_LED_ALERT      2      // LED trang thai tren board
+#define PIN_BUZZER         47     // Buzzer bao dong / phan hoi (tuy chon)
+#define PIN_LED_ALERT      48     // LED board (nhieu board la WS2812 - digitalWrite chi sang mo, tuy chon)
 
 // ----------------------- Hieu chuan cam bien analog -----------------------
-// Do gia tri ADC thuc te roi thay vao day.
+// Do gia tri ADC thuc te roi thay vao day (12 bit, 0..4095, attenuation 11dB/~3.1V).
+// LUU Y: 4 so duoi day do tren ESP32 classic - phai do lai bang lenh Serial `status`
+// tren board S3 nay truoc khi tin % do am dat / muc nuoc.
 // Do am dat: nhung kho trong khong khi -> SOIL_RAW_DRY; nhung trong nuoc -> SOIL_RAW_WET.
 #define SOIL_RAW_DRY       3200.0
 #define SOIL_RAW_WET       1400.0
