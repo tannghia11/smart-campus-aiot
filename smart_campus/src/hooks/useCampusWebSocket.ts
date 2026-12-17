@@ -5,6 +5,22 @@ import { useQueryClient } from '@tanstack/react-query';
 import { API_BASE_URL, clearToken, getToken } from '@/lib/api';
 
 const MAX_BACKOFF_MS = 30_000;
+// Telemetry ESP32 ve vai giay/lan; gop cac event trong 1.5s de khong refetch
+// lien tuc (moi lan refetch dashboard la 1 round-trip DB).
+const INVALIDATE_DEBOUNCE_MS = 1_500;
+
+/** Module nao can refetch khi nhan event (chi query dang mo moi refetch). */
+function modulesForEvent(type: string): string[] | null {
+  if (type.startsWith('parking.')) return ['parking', 'dashboard'];
+  if (type.startsWith('pool.')) return ['pool', 'dashboard'];
+  if (type.startsWith('garden.')) return ['garden', 'dashboard'];
+  if (type.startsWith('classroom.')) return ['classroom', 'dashboard'];
+  if (type.startsWith('alert.')) return ['alerts', 'dashboard'];
+  if (type.startsWith('node.') || type === 'mqtt.status' || type.startsWith('control.')) {
+    return ['dashboard', 'master'];
+  }
+  return null;
+}
 
 type CampusEventHandler = (type: string, payload: Record<string, unknown>) => void;
 const eventHandlers = new Set<CampusEventHandler>();
@@ -32,10 +48,30 @@ export function useCampusWebSocket(): { connected: boolean } {
   const [connected, setConnected] = useState(false);
   const attemptRef = useRef(0);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const pendingModulesRef = useRef<Set<string>>(new Set());
+  const flushTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     let socket: WebSocket | null = null;
     let disposed = false;
+
+    const pendingModules = pendingModulesRef.current;
+
+    const flushInvalidations = () => {
+      flushTimerRef.current = null;
+      if (disposed) return;
+      const modules = Array.from(pendingModules);
+      pendingModules.clear();
+      modules.forEach((module) => {
+        void queryClient.invalidateQueries({ queryKey: ['campus', module] });
+      });
+    };
+
+    const scheduleInvalidation = (modules: string[]) => {
+      modules.forEach((module) => pendingModules.add(module));
+      if (flushTimerRef.current) return;
+      flushTimerRef.current = setTimeout(flushInvalidations, INVALIDATE_DEBOUNCE_MS);
+    };
 
     const connect = () => {
       if (disposed) return;
@@ -56,53 +92,13 @@ export function useCampusWebSocket(): { connected: boolean } {
         try {
           const payload: unknown = JSON.parse(event.data);
           const record = payload && typeof payload === 'object' ? (payload as Record<string, unknown>) : null;
-          const candidates = record
-            ? [record.type, record.event, record.topic, record.subsystem]
-                .filter((value): value is string => typeof value === 'string')
-                .map((value) => value.toLowerCase())
-            : [String(event.data).toLowerCase()];
 
           const type = typeof record?.type === 'string' ? record.type : null;
-          const data = record && typeof record.data === 'object' && record.data ? (record.data as Record<string, unknown>) : record;
-          const roomId = data && typeof data.room_id === 'string' ? data.room_id : (data && typeof data.room === 'string' ? data.room : 'A101');
           if (type && record) eventHandlers.forEach((handler) => handler(type, record));
 
           if (!type) return;
-          if (type.startsWith('parking.')) {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'parking'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
-            return;
-          }
-          if (type.startsWith('pool.')) {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'pool'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
-            return;
-          }
-          if (type.startsWith('garden.')) {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'garden'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
-            return;
-          }
-          if (type.startsWith('classroom.') || type === 'classroom.update') {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'classroom'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'classroom'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'status'] });
-            if (typeof roomId === 'string' && roomId) {
-              void queryClient.invalidateQueries({ queryKey: ['campus', 'classroom'] });
-            }
-            return;
-          }
-          if (type.startsWith('alert.')) {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'alerts'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'alerts'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard', 'status'] });
-            return;
-          }
-          if (type.startsWith('node.') || type === 'mqtt.status' || type.startsWith('control.')) {
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'dashboard'] });
-            void queryClient.invalidateQueries({ queryKey: ['campus', 'master'] });
-            return;
-          }
+          const modules = modulesForEvent(type);
+          if (modules) scheduleInvalidation(modules);
         } catch {
           // ignore malformed frames
         }
@@ -142,6 +138,9 @@ export function useCampusWebSocket(): { connected: boolean } {
       disposed = true;
       if (timerRef.current) clearTimeout(timerRef.current);
       timerRef.current = null;
+      if (flushTimerRef.current) clearTimeout(flushTimerRef.current);
+      flushTimerRef.current = null;
+      pendingModules.clear();
       if (socket) {
         socket.onclose = null;
         socket.onerror = null;

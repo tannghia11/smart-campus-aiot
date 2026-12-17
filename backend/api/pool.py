@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel
-from sqlalchemy import func, select
+from sqlalchemy import func, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from ..context import AppContext
@@ -15,7 +15,7 @@ from ..handlers.common import day_start, iso
 from ..models import AuthAccount, ShowerSystemLog, SwimmingPoolLog
 from ..rules import send_command
 from ..security import require_controller
-from ..settings_store import get_text_setting, set_setting
+from ..settings_store import get_settings_map, set_setting
 from .deps import get_ctx
 
 router = APIRouter(prefix="/api/pool", tags=["Smart Swimming Pool"])
@@ -23,72 +23,63 @@ router = APIRouter(prefix="/api/pool", tags=["Smart Swimming Pool"])
 POOL_NODE_ID = "pool-01"
 
 
-def _count_today(db: Session, model: object, column: object, conditions: tuple = ()) -> int:
-    stmt = select(func.count()).select_from(model).where(column >= day_start(), *conditions)
-    return int(db.execute(stmt).scalar_one())
+# 1 cau SQL duy nhat: 5 so lieu trong ngay + ban ghi cuoi cua 2 bang.
+# Moi subquery chi tra toi da 1 dong nen chi phi thap, doi lai chi 1 round-trip
+# thay vi 10 lan di ve TiDB.
+_POOL_SUMMARY_SQL = text(
+    """
+    SELECT
+        (SELECT COUNT(*) FROM swimming_pool_logs WHERE recorded_at >= :today) AS entries_today,
+        (SELECT COUNT(*) FROM swimming_pool_logs
+          WHERE recorded_at >= :today AND access_result = 'granted') AS granted_today,
+        (SELECT COUNT(*) FROM swimming_pool_logs
+          WHERE recorded_at >= :today AND access_result = 'denied_height') AS denied_today,
+        (SELECT COUNT(*) FROM swimming_pool_logs
+          WHERE recorded_at >= :today AND pool_type = 'small') AS small_today,
+        (SELECT COUNT(*) FROM swimming_pool_logs
+          WHERE recorded_at >= :today AND pool_type = 'large') AS large_today,
+        (SELECT node_id FROM swimming_pool_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_node_id,
+        (SELECT height_cm FROM swimming_pool_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_height_cm,
+        (SELECT pool_type FROM swimming_pool_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_pool_type,
+        (SELECT gate_status FROM swimming_pool_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_gate_status,
+        (SELECT sprayer_state FROM shower_system_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_sprayer_state,
+        (SELECT person_detected FROM shower_system_logs
+          ORDER BY recorded_at DESC, id DESC LIMIT 1) AS last_person_detected
+    """
+)
 
 
 @router.get("/summary")
 def pool_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)) -> dict:
-    last_entry = db.execute(
-        select(SwimmingPoolLog)
-        .order_by(SwimmingPoolLog.recorded_at.desc(), SwimmingPoolLog.id.desc())
-        .limit(1)
-    ).scalar_one_or_none()
-    last_shower = db.execute(
-        select(ShowerSystemLog)
-        .order_by(ShowerSystemLog.recorded_at.desc(), ShowerSystemLog.id.desc())
-        .limit(1)
-    ).scalar_one_or_none()
+    row = db.execute(_POOL_SUMMARY_SQL, {"today": day_start()}).mappings().one()
 
-    gate_status = get_text_setting(
+    settings = get_settings_map(
         db,
-        "pool_gate_status",
-        last_entry.gate_status if last_entry else "closed",
+        ("pool_gate_status", "pool_sprayer_state", "pool_person_detected"),
+        {
+            "pool_gate_status": row["last_gate_status"] or "closed",
+            "pool_sprayer_state": row["last_sprayer_state"] or "off",
+            "pool_person_detected": "1" if row["last_person_detected"] else "0",
+        },
     )
-    sprayer_state = get_text_setting(
-        db,
-        "pool_sprayer_state",
-        last_shower.sprayer_state if last_shower else "off",
-    )
-    person_detected = get_text_setting(
-        db,
-        "pool_person_detected",
-        "1" if last_shower and last_shower.person_detected else "0",
-    ) == "1"
 
     return {
-        "node_id": (last_entry.node_id if last_entry else None) or POOL_NODE_ID,
-        "gate_status": gate_status,
-        "sprayer_state": sprayer_state,
-        "person_detected": person_detected,
-        "last_height_cm": float(last_entry.height_cm) if last_entry else None,
-        "last_pool_type": last_entry.pool_type if last_entry else None,
-        "entries_today": _count_today(db, SwimmingPoolLog, SwimmingPoolLog.recorded_at),
-        "granted_today": _count_today(
-            db,
-            SwimmingPoolLog,
-            SwimmingPoolLog.recorded_at,
-            (SwimmingPoolLog.access_result == "granted",),
-        ),
-        "denied_today": _count_today(
-            db,
-            SwimmingPoolLog,
-            SwimmingPoolLog.recorded_at,
-            (SwimmingPoolLog.access_result == "denied_height",),
-        ),
-        "small_today": _count_today(
-            db,
-            SwimmingPoolLog,
-            SwimmingPoolLog.recorded_at,
-            (SwimmingPoolLog.pool_type == "small",),
-        ),
-        "large_today": _count_today(
-            db,
-            SwimmingPoolLog,
-            SwimmingPoolLog.recorded_at,
-            (SwimmingPoolLog.pool_type == "large",),
-        ),
+        "node_id": row["last_node_id"] or POOL_NODE_ID,
+        "gate_status": settings["pool_gate_status"],
+        "sprayer_state": settings["pool_sprayer_state"],
+        "person_detected": settings["pool_person_detected"] == "1",
+        "last_height_cm": float(row["last_height_cm"]) if row["last_height_cm"] is not None else None,
+        "last_pool_type": row["last_pool_type"],
+        "entries_today": int(row["entries_today"] or 0),
+        "granted_today": int(row["granted_today"] or 0),
+        "denied_today": int(row["denied_today"] or 0),
+        "small_today": int(row["small_today"] or 0),
+        "large_today": int(row["large_today"] or 0),
     }
 
 
@@ -161,8 +152,13 @@ def pool_control(
     if payload.gate is None and payload.sprayer is None:
         raise HTTPException(status_code=422, detail="Can it nhat gate hoac sprayer")
 
-    gate_status = get_text_setting(db, "pool_gate_status", "closed")
-    sprayer_state = get_text_setting(db, "pool_sprayer_state", "off")
+    current = get_settings_map(
+        db,
+        ("pool_gate_status", "pool_sprayer_state"),
+        {"pool_gate_status": "closed", "pool_sprayer_state": "off"},
+    )
+    gate_status = current["pool_gate_status"]
+    sprayer_state = current["pool_sprayer_state"]
     commands: list[dict] = []
 
     if payload.gate is not None:

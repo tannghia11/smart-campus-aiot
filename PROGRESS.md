@@ -131,7 +131,19 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 0. **Cloud da chay that**: Vercel `https://smartcampus-ntn10.vercel.app`,
    Render `https://smart-campus-aiot-4p8v.onrender.com`, TiDB `campus_iot`,
    EMQX `o0057f6f.ala.us-east-1.emqxsl.com:8883`. Backend da chuyen tu Railway
-   sang Render; dashboard load tung phan va toi uu invalidate WS.
+   sang Render.
+
+   **Do tre (da sua 2026-12-17)**: moi round-trip toi TiDB (Singapore) ton
+   ~200-330ms; API cu chay 5-10 query tuan tu nen `/api/system/status` 1.7s,
+   `/api/pool/summary` 2.0s, trang Tong quan goi 6 request (~29 round-trip).
+   Da gop query (status 8->1, pool 10->2, parking 5->2, garden N+1->1,
+   alerts 5->2) va them `GET /api/dashboard` tra 6 khoi trong 1 request chay
+   song song; WS chi invalidate dung module va gop event 1.5s; them
+   `.github/workflows/keep-alive.yml` de Render free khong spin down.
+   **Con phai lam khi deploy**: `render.yaml` da dat `region: singapore` nhung
+   Render khong cho doi region service da tao - phai tao service moi (URL moi)
+   roi cap nhat `NEXT_PUBLIC_API_URL` tren Vercel, `CORS_ORIGINS` va bien
+   `BACKEND_URL` cua workflow keep-alive.
 1. **Nap firmware that** cho 4 node core: master, parking-01, pool-01,
    garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** master da duoc gop vao
    `firmware/classroom_a101` (TLS/auth + `SHARED_MASTER=1`); van can source

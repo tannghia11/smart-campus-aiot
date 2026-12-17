@@ -1,0 +1,29 @@
+name: keep-alive
+
+# Render free plan tu ngu (spin down) sau ~15 phut khong co request, lan dau
+# quay lai mat 30-60s. Ping /api/health moi 10 phut de giu instance thuc.
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Ping backend health
+        run: |
+          URL="${BACKEND_URL%/}/api/health"
+          for attempt in 1 2 3; do
+            code=$(curl -s -o /tmp/health.json -w "%{http_code}" --max-time 90 "$URL" || echo 000)
+            echo "attempt $attempt -> HTTP $code"
+            cat /tmp/health.json 2>/dev/null || true
+            echo
+            if [ "$code" = "200" ]; then exit 0; fi
+            sleep 20
+          done
+          echo "Backend khong phan hoi 200 sau 3 lan thu"
+          exit 1
+        env:
+          BACKEND_URL: ${{ vars.BACKEND_URL || 'https://smart-campus-aiot-4p8v.onrender.com' }}

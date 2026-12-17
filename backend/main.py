@@ -16,6 +16,7 @@ from fastapi.staticfiles import StaticFiles
 from .api import assistant as api_assistant
 from .api import auth as api_auth
 from .api import classroom as api_classroom
+from .api import dashboard as api_dashboard
 from .api import garden as api_garden
 from .api import parking as api_parking
 from .api import pool as api_pool
@@ -144,6 +145,7 @@ app.add_middleware(
 
 app.include_router(api_system.router)
 app.include_router(api_system.ws_router)
+app.include_router(api_dashboard.router)
 app.include_router(api_auth.router)
 app.include_router(api_users.router)
 app.include_router(api_settings.router)

@@ -6,7 +6,7 @@ from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
 from pydantic import BaseModel
-from sqlalchemy import desc, func, or_, select
+from sqlalchemy import desc, func, or_, select, text
 from sqlalchemy.orm import Session, joinedload
 
 from ..context import AppContext
@@ -18,6 +18,21 @@ from ..security import require_controller
 from .deps import get_ctx
 
 router = APIRouter(prefix="/api/parking", tags=["Smart Parking"])
+
+# 4 so lieu trong ngay trong 1 round-trip (truoc day la 4 query rieng).
+_PARKING_TODAY_SQL = text(
+    """
+    SELECT
+        (SELECT COUNT(*) FROM parking_logs
+          WHERE event = 'entry' AND event_time >= :today) AS entries_today,
+        (SELECT COUNT(*) FROM parking_logs
+          WHERE event = 'exit' AND event_time >= :today) AS exits_today,
+        (SELECT COUNT(*) FROM parking_logs
+          WHERE auth_result = 'denied' AND event_time >= :today) AS denied_today,
+        (SELECT COALESCE(SUM(fee), 0) FROM parking_logs
+          WHERE event = 'exit' AND event_time >= :today) AS revenue_today
+    """
+)
 
 
 def _serialize_log(row: ParkingLog) -> dict:
@@ -48,46 +63,34 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
     today = day_start()
     capacity = ctx.settings.parking_capacity
 
-    inside = db.execute(
-        select(ParkingLog).where(
-            ParkingLog.event == "entry", ParkingLog.exit_time.is_(None)
+    # Xe dang trong bai, gom theo loai (1 query thay vi keo het ban ghi ve Python)
+    inside_rows = db.execute(
+        select(
+            ParkingLog.user_type,
+            func.count(ParkingLog.id),
         )
-    ).scalars().all()
-
-    entries_today = db.execute(
-        select(func.count(ParkingLog.id)).where(
-            ParkingLog.event == "entry", ParkingLog.event_time >= today
-        )
-    ).scalar_one()
-    exits_today = db.execute(
-        select(func.count(ParkingLog.id)).where(
-            ParkingLog.event == "exit", ParkingLog.event_time >= today
-        )
-    ).scalar_one()
-    denied_today = db.execute(
-        select(func.count(ParkingLog.id)).where(
-            ParkingLog.auth_result == "denied", ParkingLog.event_time >= today
-        )
-    ).scalar_one()
-    revenue_today = db.execute(
-        select(func.coalesce(func.sum(ParkingLog.fee), 0)).where(
-            ParkingLog.event == "exit", ParkingLog.event_time >= today
-        )
-    ).scalar_one()
+        .where(ParkingLog.event == "entry", ParkingLog.exit_time.is_(None))
+        .group_by(ParkingLog.user_type)
+    ).all()
 
     by_type: dict[str, int] = {}
-    for row in inside:
-        key = row.user_type or "unknown"
-        by_type[key] = by_type.get(key, 0) + 1
+    inside_now = 0
+    for user_type, count in inside_rows:
+        key = user_type or "unknown"
+        number = int(count)
+        by_type[key] = by_type.get(key, 0) + number
+        inside_now += number
+
+    today_row = db.execute(_PARKING_TODAY_SQL, {"today": today}).mappings().one()
 
     return {
-        "inside_now": len(inside),
+        "inside_now": inside_now,
         "capacity": capacity,
-        "occupancy_pct": round(len(inside) / capacity * 100, 1) if capacity else 0.0,
-        "entries_today": int(entries_today),
-        "exits_today": int(exits_today),
-        "denied_today": int(denied_today),
-        "revenue_today": float(revenue_today or 0),
+        "occupancy_pct": round(inside_now / capacity * 100, 1) if capacity else 0.0,
+        "entries_today": int(today_row["entries_today"] or 0),
+        "exits_today": int(today_row["exits_today"] or 0),
+        "denied_today": int(today_row["denied_today"] or 0),
+        "revenue_today": float(today_row["revenue_today"] or 0),
         "by_user_type": by_type,
     }
 

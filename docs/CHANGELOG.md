@@ -5,6 +5,35 @@
 
 ---
 
+## [2026-12-17] - Giam do tre Dashboard: gop query + endpoint tong hop
+
+Moi API truoc day chay nhieu query **tuan tu** tren ket noi TLS toi TiDB
+(~200-330ms/round-trip) nen `/api/system/status` mat 1.7s, `/api/pool/summary`
+2.0s, va trang Tong quan goi 6 endpoint rieng (~29 round-trip/lan tai).
+
+### [Them]
+- `GET /api/dashboard`: tra 6 khoi (status/nodes/parking/pool/classroom/alerts)
+  trong **1 request**, chay song song bang thread rieng (moi khoi 1 session DB).
+- `GET /api/dashboard/garden`: khoi phu cho trang Garden.
+- `settings_store.get_settings_map()`: doc nhieu setting trong 1 query.
+- `.github/workflows/keep-alive.yml`: ping `/api/health` moi 10 phut de Render
+  free plan khong bi spin down (truoc do request dau tien sau khi ngu mat 30-60s).
+
+### [Sua]
+- `system_status`: 8 query COUNT -> **1** cau `UNION ALL` (1.7s -> ~0.4s).
+- `pool_summary`: 10 query -> **2** (1 cau gop + 1 lan doc settings) (2.0s -> ~0.5s).
+- `parking_summary`: 5 query -> **2** (GROUP BY + 1 cau gop so lieu ngay).
+- `garden_summary`: N+1 (1 + 2 x so node) -> **1** query JOIN + `ROW_NUMBER()`.
+- `list_alerts`: 5 query dem -> **2** (1 danh sach + 1 cau gop counts).
+- `pool_control`: doc 2 setting bang 1 query thay vi 2.
+- Frontend `DashboardClient`: 6 `useQuery` -> 1 `useQuery(['campus','dashboard'])`
+  goi `/api/dashboard`.
+- `useCampusWebSocket`: chi invalidate dung module cua event va **gop event trong
+  1.5s** (truoc day moi goi telemetry deu refetch dashboard 1.7-2.2s).
+- `render.yaml`: dat `region: singapore` (gan TiDB ap-southeast-1).
+
+---
+
 ## [2026-12-07] - Bo simulator, chuyen hoan toan sang phan cung that
 
 ### [Xoa]

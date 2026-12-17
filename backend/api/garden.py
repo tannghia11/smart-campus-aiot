@@ -6,7 +6,7 @@ from datetime import timedelta
 
 from fastapi import APIRouter, Depends, HTTPException, Query
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, select
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
@@ -18,6 +18,59 @@ from ..security import require_controller
 from .deps import get_ctx
 
 router = APIRouter(prefix="/api/garden", tags=["Smart Garden"])
+
+
+def _serialize_latest_row(row: dict) -> dict:
+    """Chuyen dong ket qua cua query gop thanh cung shape nhu _serialize()."""
+    return {
+        "id": row["latest_id"],
+        "node_id": row["node_id"],
+        "soil_moisture": float(row["soil_moisture"]) if row["soil_moisture"] is not None else None,
+        "temperature": float(row["temperature"]) if row["temperature"] is not None else None,
+        "humidity": float(row["humidity"]) if row["humidity"] is not None else None,
+        "light_intensity": float(row["light_intensity"]) if row["light_intensity"] is not None else None,
+        "water_level": float(row["water_level"]) if row["water_level"] is not None else None,
+        "pump_state": row["garden_pump_state"],
+        "pump_mode": row["garden_pump_mode"],
+        "recorded_at": iso(row["garden_recorded_at"]),
+    }
+
+
+# 1 round-trip: moi node + ban ghi garden_logs moi nhat cua node do.
+_GARDEN_SUMMARY_SQL = text(
+    """
+    SELECT
+        gn.node_id,
+        gn.zone_name,
+        gn.mode,
+        gn.pump_state,
+        gn.soil_threshold,
+        gn.last_watered_at,
+        gl.id AS latest_id,
+        gl.soil_moisture,
+        gl.temperature,
+        gl.humidity,
+        gl.light_intensity,
+        gl.water_level,
+        gl.pump_state AS garden_pump_state,
+        gl.pump_mode AS garden_pump_mode,
+        gl.recorded_at AS garden_recorded_at
+    FROM garden_nodes AS gn
+    LEFT JOIN (
+        SELECT * FROM (
+            SELECT
+                logs.*,
+                ROW_NUMBER() OVER (
+                    PARTITION BY logs.node_id
+                    ORDER BY logs.recorded_at DESC, logs.id DESC
+                ) AS rn
+            FROM garden_logs AS logs
+        ) AS ranked
+        WHERE ranked.rn = 1
+    ) AS gl ON gl.node_id = gn.node_id
+    ORDER BY gn.node_id
+    """
+)
 
 
 def _serialize(row: GardenLog) -> dict:
@@ -37,30 +90,23 @@ def _serialize(row: GardenLog) -> dict:
 
 @router.get("/summary")
 def garden_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)) -> dict:
-    node_ids = db.execute(
-        select(GardenNode.node_id)
-    ).scalars().all()
+    rows = db.execute(_GARDEN_SUMMARY_SQL).mappings().all()
 
     zones: list[dict] = []
-    for node_id in node_ids:
-        latest = db.execute(
-            select(GardenLog)
-            .where(GardenLog.node_id == node_id)
-            .order_by(desc(GardenLog.recorded_at))
-            .limit(1)
-        ).scalar_one_or_none()
-        cfg = db.execute(
-            select(GardenNode).where(GardenNode.node_id == node_id)
-        ).scalar_one_or_none()
+    for row in rows:
         zones.append(
             {
-                "node_id": node_id,
-                "zone_name": cfg.zone_name if cfg else node_id,
-                "mode": cfg.mode if cfg else "auto",
-                "pump_state": cfg.pump_state if cfg else "off",
-                "soil_threshold": float(cfg.soil_threshold) if cfg and cfg.soil_threshold is not None else ctx.settings.garden_soil_min,
-                "last_watered_at": iso(cfg.last_watered_at) if cfg else None,
-                "latest": _serialize(latest) if latest else None,
+                "node_id": row["node_id"],
+                "zone_name": row["zone_name"] or row["node_id"],
+                "mode": row["mode"] or "auto",
+                "pump_state": row["pump_state"] or "off",
+                "soil_threshold": (
+                    float(row["soil_threshold"])
+                    if row["soil_threshold"] is not None
+                    else ctx.settings.garden_soil_min
+                ),
+                "last_watered_at": iso(row["last_watered_at"]),
+                "latest": _serialize_latest_row(row) if row["latest_id"] is not None else None,
             }
         )
 

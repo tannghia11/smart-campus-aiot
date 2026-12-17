@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from collections.abc import Sequence
 from datetime import datetime
 from typing import Any
 
@@ -34,6 +35,28 @@ def get_raw_setting(db: Session, key: str) -> str | None:
     except SQLAlchemyError:
         return None
     return str(value) if value is not None else None
+
+
+def get_settings_map(
+    db: Session, keys: "Sequence[str] | tuple[str, ...]", defaults: dict[str, Any]
+) -> dict[str, str]:
+    """Doc nhieu setting trong **1** round-trip DB (thay vi 1 query moi key)."""
+    wanted = list(dict.fromkeys(keys))
+    result = {key: str(defaults.get(key, "")) for key in wanted}
+    if not wanted:
+        return result
+    try:
+        rows = db.execute(
+            select(SystemSetting.setting_key, SystemSetting.setting_value).where(
+                SystemSetting.setting_key.in_(wanted)
+            )
+        ).all()
+    except SQLAlchemyError:
+        return result
+    for key, value in rows:
+        if value is not None:
+            result[str(key)] = str(value)
+    return result
 
 
 def get_float_setting(db: Session, key: str, default: float) -> float:
@@ -74,10 +97,14 @@ def config_defaults(settings: Settings | None = None) -> dict[str, float]:
 
 def get_public_settings(db: Session, settings: Settings | None = None) -> dict[str, float]:
     defaults = config_defaults(settings)
-    return {
-        key: get_float_setting(db, key, defaults[key])
-        for key in _PUBLIC_KEYS
-    }
+    raw = get_settings_map(db, _PUBLIC_KEYS, defaults)
+    result: dict[str, float] = {}
+    for key in _PUBLIC_KEYS:
+        try:
+            result[key] = float(raw[key])
+        except (TypeError, ValueError):
+            result[key] = float(defaults[key])
+    return result
 
 
 def update_public_settings(
@@ -103,6 +130,7 @@ __all__ = [
     "get_raw_setting",
     "get_float_setting",
     "get_text_setting",
+    "get_settings_map",
     "set_setting",
     "config_defaults",
     "get_public_settings",

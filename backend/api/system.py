@@ -5,10 +5,9 @@ from __future__ import annotations
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
-from sqlalchemy import case, desc, func, select
+from sqlalchemy import desc, select, text
 from sqlalchemy.orm import Session
 
-from .. import models as m
 from ..context import AppContext
 from ..database import get_db
 from ..handlers.common import iso, now
@@ -17,6 +16,43 @@ from ..security import require_controller
 from .deps import get_ctx
 
 router = APIRouter(tags=["System"])
+
+# Moi round-trip toi TiDB ton ~200-330ms (Render US <-> TiDB Singapore), nen gop
+# nhieu COUNT vao 1 cau SQL de chi tra 1 lan di ve.
+_ALERT_COUNTS_SQL = text(
+    """
+    SELECT
+        COUNT(*) AS total,
+        COALESCE(SUM(acknowledged = 0), 0) AS unacknowledged,
+        COALESCE(SUM(acknowledged = 0 AND level = 'critical'), 0) AS critical,
+        COALESCE(SUM(acknowledged = 0 AND level = 'warning'), 0) AS warning
+    FROM alerts
+    """
+)
+
+_COUNT_KEYS = (
+    "users",
+    "parking_logs",
+    "swimming_pool_logs",
+    "shower_system_logs",
+    "garden_logs",
+    "classrooms",
+    "alerts",
+)
+
+_SYSTEM_COUNTS_SQL = text(
+    """
+    SELECT 'users' AS name, COUNT(*) AS total FROM users
+    UNION ALL SELECT 'parking_logs', COUNT(*) FROM parking_logs
+    UNION ALL SELECT 'swimming_pool_logs', COUNT(*) FROM swimming_pool_logs
+    UNION ALL SELECT 'shower_system_logs', COUNT(*) FROM shower_system_logs
+    UNION ALL SELECT 'garden_logs', COUNT(*) FROM garden_logs
+    UNION ALL SELECT 'classrooms', COUNT(*) FROM classroom_states
+    UNION ALL SELECT 'alerts', COUNT(*) FROM alerts
+    UNION ALL SELECT 'nodes_total', COUNT(*) FROM nodes
+    UNION ALL SELECT 'nodes_online', COALESCE(SUM(status = 'online'), 0) FROM nodes
+    """
+)
 
 
 # ------------------------------------------------------------------- Alerts
@@ -38,24 +74,10 @@ def list_alerts(
         stmt = stmt.where(Alert.acknowledged.is_(acknowledged))
     rows = db.execute(stmt.order_by(desc(Alert.id)).limit(limit).offset(offset)).scalars().all()
 
-    counts = {
-        "total": db.execute(select(func.count(Alert.id))).scalar_one(),
-        "unacknowledged": db.execute(
-            select(func.count(Alert.id)).where(Alert.acknowledged.is_(False))
-        ).scalar_one(),
-        "critical": db.execute(
-            select(func.count(Alert.id)).where(
-                Alert.level == "critical", Alert.acknowledged.is_(False)
-            )
-        ).scalar_one(),
-        "warning": db.execute(
-            select(func.count(Alert.id)).where(
-                Alert.level == "warning", Alert.acknowledged.is_(False)
-            )
-        ).scalar_one(),
-    }
+    row = db.execute(_ALERT_COUNTS_SQL).mappings().one()
+    counts = {key: int(row[key] or 0) for key in ("total", "unacknowledged", "critical", "warning")}
     return {
-        "counts": {k: int(v) for k, v in counts.items()},
+        "counts": counts,
         "items": [
             {
                 "id": a.id,
@@ -129,21 +151,12 @@ def delete_alert(
 def system_status(
     db: Session = Depends(get_db), ctx: AppContext = Depends(get_ctx)
 ) -> dict:
-    counts = {
-        "users": int(db.execute(select(func.count()).select_from(m.User)).scalar_one()),
-        "parking_logs": int(db.execute(select(func.count()).select_from(m.ParkingLog)).scalar_one()),
-        "swimming_pool_logs": int(db.execute(select(func.count()).select_from(m.SwimmingPoolLog)).scalar_one()),
-        "shower_system_logs": int(db.execute(select(func.count()).select_from(m.ShowerSystemLog)).scalar_one()),
-        "garden_logs": int(db.execute(select(func.count()).select_from(m.GardenLog)).scalar_one()),
-        "classrooms": int(db.execute(select(func.count()).select_from(m.ClassroomState)).scalar_one()),
-        "alerts": int(db.execute(select(func.count()).select_from(m.Alert)).scalar_one()),
+    # 1 round-trip duy nhat cho ca 7 bang + 2 so lieu node
+    totals = {
+        str(row["name"]): int(row["total"] or 0)
+        for row in db.execute(_SYSTEM_COUNTS_SQL).mappings().all()
     }
-    node_counts = db.execute(
-        select(
-            func.count(Node.node_id),
-            func.coalesce(func.sum(case((Node.status == "online", 1), else_=0)), 0),
-        )
-    ).one()
+    counts = {key: totals.get(key, 0) for key in _COUNT_KEYS}
     return {
         "app": ctx.settings.app_name,
         "mqtt": ctx.mqtt.stats(),
@@ -155,8 +168,8 @@ def system_status(
         "uptime_seconds": int((now() - ctx.started_at).total_seconds()),
         "started_at": iso(ctx.started_at),
         "counts": counts,
-        "nodes_online": int(node_counts[1] or 0),
-        "nodes_total": int(node_counts[0] or 0),
+        "nodes_online": totals.get("nodes_online", 0),
+        "nodes_total": totals.get("nodes_total", 0),
         "dashboards_connected": ctx.ws.count,
         "server_time": iso(now()),
     }

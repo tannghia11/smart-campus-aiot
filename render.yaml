@@ -4,6 +4,8 @@ services:
     name: smart-campus-backend
     runtime: docker
     plan: free
+    # Dat gan TiDB (ap-southeast-1) de moi round-trip DB bot ~200ms
+    region: singapore
     healthCheckPath: /api/health
     envVars:
       - key: APP_NAME

@@ -37,6 +37,13 @@ interface DashboardData {
 
 const NODE_IDS = ['master', 'parking-01', 'pool-01', 'garden-01', 'classroom_a101'] as const;
 
+/** Khoi loi cua 1 vung khi backend khong tra ve duoc. */
+type DashboardBlockError = { error: string };
+
+function isBlockError(block: unknown): block is DashboardBlockError {
+  return !!block && typeof block === 'object' && typeof (block as { error?: unknown }).error === 'string';
+}
+
 function levelTone(level: string): 'red' | 'amber' | 'sky' {
   if (level.toLowerCase() === 'critical') return 'red';
   if (level.toLowerCase() === 'warning') return 'amber';
@@ -50,28 +57,26 @@ export function DashboardClient({
   onNavigate: (module: WorkspaceModuleId) => void;
   wsConnected: boolean;
 }) {
-  const statusQ = useQuery<SystemStatus>({ queryKey: ['campus', 'dashboard', 'status'], queryFn: () => api.get('/api/system/status'), staleTime: 30_000 });
-  const nodesQ = useQuery<NodesResponse>({ queryKey: ['campus', 'dashboard', 'nodes'], queryFn: () => api.get('/api/nodes'), staleTime: 30_000 });
-  const parkingQ = useQuery<ParkingSummary>({ queryKey: ['campus', 'dashboard', 'parking'], queryFn: () => api.get('/api/parking/summary'), staleTime: 30_000 });
-  const poolQ = useQuery<PoolSummary>({ queryKey: ['campus', 'dashboard', 'pool'], queryFn: () => api.get('/api/pool/summary'), staleTime: 30_000 });
-  const classroomQ = useQuery<ClassroomState>({ queryKey: ['campus', 'dashboard', 'classroom'], queryFn: () => api.classroom.get('A101'), staleTime: 30_000 });
-  const alertsQ = useQuery<AlertsResponse>({ queryKey: ['campus', 'dashboard', 'alerts'], queryFn: () => api.get('/api/alerts', { limit: 5 }), staleTime: 30_000 });
+  // 1 request duy nhat: backend chay 6 khoi song song (~0.5s) thay vi 6 request
+  // rieng tu trinh duyet (6 ket noi TLS + CORS = ~2.5-3s).
+  const dashboardQ = useQuery<DashboardData>({
+    queryKey: ['campus', 'dashboard'],
+    queryFn: () => api.get('/api/dashboard'),
+    staleTime: 30_000,
+  });
 
-  const queries = [statusQ, nodesQ, parkingQ, poolQ, classroomQ, alertsQ];
-  const hasAnyData = queries.some((q) => q.data);
-  const firstError = queries.find((q) => q.isError)?.error;
-
-  if (!hasAnyData && queries.some((q) => q.isPending)) return <ModuleLoading title="Tổng quan Campus" />;
-  if (firstError && !hasAnyData) {
-    return <ModuleError message={toErrorMessage(firstError)} onRetry={() => { void statusQ.refetch(); void nodesQ.refetch(); void parkingQ.refetch(); void poolQ.refetch(); void classroomQ.refetch(); void alertsQ.refetch(); }} />;
+  if (dashboardQ.isPending) return <ModuleLoading title="Tổng quan Campus" />;
+  if (dashboardQ.isError && !dashboardQ.data) {
+    return <ModuleError message={toErrorMessage(dashboardQ.error)} onRetry={() => void dashboardQ.refetch()} />;
   }
 
-  const status = statusQ.data;
-  const nodes = nodesQ.data;
-  const parking = parkingQ.data;
-  const pool = poolQ.data;
-  const classroom = classroomQ.data;
-  const alerts = alertsQ.data;
+  const raw = dashboardQ.data;
+  const status = isBlockError(raw?.status) ? undefined : raw?.status;
+  const nodes = isBlockError(raw?.nodes) ? undefined : raw?.nodes;
+  const parking = isBlockError(raw?.parking) ? undefined : raw?.parking;
+  const pool = isBlockError(raw?.pool) ? undefined : raw?.pool;
+  const classroom = isBlockError(raw?.classroom) ? undefined : raw?.classroom;
+  const alerts = isBlockError(raw?.alerts) ? undefined : raw?.alerts;
 
   return (
     <>
