@@ -8,7 +8,7 @@ khớp hợp đồng MQTT backend và web: `https://smartcampus-orpin-two.vercel
 
 | Thành phần | Chân ESP32-S3 | Ghi chú |
 |---|---:|---|
-| DHT22 (nhiệt độ/độ ẩm) | GPIO14 | pull-up 10k lên 3V3 |
+| DHT11 (mặc định) hoặc DHT22 | GPIO14 | pull-up 10k lên 3V3; đổi loại bằng `DHT_TYPE` trong `config.h` (hoặc `config.local.h`) |
 | BH1750 (ánh sáng) | SDA 41 / SCL 42 | I2C, địa chỉ 0x23 |
 | Cảm biến độ ẩm đất | GPIO1 | analog, **ADC1_CH0** |
 | Cảm biến mực nước bồn | GPIO2 | analog, **ADC1_CH1** |

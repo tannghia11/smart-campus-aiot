@@ -84,8 +84,14 @@
 #define I2C_SDA            41
 #define I2C_SCL            42
 
-#define PIN_DHT            14     // DHT22: nhiet do / do am khong khi
-#define DHT_TYPE           DHT22
+#define PIN_DHT            14     // DHT11/DHT22: nhiet do / do am khong khi
+// Loai cam bien dang cam: DHT11 (mac dinh) hoac DHT22.
+//   DHT11: do phan giai 1C, sai so +-2C, am 20-90%, doc 1 lan/1s (code doc 2s/lan)
+//   DHT22: +-0.5C, am 0-100%, dat hon
+// Co the ghi de trong config.local.h: #define DHT_TYPE DHT22
+#ifndef DHT_TYPE
+#define DHT_TYPE           DHT11
+#endif
 
 #define PIN_SOIL           1      // Cam bien do am dat (analog, ADC1_CH0)
 #define PIN_WATER_LEVEL    2      // Cam bien muc nuoc bon (analog, ADC1_CH1)
