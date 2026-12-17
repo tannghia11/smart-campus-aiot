@@ -29,11 +29,20 @@ nhỏ để "làm mưa", tay trần để vẫy trước IR, đèn flash điện
 - **Đèn báo**: `PIN_LED_ALERT` GPIO48 là WS2812 trên đa số board — `digitalWrite` chỉ làm nó
   sáng mờ, không phải lỗi.
 
-## Sau này: bật camera (ESP32-S3-CAM)
+## Sau này: bật camera **OV3660** (có sẵn trên board ESP32-S3-CAM N16R8)
 
+- **Cảm biến: OV3660** (3 MP, tối đa 2048x1536, chỉ xuất **JPEG** qua `esp_camera`).
 - Chân camera (DVP + XCLK/SIOD/SIOC/PCLK/VSYNC/HREF): **GPIO4–13, 15–18** — firmware hiện
-  **không dùng** các chân này (IR đã dời sang GPIO38, nút LCD sang GPIO39) nên cắm camera
-  vào là chạy, chỉ cần thêm `esp_camera` + khởi tạo PSRAM OPI.
+  **không dùng** chân nào trong số này (IR đã dời sang GPIO38, nút LCD sang GPIO39).
+  *Lưu ý: map chân này đúng với board S3-CAM kiểu Freenove/Goouuu; trước khi code camera phải
+  đối chiếu lại đúng board của bạn (tên in trên silkscreen).*
+- Thư viện: core ESP32 3.3.8 **không kèm** `esp_camera` dù có ví dụ `CameraWebServer`
+  → cài **esp32-camera (Espressif)** trong Library Manager rồi `#include "esp_camera.h"`.
+- Thông số khởi tạo gợi ý cho N16R8 + OV3660:
+  `pin_d0..d7, xclk=GPIO15, siod=GPIO4, sioc=GPIO5, pclk=GPIO13, vsync=GPIO6, href=GPIO7`;
+  `xclk_freq_hz = 20 MHz` (OV3660 đôi khi phải hạ 16 MHz nếu ảnh nhiễu); `pixel_format = PIXFORMAT_JPEG`;
+  `frame_size = FRAMESIZE_SVGA` (hoặc UXGA khi cần); `jpeg_quality = 12`;
+  `fb_count = 2`, `fb_location = CAMERA_FB_IN_PSRAM`, `grab_mode = CAMERA_GRAB_LATEST` (OPI PSRAM 8MB dư sức).
 - Xung đột cần nhớ: 14 (DHT), 21 (relay), 38 (IR), 39 (nút LCD) là chân **thẻ SD** — nếu
   muốn ghi ảnh vào thẻ SD thì dời các chân này trước.
 - Kịch bản nâng cấp: mỗi lần IR phát hiện người → chụp 1 ảnh JPEG, đẩy lên Server/Web
