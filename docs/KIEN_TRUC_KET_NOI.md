@@ -162,8 +162,9 @@ Node chi subscribe dung topic cua minh:
 ## 4. ESP-NOW - ket noi truc tiep ESP voi ESP
 
 Ngoai MQTT qua WiFi, ESP32 con co the noi truc tiep voi nhau bang **ESP-NOW** -
-phuong an du phong khi khong co internet. *(Hien repo chua dung ESP-NOW o dau,
-chi la phuong an thiet ke.)*
+phuong an du phong khi khong co internet. *(Tu 2026-12-17 kien truc lai da DUOC
+TRIEN KHAI: gateway `firmware/master_01/` + ESP-NOW link trong `garden_01` —
+xem muc 4.5 va giao thoc chi tiet trong `MQTT_TOPICS.md` muc 8/11.)*
 
 ### 4.1 ESP-NOW la gi?
 
@@ -210,6 +211,34 @@ TCP/MQTT, khong Internet**.
 - Khong co retain/QoS: phai tu quan sequence/retry neu can.
 - Node moi **khong tu hien** tren Dashboard tru khi qua gateway.
 - Day la thay doi kien truc "MQTT-only", khong phai bat mot cong tac.
+
+### 4.5 Kien truc lai DA TRIEN KHAI (2026-12-17): master gateway ESP + ESP-NOW
+
+Thuc hien muc 4.3 (case 2 — fallback mat internet) voi 2 firmware moi:
+
+```
+                    +-- co Internet --> EMQX/Backend/Web (backend la master, nhu cu)
+master_01 (gateway) |
+                    +-- mat MQTT >= 30s --> ESP-NOW theo MAC:
+                          GET_STATE moi node 10s + rules tu tuoi garden
+                          (dat < 30% + du nuoc -> bom 60s, cooldown 5 phut)
+                          MQTT tro lai -> tra quyen cho backend ngay
+```
+
+| Thanh phan | File | Vai tro |
+|---|---|---|
+| Gateway ESP | `firmware/master_01/` (ino + `gateway_logic.cpp`) | heartbeat `role:master`; offline: poll ESP-NOW + rules engine |
+| Giao thuc chung | `espnow_protocol.h` (copy trong ca 2 firmware) | goi nhi phan 12/28 byte, bang lenh `ECMD_*` |
+| Node garden | `firmware/garden_01/espnow_link.cpp/.h` | nhan PUMP/FAN/GET_STATE tu master, tra loi ve MAC nguoi gui |
+| Giao thoc van ban | `docs/MQTT_TOPICS.md` muc 11 | bang lenh, truong, quy tac an toan |
+| Prompt lam viec | `PROMPT_MASTER_ESPNOW_HYBRID.md` | cac buoc trien khai/kiem thu theo thu tu |
+
+**Giữ nguyên:** backend/cloud/web (không phải sửa dòng nào), hợp đồng MQTT,
+an toàn bơm (node vẫn tự chặn khi cạn nước dù lệnh đến từ ESP-NOW).
+**Điều kiện:** chế độ offline cần router còn sống (cùng SSID ⇒ cùng kênh);
+router mất hẳn thì node tự chạy `LOCAL_AUTO_ENABLED` như cũ.
+**Khi chạy gateway: tắt `SHARED_MASTER` ở classroom** để tránh 2 publisher
+đều mang `node_id "master"` (rủi ro #2 mục 5.1).
 
 ---
 

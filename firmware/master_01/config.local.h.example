@@ -1,0 +1,25 @@
+// Copy file nay thanh config.local.h roi dien thong tin that.
+// MAC cac node lay tu Serial log cua node (dong [SYS] co mac=..).
+
+#ifndef MASTER_CONFIG_LOCAL_H
+#define MASTER_CONFIG_LOCAL_H
+
+#define WIFI_SSID          "HCMUS-E306"
+#define WIFI_PASSWORD      "phvlth@e306"
+
+#define MQTT_HOST "o0057f6f.ala.us-east-1.emqxsl.com"
+#define MQTT_PORT 8883
+#define MQTT_USE_TLS 1
+#define MQTT_USER "campus-master"
+#define MQTT_PASS "123456"
+#define MQTT_ROOT_CA ""
+
+// Bang node ESP-NOW: master dieu khien truc tiep theo MAC khi mat MQTT
+// VI DU (thay bang MAC that cua board garden-01):
+//   #define PEER_COUNT 1
+//   static const EspnowPeer PEERS[PEER_COUNT] = {
+//     { "garden-01", {0x30,0xAE,0xA4,0x07,0x9B,0x1C} },
+//   };
+#define PEER_COUNT 0
+
+#endif  // MASTER_CONFIG_LOCAL_H

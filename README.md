@@ -205,9 +205,12 @@ copy firmware\classroom_a101\config.local.h.example firmware\classroom_a101\conf
 # chon board ESP32 Dev Module -> Upload
 ```
 
-Firmware co san cho 2 node: `classroom_a101` (phong hoc) va `garden_01` (vuon).
-Node `parking-01` va `pool-01` can firmware rieng do nhom phan cung cung cap;
-he thong chi hien du lieu khi mach that publish MQTT. Khong con simulator.
+Firmware co san cho 3 board: `classroom_a101` (phong hoc), `garden_01` (vuon,
+v1.2.x co ESP-NOW link) va **`master_01` (master gateway: MQTT online +
+ESP-NOW offline — kien truc lai, xem `docs/KIEN_TRUC_KET_NOI.md` muc 4.5 va
+`PROMPT_MASTER_ESPNOW_HYBRID.md`)**. Node `parking-01` va `pool-01` can
+firmware rieng do nhom phan cung cung cap; he thong chi hien du lieu khi
+mach that publish MQTT. Khong con simulator.
 
 **Terminal 3 — Frontend:**
 
@@ -262,7 +265,8 @@ master_1/
 |
 |-- firmware/
 |   |-- classroom_a101/       # Firmware ESP32 phong hoc v2.2.0
-|   `-- garden_01/            # Firmware ESP32 node vuon
+|   |-- garden_01/            # Firmware ESP32 node vuon v1.2.x (MQTT + ESP-NOW link)
+|   `-- master_01/            # Firmware master gateway: MQTT online + ESP-NOW offline
 
 |-- tools/
 |   |-- init_db.py            # Cai DB + nap du lieu mau

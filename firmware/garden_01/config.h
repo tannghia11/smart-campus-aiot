@@ -8,7 +8,7 @@
 // =====================================================================
 //  SMART GARDEN - CAU HINH CHUNG (Node ESP32-S3)
 //  Board: ESP32-S3-WROOM-1 N16R8 (ESP32-S3-CAM) - 16MB flash + 8MB OPI PSRAM
-//  Node garden-01: do am dat, DHT22, BH1750, muc nuoc bon, relay bom tuoi.
+//  Node garden-01: do am dat, DHT22, muc nuoc bon, relay bom tuoi + relay quat.
 //  Hop dong dung voi backend (campus/garden/*) + web Smart Garden.
 //  Moi chan / nguong chi chinh o day, khong sua file khac.
 // =====================================================================
@@ -24,7 +24,7 @@
 #define NODE_ID            "garden-01"
 #define NODE_NAME          "Smart Garden Node"
 #define ZONE_NAME          "Vuon truong"
-#define FIRMWARE_VERSION   "1.1.0"
+#define FIRMWARE_VERSION   "1.2.0"
 
 // ----------------------- WiFi -----------------------
 #ifndef WIFI_SSID
@@ -74,13 +74,13 @@
 //   GPIO33/34      = khong dua ra chan module
 //   GPIO35-37      = PSRAM octal (R8) -> LAB CHET
 //   GPIO43/44      = UART0 TX/RX (boot log)
-//   GPIO1-2, 14, 21, 40-42, 47-48 = chan an toan dung duoc.
+//   GPIO1-2, 11, 14, 21, 40-42, 47-48 = chan an toan dung duoc (11 = relay quat).
 // Camera/SD tren board CAM khong dung (khong goi esp_camera/SD) nen chan
 //  cam bien (4-13,15-18) va 14/21/38/39 van co the dung, nhung ta tranh.
 // ADC: tren S3 CHI GPIO1-10 la ADC1 (chay duoc khi WiFi bat);
 //      GPIO11-20 la ADC2 (KHONG doc duoc khi WiFi dang bat).
 //
-// Bus I2C: BH1750 (0x23)
+// Bus I2C: LCD PCF8574 (0x27/0x3F). BH1750 da bo khoi he thong (v1.2.0).
 #define I2C_SDA            41
 #define I2C_SCL            42
 
@@ -96,8 +96,26 @@
 #define PIN_SOIL           1      // Cam bien do am dat (analog, ADC1_CH0)
 #define PIN_WATER_LEVEL    2      // Cam bien muc nuoc bon (analog, ADC1_CH1)
 
-#define PIN_RELAY_PUMP     21     // Relay may bom
+#define PIN_RELAY_PUMP     21     // Relay may bom tuoi
 #define RELAY_ACTIVE_LOW   true   // true: muc LOW = BAT bom (module relay pho bien)
+
+// ----------------------- Quat thong gio (relay kenh 2) -----------------------
+// Output thu 2, TU DONG theo cam bien DHT: nhiet do >= FAN_TEMP_ON (hoac do am
+// KK >= FAN_HUM_ON) -> BAT quat; ve duoi nguong tat -> TAT. Co hysteresis +
+// thoi gian giu toi thieu de quat khong on/off lien tuc.
+// GPIO11 nam trong dai chan de danh cho camera (4-13) - output digital thi khong
+// anh huong; neu sau nay bat camera thi dOI relay quat sang chan khac (vi du
+// GPIO17/18 tren board co dua ra) hoac cham dut buzzer/LED tuy chon (47/48).
+#define PIN_RELAY_FAN        11     // Relay quat thong gio (kenh 2 cua module relay)
+#define RELAY_FAN_ACTIVE_LOW true   // true: muc LOW = BAT quat (module relay pho bien)
+#define FAN_AUTO_ENABLED     1      // 1 = tu dieu khien theo nhiet do/do am; 0 = chi thu cong
+#define FAN_TEMP_ON          32.0   // do C  : nhiet do >= gia tri nay -> BAT quat
+#define FAN_TEMP_OFF         30.0   // do C  : nhiet do <= gia tri nay -> duoc TAT quat
+#define FAN_HUM_ON           80.0   // %     : do am KK >= gia tri nay -> BAT quat
+#define FAN_HUM_OFF          76.0   // %     : do am KK <= gia tri nay -> duoc TAT quat
+#define FAN_MIN_TOGGLE_MS    30000UL // giu trang thai toi thieu 30s truoc khi doi lai
+#define FAN_MANUAL_DEFAULT_S 60     // lenh thu cong khong truyen duration -> 60s
+#define FAN_MANUAL_MAX_S     600    // tran tren tuyet doi cua lenh thu cong (10 phut)
 
 #define PIN_BTN_PUMP       40     // Nut nhan tai cho (INPUT_PULLUP, nhan = LOW)
 #define BUTTON_DEBOUNCE_MS 50
@@ -125,7 +143,7 @@
 // Cac chan 14,21,38,39 la chan the SD tren board S3-CAM: neu sau nay cam the SD thi
 // phai doi DHT(14), relay(21), IR(38), nut LCD(39) sang chan khac.
 
-// LCD 16x2 + module I2C PCF8574 (dung chung bus I2C voi BH1750 0x23).
+// LCD 16x2 + module I2C PCF8574 (bus I2C rieng, khong con BH1750 tu v1.2.0).
 // Firmware tu do dia chi 0x27 / 0x3F (khong can cai thu vien LCD nao).
 #define LCD_COLS           16
 #define LCD_ROWS           2
@@ -149,8 +167,7 @@
 #define WATER_RAW_FULL     3000.0
 
 // ----------------------- Chu ky lam viec -----------------------
-#define SENSOR_READ_MS       2000UL   // DHT22 + analog doc moi 2s
-#define LUX_READ_MS          1000UL   // BH1750 doc moi 1s
+#define SENSOR_READ_MS       2000UL   // DHT + analog doc moi 2s
 #define DATA_PUBLISH_MS      10000UL  // telemetry moi 10s (web/backend hien thi)
 #define HEARTBEAT_MS         6000UL   // heartbeat moi 6s (retained)
 #define ALERT_DEDUP_MS       60000UL  // moi ma canh bao chi gui lai sau 60s

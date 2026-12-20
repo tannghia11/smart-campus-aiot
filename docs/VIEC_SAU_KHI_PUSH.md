@@ -9,12 +9,12 @@
 
 | # | Viec | Cach kiem tra | Dau hieu dat | Trang thai |
 |---|---|---|---|---|
-| A1 | Render build ban moi | `curl -s "https://smart-campus-aiot-4p8v.onrender.com/api/dashboard?timing=1"` | HTTP 200, co khoa `_timing_ms`, 6 khoi `status nodes parking pool classroom alerts` | [ ] |
-| A2 | Vercel build ban moi | mo `https://smartcampus-orpin-two.vercel.app`, DevTools → Network | co request duy nhat `GET /api/dashboard` (thay vi 6 request cu) | [ ] |
-| A3 | Workflow keep-alive chay | GitHub → Actions → `keep-alive` → `Run workflow` (workflow_dispatch) | job xanh, log `attempt 1 -> HTTP 200` | [ ] |
-| A4 | Do lai do tre | bam vao 4-5 lan `curl -o /dev/null -w "%{time_total}\n" .../api/dashboard` | 0.4-1.6s (cache 2s xen ke), khong con 2.2-3s | [ ] |
-| A5 | Kiem tay UI | dang nhap admin → Tong quan, Classroom, Garden | 5 the hien so; bam nut dieu khien doi trang thai; khong loi console | [ ] |
-| A6 | Ghi lai so do vao `PROGRESS.md` / bao cao | muc "Do tre" trong `PROGRESS.md` | so lieu khop voi A4 | [ ] |
+| A1 | Render build ban moi | `curl -s "https://smart-campus-aiot-4p8v.onrender.com/api/dashboard?timing=1"` | HTTP 200, co khoa `_timing_ms`, 6 khoi `status nodes parking pool classroom alerts` | [x] 20/12: HTTP 200, `_timing_ms` 6 khoi, tung khoi 0.66-0.85s |
+| A2 | Vercel build ban moi | mo `https://smartcampus-orpin-two.vercel.app`, DevTools → Network | co request duy nhat `GET /api/dashboard` (thay vi 6 request cu) | [x] 20/12: dung 1 request `GET /api/dashboard` + 1 preflight OPTIONS |
+| A3 | Workflow keep-alive chay | GitHub → Actions → `keep-alive` → `Run workflow` (workflow_dispatch) | job xanh, log `attempt 1 -> HTTP 200` | [x] 20/12: 15 run, run #15 success — **nhung run #13, #14 (19/12) failure**: can xem log Actions (nghi Render spin down qua 3 attempt) |
+| A4 | Do lai do tre | bam vao 4-5 lan `curl -o /dev/null -w "%{time_total}\n" .../api/dashboard` | 0.4-1.6s (cache 2s xen ke), khong con 2.2-3s | [x] 20/12: 0.28 / 0.29 / 0.33 / 0.48 / 1.11s |
+| A5 | Kiem tay UI | dang nhap admin → Tong quan, Classroom, Garden | 5 the hien so; bam nut dieu khien doi trang thai; khong loi console | [x] 20/12: 4 trang (Tong quan, Garden, Master & Thiet bi, Canh bao) — khong loi console, khong 5xx; garden node offline la van de du lieu, khong phai deploy |
+| A6 | Ghi lai so do vao `PROGRESS.md` / bao cao | muc "Do tre" trong `PROGRESS.md` | so lieu khop voi A4 | [x] muc "Do tre (da sua 2026-12-17)" co so lieu, khop A4 |
 
 Neu A3 that bai (400/404): dat bien `BACKEND_URL` cho workflow (Settings → Variables) neu backend doi URL.
 
@@ -53,3 +53,4 @@ Neu A3 that bai (400/404): dat bien `BACKEND_URL` cho workflow (Settings → Var
 | 2026-12-17 | `bf4087b` warm_pool + cache 2s | Deploy OK; dashboard 0.4-1.6s | warm_pool lam luc khoi dong |
 | 2026-12-17 | `99aa889` classroom JOIN 1 query | Deploy OK; classroom block 1.29s → 0.65s | - |
 | 2026-12-17 | (tai lieu) KIEN_TRUC_HE_THONG + KIEN_TRUC_KET_NOI + VIEC_SAU_KHI_PUSH | deploy khong doi code | - |
+| 2026-12-20 | kiem tra lai A1-A6 cho push `43c0437` | A1 A2 A4 A5 A6 DAT; A3 dat nhung run #13/#14 (19/12) failure - can xem log Actions | do tren prod, khong push code moi (26 file local chua commit: garden v1.2.x + master_01 + ESP-NOW) |

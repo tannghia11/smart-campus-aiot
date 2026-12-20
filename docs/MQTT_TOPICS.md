@@ -295,10 +295,11 @@ rule tu dong ghi de; lenh tu Master qua `campus/control/pool-01` voi payload
   "soil_moisture": 42.5,
   "temperature": 29.4,
   "humidity": 71.2,
-  "light_intensity": 15400,
   "water_level": 68.0,
   "pump_state": "off",
   "pump_mode": "auto",
+  "fan_state": "off",        // v1.2.0: quat thong gio (auto/manual)
+  "fan_reason": "auto",      // v1.2.0: auto | manual
   "firmware": "1.0.0",
   "ip": "192.168.1.13",
   "uptime": 86400,
@@ -313,11 +314,19 @@ rule tu dong ghi de; lenh tu Master qua `campus/control/pool-01` voi payload
 | `soil_moisture` | % | 0-100 |
 | `temperature` | °C | -10 .. 80 |
 | `humidity` | % | 0-100 |
-| `light_intensity` | lux | 0 .. 100000 |
 | `water_level` | % | 0-100 |
 | `pump_state` | — | `on` / `off` |
 | `pump_mode` | — | `auto` / `manual` |
+| `fan_state` | — | `on` / `off` (v1.2.0) |
+| `fan_reason` | — | `auto` / `manual` (v1.2.0) |
 
+> **v1.2.0**: đã bỏ `light_intensity` (gỡ cảm biến BH1750 khỏi node). Field này
+> vẫn là tùy chọn (nullable) trên backend nên dữ liệu cũ trong DB không bị lỗi.
+
+> Node **v1.2.0** con nhan them lenh `campus/control/garden-01`:
+> `{"cmd":"fan","state":"on|off","duration":60}` — bật/tắt quạt thủ công
+> (hết `duration` giây quạt quay lại chế độ tự động theo nhiệt độ/độ ẩm).
+>
 > Master **tu quyet dinh bom**, node chi can bao `pump_state` hien tai.
 > `pump_mode` gui len se **ghi de** che do dang luu trong Master — bo qua
 > truong nay neu node khong quan ly che do.
@@ -676,4 +685,59 @@ Master tu gui lenh `pump`.
 
 ---
 
-*Chi tiet REST API cho Dashboard: xem [`API.md`](API.md).*
+## 11. ESP-NOW fallback (kien truc lai, master_01 <-> node)
+
+Ngoai MQTT, hệ thống có kênh dự phòng **ESP-NOW theo MAC** giữa gateway
+ESP (`firmware/master_01/`) và các node. Kích hoạt khi **mất MQTT ≥ 30s nhưng
+WiFi/router còn sống** (broker chết, WAN đứt): gateway tự điều phối node, khi
+MQTT quay lại thì trả quyền ngay cho backend.
+
+### 11.1 Định danh và giới hạn
+
+| Đặc tính | Giá trị |
+|---|---|
+| Địa chỉ | **MAC 6 byte** (khác MQTT dùng `node_id`) — master khai bảng `PEERS` trong `config.local.h`; node **tra loi ve MAC nguoi gui** nên không cần biết MAC master |
+| Gói | nhị phân, 12 byte (lệnh) / 28 byte (trả lời) — dưới trần 250 byte của ESP-NOW |
+| Kênh | kenh cua router chung (cả 2 bên cùng SSID) — không cấu hình gì thêm |
+| Tin cậy | unicast có ACK tầng MAC; **không có retain/QoS/topic** — seq để lọc gói trùng |
+| Phạm vi | node phải nằm trong tầm sóng của gateway (trong nhà ~20–50m) |
+
+### 11.2 Gói lệnh `espnow_cmd_t` (master → node, 12 byte)
+
+| Trường | Ý nghĩa |
+|---|---|
+| `magic=0xC5`, `ver=1` | bắt buộc, gói sai bị bỏ qua |
+| `cmd` | `0x01 PING`, `0x02 GET_STATE`, `0x03 PUMP`, `0x04 FAN`, `0x05 REBOOT` |
+| `state` | 0 = off, 1 = on (cho PUMP/FAN) |
+| `dur_s` | hen gio tự tắt (giây), 0 = dùng mặc định của node |
+| `seq` | số thứ tự — node bỏ qua seq lặp lại |
+
+### 11.3 Gói trả lời `espnow_state_t` (node → master, 28 byte)
+
+| Trường | Ý nghĩa |
+|---|---|
+| `type=0x81` | state reply |
+| `pump`, `fan` | trạng thái relay hiện tại 0/1 |
+| `flags` | bit0 `DHT_OK`, bit1 `IR` |
+| `soil`, `temp`, `hum`, `water` | float — `-1` = không có dữ liệu, temp lỗi = `-1000` |
+| `seq` | seq của lệnh được trả lời |
+
+### 11.4 Quy tắc an toàn giữ nguyên trên kênh ESP-NOW
+
+- `PUMP on` bị **từ chối** khi `water <= 25%` (node trả state kèm pump=off).
+- `dur_s` bị kẹp theo `PUMP_MAX_SECONDS` / `FAN_MANUAL_MAX_S` của node.
+- Node vẫn tự chạy an toàn riêng (auto tắt bơm hết giờ, auto quạt theo DHT) —
+  gateway offline chỉ là người điều phối thêm, không phải nguồn sống duy nhất.
+
+### 11.5 Trách nhiệm khi offline — ai quyết gì
+
+| Việc | Ai quyết khi mất MQTT |
+|---|---|
+| Tưới garden | **gateway ESP-NOW** (rules mirror của auto-irrigation backend) |
+| Quạt thông gió | **tự tại node** (auto theo DHT, luôn chạy kể cả online) |
+| Cảnh báo | gateway in Serial; node lưu trạng thái, khi MQTT hồi phục telemetry bù lại |
+| Web/DB | không cập nhật được (mất Internet) — lịch sử lệnh offline chỉ nằm ở Serial gateway |
+
+---
+
+*Chi tiết REST API cho Dashboard: xem [`API.md`](API.md).*

@@ -7,6 +7,8 @@
 #include "wifi_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
+#include "fan_manager.h"
+#include "buzzer.h"
 #include "lcd_manager.h"
 
 // ===================== Trang thai noi bo =====================
@@ -20,6 +22,19 @@ static unsigned long lastOverflowAlert = 0;
 static unsigned long lastDhtAlert = 0;
 static unsigned long lastLocalWatered = 0;
 static bool lastPumpState = false;
+
+// Quat thong gio: che do tu dong theo DHT + het gio thu cong tu MQTT/web
+static unsigned long fanManualUntil = 0;   // 0 = khong co lenh thu cong dang hieu luc
+static unsigned long lastFanToggle = 0;
+static unsigned long lastHeatAlert = 0;
+static bool lastFanState = false;
+
+// Dong bo trang thai quat noi bo + LED bao quat (GPIO48, LED thuong):
+// quat bat -> LED sang, quat tat -> LED tat.
+static void syncFanState() {
+  lastFanState = fan_is_on();
+  digitalWrite(PIN_LED_ALERT, lastFanState ? HIGH : LOW);
+}
 
 // Nut nhan tai cho
 static bool lastBtnLevel = HIGH;
@@ -66,9 +81,9 @@ static void publish_registration() {
   doc["firmware"] = FIRMWARE_VERSION;
   doc["ip"] = WiFi.localIP().toString();
   doc["mac"] = WiFi.macAddress();
-  doc["sensors"] = "soil_moisture,dht22,bh1750,water_level,ir_lm393";
+  doc["sensors"] = "soil_moisture,dht22,water_level,ir_lm393";
   doc["display"] = "lcd16x2_i2c";
-  doc["devices"] = "pump";
+  doc["devices"] = "pump,fan";
 
   String out;
   serializeJson(doc, out);
@@ -103,6 +118,7 @@ static void publish_heartbeat() {
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
   doc["soil_threshold"] = soilThreshold;
+  doc["fan_state"] = fan_is_on() ? "on" : "off";
   doc["timestamp"] = epochText();
 
   String out;
@@ -124,11 +140,10 @@ static void publish_data() {
   doc["uptime"] = millis() / 1000UL;
   doc["free_heap"] = ESP.getFreeHeap();
 
-  // 5 cam bien hien thi tren web Smart Garden
+  // 4 cam bien hien thi tren web Smart Garden (BH1750 da bo tu v1.2.0)
   if (s.soilMoisture >= 0) doc["soil_moisture"] = round(s.soilMoisture * 10) / 10.0;
   if (!isnan(s.temperature)) doc["temperature"] = round(s.temperature * 10) / 10.0;
   if (!isnan(s.humidity)) doc["humidity"] = round(s.humidity * 10) / 10.0;
-  if (s.lux >= 0) doc["light_intensity"] = (int)s.lux;
   if (s.waterLevel >= 0) doc["water_level"] = round(s.waterLevel * 10) / 10.0;
   doc["ir_detected"] = s.irDetected;
   addLcdFields(doc);
@@ -136,6 +151,8 @@ static void publish_data() {
   doc["pump_state"] = pumpStateText();
   doc["pump_mode"] = pumpMode;
   doc["soil_threshold"] = soilThreshold;
+  doc["fan_state"] = fan_is_on() ? "on" : "off";
+  doc["fan_reason"] = (fan_remaining_seconds() > 0) ? "manual" : "auto";
   doc["timestamp"] = epochText();
 
   String out;
@@ -235,6 +252,30 @@ static void handle_control(DynamicJsonDocument& doc) {
     return;
   }
 
+  if (cmd == "fan") {
+    String state = doc["state"] | "";
+    state.toLowerCase();
+    if (state != "on" && state != "off") {
+      publish_ack("TRANG THAI QUAT KHONG HOP LE");
+      return;
+    }
+    if (state == "on") {
+      uint32_t duration = doc["duration"] | (uint32_t)FAN_MANUAL_DEFAULT_S;
+      fan_on_for(duration);
+      fanManualUntil = millis() + (unsigned long)duration * 1000UL;
+      syncFanState();
+      publish_ack("Da bat quat " + String(fan_remaining_seconds()) + "s (thu cong)");
+    } else {
+      fan_off();
+      // cam auto bat lai ngay trong FAN_MIN_TOGGLE_MS sau khi nguoi tat tay
+      fanManualUntil = millis() + FAN_MIN_TOGGLE_MS;
+      syncFanState();
+      publish_ack("Da tat quat (thu cong)");
+    }
+    publish_data();
+    return;
+  }
+
   if (cmd == "mode") {
     String m = doc["mode"] | "";
     m.toLowerCase();
@@ -320,6 +361,54 @@ static void local_auto_control() {
 #endif
 }
 
+// ===================== Quat thong gio: tu dong theo DHT =====================
+// Bat khi T >= FAN_TEMP_ON hoac H >= FAN_HUM_ON; tat khi T <= FAN_TEMP_OFF VA
+// H <= FAN_HUM_OFF (hysteresis). Giu trang thai toi thieu FAN_MIN_TOGGLE_MS de
+// quat khong on/off lien tuc. Lenh thu cong (cmd "fan") uu tien het gio hen.
+#if FAN_AUTO_ENABLED
+static void fan_auto_control() {
+  GardenData s = sensors_get();
+  if (!s.dhtOk) return;                       // khong co du lieu DHT -> khong quyet dinh
+  unsigned long now = millis();
+  if (fan_remaining_seconds() > 0) return;    // dang chay theo lenh thu cong
+  if ((long)(now - fanManualUntil) < 0) return; // van trong thoi gian nguoi cam auto
+  if (now - lastFanToggle < FAN_MIN_TOGGLE_MS) return;
+
+  bool wantOn = fan_is_on();
+  if (!wantOn && (s.temperature >= FAN_TEMP_ON || s.humidity >= FAN_HUM_ON)) wantOn = true;
+  else if (wantOn && s.temperature <= FAN_TEMP_OFF && s.humidity <= FAN_HUM_OFF) wantOn = false;
+  if (wantOn == fan_is_on()) return;
+
+  fan_set(wantOn);
+  lastFanToggle = now;
+  syncFanState();
+  if (wantOn) {
+    buzzer_double(120);   // coi 2 tieng: quat tu bat do nong/do am cao
+    publish_ack("Tu dong: bat quat (T=" + String(s.temperature, 1) +
+                "C H=" + String(s.humidity, 1) + "%)");
+  } else {
+    publish_ack("Tu dong: tat quat (T=" + String(s.temperature, 1) +
+                "C H=" + String(s.humidity, 1) + "%)");
+  }
+  publish_data();
+}
+#else
+static void fan_auto_control() {}
+#endif
+
+// Canh bao nhiet cao (dedupe theo ALERT_DEDUP_MS)
+static void check_heat() {
+  GardenData s = sensors_get();
+  unsigned long now = millis();
+  if (s.dhtOk && s.temperature >= FAN_TEMP_ON &&
+      now - lastHeatAlert >= ALERT_DEDUP_MS) {
+    lastHeatAlert = now;
+    publish_alert("warning", "GARDEN_HIGH_TEMP",
+                  String(ZONE_NAME) + ": nhiet do cao " + String(s.temperature, 1) +
+                  "C - da bat quat thong gio");
+  }
+}
+
 // ===================== Nut nhan tai cho =====================
 static void update_button() {
   bool level = digitalRead(PIN_BTN_PUMP);
@@ -367,12 +456,12 @@ float logic_soil_threshold() {
 
 void logic_init() {
   pinMode(PIN_BTN_PUMP, INPUT_PULLUP);
-  pinMode(PIN_BUZZER, OUTPUT);
-  pinMode(PIN_LED_ALERT, OUTPUT);
-  digitalWrite(PIN_BUZZER, LOW);
-  digitalWrite(PIN_LED_ALERT, LOW);
+  pinMode(PIN_LED_ALERT, OUTPUT);      // LED thuong bao trang thai quat
+  digitalWrite(PIN_LED_ALERT, LOW);    // quat mac dinh OFF -> LED tat
+  buzzer_init();                       // coi thu dong GPIO47 qua LEDC PWM
   lastBtnLevel = digitalRead(PIN_BTN_PUMP);
   btnPrevPressed = (lastBtnLevel == LOW);
+  syncFanState();
 
   soilThreshold = DEFAULT_SOIL_THRESHOLD;
   pumpMode = "auto";
@@ -405,10 +494,24 @@ void logic_handle_message(const String& topic, const String& payload) {
 
 void logic_update() {
   pump_update();
+  fan_update();
+  buzzer_update();
+  fan_auto_control();
   check_safety();
+  check_heat();
   local_auto_control();
   update_button();
   publish_heartbeat();
+
+  // Quat tu tat het gio thu cong (fan_update tat ma khong qua syncFanState)
+  // -> dong bo ACK + data, LED cung tat theo.
+  if (fan_is_on() != lastFanState) {
+    syncFanState();
+    if (!fan_is_on()) {
+      publish_ack("Quat tu tat (het gio thu cong)");
+      publish_data();
+    }
+  }
 
   // Phat hien bom tu tat (het timer) -> gui ACK + data de web/backend dong bo
   bool nowPump = pump_is_on();

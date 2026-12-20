@@ -17,3 +17,6 @@ logs/
 Thumbs.db
 firmware/**/config.local.h
 firmware/**/secrets.h
+
+# Freepi thu muc tam (screenshots, json tam)
+.freepi/

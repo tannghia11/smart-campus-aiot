@@ -10,14 +10,16 @@ nhỏ để "làm mưa", tay trần để vẫy trước IR, đèn flash điện
 
 | # | Màn | Thao tác | Xem gì | Bằng chứng |
 |---|---|---|---|---|
-| 0 | Khởi động | Cắm nguồn, nhấn RST | Serial: `===== SMART GARDEN NODE v1.1.0 =====` → `[LCD] LCD 16x2 I2C tai dia chi 0x27` → `[WiFi] Da ket noi, IP=...` → `[MQTT] Da ket noi broker` → `REGISTER -> ...` | ảnh Serial + dòng trên LCD |
+| 0 | Khởi động | Cắm nguồn, nhấn RST | Serial: `===== SMART GARDEN NODE v1.2.0 =====` → `[LCD] LCD 16x2 I2C tai dia chi 0x27` → `[WiFi] Da ket noi, IP=...` → `[MQTT] Da ket noi broker` → `REGISTER -> ...` | ảnh Serial + dòng trên LCD |
 | 1 | Vườn tự giới thiệu | Bấm nút GPIO39 3 lần (nhấn ngắn) | LCD đổi trang 1 → 2 → 3 → 4; Serial in `[LCD] Trang 2/4: IR + KET NOI` ... | ảnh 4 trang LCD |
 | 2 | Khóa trang | Giữ nút GPIO39 ~1.5s | Serial: `[LCD] Tu dong xoay trang: TAT`; LCD đứng yên ở trang đang xem. Giữ lần nữa để bật lại | Serial |
 | 3 | "Chào khách" | Đứng cách cảm biến IR 2–10cm, vẫy tay (nếu LED module sáng liên tục, vặn biến trở trên LM393 chậm lại) | Buzzer bíp 1 tiếng, LCD **tự nhảy sang trang 2 (`IR:CO`)** 4s rồi về trang cũ; Serial `[SYS] ... ir=1` | ảnh LCD `IR:CO` + quay video ngắn |
-| 4 | Người đoán – máy chấm | Che BH1750 bằng bàn tay rồi rọi đèn flash điện thoại, mỗi lần nhìn trang 3 (`L:...`) | `L:` tụt hẳn rồi tăng vọt vài nghìn lux; mở trang 1 xem `T:`/`H:` nhích theo hơi tay | ảnh hai lần `L:` |
+| 4 | Nóng lên → quạt tự chạy | (a) Hơ tay/đưa sát nguồn nhiệt vào DHT (hoặc dùng máy sấy tóc để xa khoảng 30–50cm) cho T vượt 32°C; mở trang 3 LCD (`M:AUTO QUAT:...`) | Quạt relay bật, **buzzer bíp 2 tiếng**, **LED GPIO48 sáng**, Serial in `ACK: Tu dong: bat quat (T=...)`, alert `GARDEN_HIGH_TEMP` trên web; bỏ nguồn nhiệt, T ≤ 30°C → quạt tự tắt + LED tắt | ảnh LCD `QUAT:AUTO/MAN` + video quạt quay + ảnh alert |
+| 4b | Bật quạt từ web/MQTT | Gửi `{"cmd":"fan","state":"on","duration":60}` (mosquitto_pub hoặc sau này thêm nút trên web) | Quạt chạy đúng 60s rồi tự tắt, ACK `Da bat quat 60s (thu cong)`, `fan_reason: manual` trong telemetry | ảnh ACK + ảnh telemetry |
 | 5 | Hạn hán & cơn mưa | (a) Rút cảm biến đất ra khỏi chậu/để khô → xem trang 1 `S..%`; (b) cắm đầu dò vào cốc nước; (c) trên web bấm bơm 30s | (a) `S` giảm; (b) `S` tăng vọt; (c) trang 1 nhảy `P:ON` → hết 30s `P:OFF`, web nhận `ACK: Bom da tu tat` | ảnh LCD + ảnh web |
 | 6 | Cạn nước – an toàn | Nhấc cảm biến mực nước ra khỏi nước (hoặc làm ướt → mực đo ≤ 25%), bấm bơm trên web | Bơm **không bật**, web báo `TU CHOI: muc nuoc qua thap`, có alert `GARDEN_LOW_WATER` | ảnh alert trên web |
 | 7 | Nút tại chỗ + rút mạng | (a) Bấm nút GPIO40 (nút bơm); (b) Rút/router tắt WiFi 20s rồi bật lại | (a) Bơm đảo trạng thái, ACK báo `manual`; (b) trang 4: `WIFI:-- MQTT:--` → tự about 10s lại `WIFI:OK`, `MQTT:OK` sau khi có mạng | ảnh trang 4 lúc mất mạng |
+| 8 | Mất Internet → master ESP điều khiển bằng ESP-NOW (cần board `master_01`) | Ngắt Internet NHƯNG GIỮ ROUTER SỐNG ~30s; Serial gateway in `CHE DO OFFLINE`; làm khô cảm biến đất | Gateway tự gửi `BAT bom 60s (ESP-NOW)` theo MAC, bơm chạy thật dù web không truy cập được; bật lại Internet → `TRA QUYEN dieu phoi cho backend` | ảnh Serial gateway 2 mốc + video bơm chạy |
 
 ## Chơi thêm (không bắt buộc, nếu còn thời gian)
 
@@ -53,7 +55,8 @@ nhỏ để "làm mưa", tay trần để vẫy trước IR, đèn flash điện
 - [ ] Serial có banner + `[LCD] ... 0x27` + `[WiFi] Da ket noi` + `[MQTT] Da ket noi broker`
 - [ ] Nút GPIO39 đổi đủ 4 trang, giữ 1.5s bật/tắt auto xoay
 - [ ] Vẫy tay: bíp + LCD nhảy trang IR 4s
-- [ ] BH1750 đổi số khi che / rọi đèn
+- [ ] Nóng DHT quá 32°C → quạt tự bật + buzzer bíp 2 tiếng + LED GPIO48 sáng + ACK + alert `GARDEN_HIGH_TEMP`; nguội về ≤ 30°C → quạt tự tắt + LED tắt
+- [ ] Lệnh `cmd:"fan"` bật quạt đúng duration rồi trả về auto
 - [ ] Bơm chạy 30s từ web rồi tự tắt, có ACK
 - [ ] Mực nước thấp: chặn bơm + alert `GARDEN_LOW_WATER`
 - [ ] Nút GPIO40 đảo bơm + `manual`

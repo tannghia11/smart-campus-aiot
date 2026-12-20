@@ -1,17 +1,13 @@
 #include <Wire.h>
 #include <DHT.h>
-#include <BH1750.h>
 #include "config.h"
 #include "log_port.h"
 #include "sensor_manager.h"
 
 static DHT dht(PIN_DHT, DHT_TYPE);
-static BH1750 lightMeter;
 
 static GardenData current;
 static unsigned long lastSensorRead = 0;
-static unsigned long lastLuxRead = 0;
-static bool bh1750Ok = false;
 
 // Loc EMA de do am dat / muc nuoc khong nhay loan
 static float soilFiltered = -1.0f;
@@ -73,23 +69,15 @@ static void readDht() {
   }
 }
 
-static void readLux() {
-  if (!bh1750Ok) return;
-  float lux = lightMeter.readLightLevel();
-  if (lux >= 0) current.lux = lux;
-}
-
 void sensors_init() {
   current.soilMoisture = -1;
   current.temperature = NAN;
   current.humidity = NAN;
-  current.lux = -1;
   current.waterLevel = -1;
   current.soilRaw = 0;
   current.waterRaw = 0;
   current.irDetected = false;
   current.dhtOk = false;
-  current.bhOk = false;
 
   analogReadResolution(12);
   analogSetAttenuation(ADC_11db);
@@ -98,11 +86,8 @@ void sensors_init() {
 
   dht.begin();
 
-  Wire.begin(I2C_SDA, I2C_SCL);
+  Wire.begin(I2C_SDA, I2C_SCL);   // bus I2C cho LCD PCF8574
   Wire.setTimeOut(50);
-  bh1750Ok = lightMeter.begin(BH1750::CONTINUOUS_HIGH_RES_MODE);
-  current.bhOk = bh1750Ok;
-  if (!bh1750Ok) Log.println(F("BH1750 init failed"));
 
   sensors_force_read();
 }
@@ -111,7 +96,6 @@ void sensors_force_read() {
   readSoilAndWater();
   readIR();
   readDht();
-  readLux();
 }
 
 void sensors_update() {
@@ -123,11 +107,6 @@ void sensors_update() {
     lastSensorRead = now;
     readSoilAndWater();
     readDht();
-  }
-
-  if (bh1750Ok && now - lastLuxRead >= LUX_READ_MS) {
-    lastLuxRead = now;
-    readLux();
   }
 }
 

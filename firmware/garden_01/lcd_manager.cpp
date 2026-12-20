@@ -4,9 +4,11 @@
 #include <string.h>
 #include "config.h"
 #include "log_port.h"
+#include "buzzer.h"
 #include "lcd_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
+#include "fan_manager.h"
 #include "wifi_manager.h"
 #include "mqtt_manager.h"
 #include "garden_logic.h"
@@ -101,7 +103,7 @@ static void textOrDash(char* dst, size_t dstSize, float value, uint8_t decimals)
 
 // ===================== Cac trang hien thi =====================
 #define LCD_PAGES 4
-static const char* const PAGE_NAMES[LCD_PAGES] = { "CAM BIEN", "IR + KET NOI", "ANH SANG + CHE DO", "MANG" };
+static const char* const PAGE_NAMES[LCD_PAGES] = { "CAM BIEN", "IR + KET NOI", "CHE DO + QUAT", "MANG" };
 
 static void buildPage(uint8_t pg, char* l0, char* l1) {
   GardenData s = sensors_get();
@@ -125,11 +127,12 @@ static void buildPage(uint8_t pg, char* l0, char* l1) {
       break;
     }
     case 2: {
-      // Trang 2: anh sang (BH1750) + che do bom + nguong do am dat
-      if (s.lux >= 0) snprintf(a, sizeof(a), "%d", (int)s.lux);
-      else strcpy(a, "--");
+      // Trang 2: che do bom + trang thai quat thong gio + nguong do am dat
       const char* mode = strcmp(logic_pump_mode(), "manual") == 0 ? "MAN" : "AUTO";
-      formatLine(l0, "L:%s M:%s", a, mode);
+      const char* fan = fan_is_on()
+                          ? (fan_remaining_seconds() > 0 ? "MAN" : "AUTO")
+                          : "OFF";
+      formatLine(l0, "M:%s QUAT:%s", mode, fan);
       textOrDash(b, sizeof(b), logic_soil_threshold(), 0);
       formatLine(l1, "Nguong:%s%% P:%s", b, pump_is_on() ? "ON" : "OFF");
       break;
@@ -166,7 +169,6 @@ static unsigned long btnDownAt = 0;
 
 // IR greet
 static bool prevIr = false;
-static unsigned long beepOffAt = 0;
 
 static void gotoNextPage() {
   page = (uint8_t)((page + 1) % LCD_PAGES);
@@ -228,7 +230,7 @@ void lcd_init() {
     return;
   }
 
-  // 0x23 la BH1750 -> KHONG quet de tranh nham la LCD
+  // KHONG quet dia chi 0x23 (truoc day la BH1750, da bo) de tranh nham la LCD
   static const uint8_t candidates[] = { 0x27, 0x3F, 0x20, 0x21, 0x22, 0x24, 0x25, 0x26, 0x38 };
   for (uint8_t i = 0; i < sizeof(candidates); i++) {
     if (lcd_probe(candidates[i])) {
@@ -273,17 +275,10 @@ void lcd_update() {
       peekUntil = now + LCD_PEEK_MS;
       lastUpdate = 0;
 #if LCD_BUZZER_MS > 0
-      digitalWrite(PIN_BUZZER, HIGH);
-      beepOffAt = now + LCD_BUZZER_MS;
+      buzzer_beep(LCD_BUZZER_MS);   // coi thu dong: bip 1 tieng ngan
 #endif
     }
   }
-#if LCD_BUZZER_MS > 0
-  if (beepOffAt != 0 && (long)(now - beepOffAt) >= 0) {
-    beepOffAt = 0;
-    digitalWrite(PIN_BUZZER, LOW);
-  }
-#endif
 
   if (!lcdFound) return;
 

@@ -18,8 +18,9 @@
 | Frontend Smart Classroom (OLED/cam bien/den-quat/voice web) | Hoan thanh |
 | Firmware classroom v2.2.0 (cloud TLS + master dung chung + HC-SR04/MG996R) | Hoan thanh (da nap that, da verify cloud); chua kiem thu thuc dia cua |
 | Tro ly giong noi tren web (voice loop) | Hoan thanh (deploy Vercel, da verify bundle); PC client giu la tuy chon |
-| Firmware that `garden_01` | Co trong repo, can nap + verify thuc dia |
+| Firmware that `garden_01` | Hoan thanh v1.2.x: bo BH1750, them quat (GPIO11), LED bao quat (48), coi thu dong (47), ESP-NOW link cho master gateway |
 | Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh (da bo simulator, huong dan theo mach that) |
+| **Kien truc lai: ESP master gateway (`master_01`) + ESP-NOW fallback** | Firmware moi trong repo (`firmware/master_01/`, `garden_01/espnow_link.cpp`); chua nap mach that — lam theo `PROMPT_MASTER_ESPNOW_HYBRID.md` |
 | Kiem thu end-to-end voi phan cung that | Da test classroom + master (online, OLED nhan lenh); con parking/pool/garden |
 
 ---
@@ -114,8 +115,8 @@ cd smart_campus && npm run dev
 ```
 
 He thong **khong con simulator**: nap firmware cho ESP32 that
-(`firmware/classroom_a101`, `firmware/garden_01`) va cap nguon de node
-publish MQTT. Xem `docs/HUONG_DAN_CAI_DAT.md` muc 8.
+(`firmware/classroom_a101`, `firmware/garden_01`, `firmware/master_01`) va
+cap nguon de node publish MQTT. Xem `docs/HUONG_DAN_CAI_DAT.md` muc 8.
 
 Voice web: mo `http://127.0.0.1:3000` (hoac HTTPS tren Vercel) -> Smart
 Classroom -> **Noi lenh**. PC client con la tuy chon:
@@ -145,9 +146,11 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
    roi cap nhat `NEXT_PUBLIC_API_URL` tren Vercel, `CORS_ORIGINS` va bien
    `BACKEND_URL` cua workflow keep-alive.
 1. **Nap firmware that** cho 4 node core: master, parking-01, pool-01,
-   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** master da duoc gop vao
-   `firmware/classroom_a101` (TLS/auth + `SHARED_MASTER=1`); van can source
-   parking-01, pool-01, garden-01 tu repo/doi ESP32 truoc khi nap.
+   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** tu 2026-12-17 co
+   firmware `firmware/master_01/` (master gateway rieng, kien truc lai
+   MQTT + ESP-NOW); khi chay gateway nay thi dat `SHARED_MASTER 0` o
+   classroom de tranh 2 dong `master`. Van can source parking-01,
+   pool-01 tu doi phan cung.
 2. **Kiem thu end-to-end** that: ESP32 -> EMQX cloud -> Master -> Frontend +
    mic web (HTTPS/WSS); PC client van co the dung `--env-file` de noi TLS.
    Kiem tra OLED doi ngay khi bam nut hoac noi lenh tren web, xoa/noi dung se

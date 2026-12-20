@@ -5,6 +5,64 @@
 
 ---
 
+## [2026-12-17] - KIEN TRUC LAI: master gateway ESP (master_01) + ESP-NOW fallback
+
+### [Them]
+- **Firmware moi `firmware/master_01/`** — 1 con ESP32 lam master gateway:
+  - ONLINE (MQTT ok): heartbeat role `master` len `campus/system/status`, quan
+    sat telemetry — backend van la nguoi dieu phoi duy nhat (khong doi gi).
+  - OFFLINE (mat MQTT >= 30s): tu dieu phoi bang **ESP-NOW theo MAC** — poll
+    `GET_STATE` moi node moi 10s, rules engine tu tuoi garden (dat < 30% + du
+    nuoc → bom 60s, cooldown 5 phut), tat bom khan cap khi het nuoc. MQTT
+    tro lai → tra quyen cho backend ngay.
+  - Bang node khai theo MAC trong `config.local.h` (`PEERS`, xem `.example`).
+- **ESP-NOW link cho node garden**: `espnow_link.cpp/.h` + giao thuc chung
+  `espnow_protocol.h` — node nhan lenh PUMP/FAN/GET_STATE/PING/REBOOT tu
+  master (tra loi ve MAC nguoi gui, khong can khai MAC master). Lenh PUMP van
+  bi chan khi muc nuoc <= 25%.
+- Giao thuc ESP-NOW van ban: `docs/MQTT_TOPICS.md` muc 8.
+- Prompt lam viec tung buoc: `PROMPT_MASTER_ESPNOW_HYBRID.md`.
+- Firmware master README + WIRING rieng trong `firmware/master_01/`.
+
+### [Sua]
+- `garden_01.ino`: init/update ESP-NOW song song MQTT; `[SYS]` in `espnow=`.
+- Yeu cau kenh: ESP-NOW chi chay khi ca mang con cung 1 router (mat Internet
+  nhung WiFi con); router mat luon thi node tu chay `LOCAL_AUTO_ENABLED` nhu cu.
+
+---
+
+## [2026-12-17] - Garden v1.2.0: bo BH1750, them quat thong gio (output thu 2)
+
+### [Xoa]
+- Firmware `garden_01`: gỡ hoàn toàn cảm biến ánh sáng **BH1750** (thư viện, I2C
+  driver, field `light_intensity` trong telemetry, trang LCD "ÁNH SÁNG"). Backend
+  vẫn chạy bình thường vì `light_intensity` là nullable.
+
+### [Them]
+- **Quạt thông gió qua relay kênh 2 (GPIO11)** — output mới điều khiển từ cảm biến:
+  tự BẬT khi T ≥ `FAN_TEMP_ON` (32°C) hoặc H ≥ `FAN_HUM_ON` (80%), tự TẮT khi
+  T ≤ `FAN_TEMP_OFF` (30°C) và H ≤ `FAN_HUM_OFF` (76%) — hysteresis + giữ trạng
+  thái tối thiểu 30s; DHT lỗi thì không tự quyết.
+- Lệnh MQTT `campus/control/garden-01` mới: `{"cmd":"fan","state":"on|off","duration":60}`
+  (chế độ thủ công có hen giờ, hết giờ trả về auto).
+- Telemetry mới: `fan_state` (`on/off`), `fan_reason` (`auto/manual`) trong
+  `campus/garden/data` + `campus/nodes/garden-01/status`.
+- Alert mới: `GARDEN_HIGH_TEMP` (warning, dedupe 60s).
+- **Buzzer thụ động (GPIO47)** phát tiếng bằng LEDC PWM (file mới `buzzer.cpp/.h`):
+  bíp 1 tiếng khi IR thấy người, bíp 2 tiếng khi quạt tự bật do nóng.
+- **LED GPIO48 = đèn báo quạt** (LED thường): sáng khi quạt chạy, tắt khi quạt dừng;
+  quạt hết giờ thủ công gửi ACK `Quat tu tat (het gio thu cong)`.
+- File mới: `firmware/garden_01/fan_manager.cpp/.h`, `buzzer.cpp/.h`; tài liệu
+  `docs/HUONG_DAN_VAN_HANH_GARDEN.md` (vận hành toàn hệ thống garden).
+
+### [Sua]
+- LCD trang 3: "ÁNH SÁNG + CHẾ ĐỘ" → "CHẾ ĐỘ + QUẠT" (`M:AUTO QUAT:AUTO/OFF/MAN`).
+- Serial `status` + `[SYS]`: bỏ lux, thêm `fan=`; banner v1.2.0.
+- Cập nhật `firmware/garden_01/README.md`, `WIRING.md`, `docs/MQTT_TOPICS.md` (mục 6.1),
+  `docs/KICH_BAN_DEMO_GARDEN.md` (màn 4 đổi sang demo quạt).
+
+---
+
 ## [2026-12-17] - Giam do tre Dashboard: gop query + endpoint tong hop
 
 Moi API truoc day chay nhieu query **tuan tu** tren ket noi TLS toi TiDB

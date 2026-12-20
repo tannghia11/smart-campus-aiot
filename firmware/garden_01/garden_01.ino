@@ -9,8 +9,9 @@
  *  KHONG phai board classic ESP32 (WROOM-32) nua.
  *
  *  Chuc nang (khop web https://smartcampus-orpin-two.vercel.app/):
- *   - Cam bien: do am dat, DHT22 (nhiet do/do am KK), BH1750 (lux), muc nuoc bon
- *   - Telemetry moi 10s -> campus/garden/data (web hien thi 5 cam bien + bom)
+ *   - Cam bien: do am dat, DHT (nhiet do/do am KK), muc nuoc bon (BH1750 da bo v1.2.0)
+ *   - Output: relay may bom tuoi + relay quat thong gio (tu dong theo T/H, lenh thu cong MQTT)
+ *   - Telemetry moi 10s -> campus/garden/data (web hien thi 4 cam bien + bom + quat)
  *   - Heartbeat moi 6s (retained) -> campus/nodes/garden-01/status
  *   - Dang ky retained -> campus/garden/register
  *   - Nhan lenh web/backend -> campus/control/garden-01:
@@ -18,8 +19,9 @@
  *   - ACK sau moi lenh -> campus/garden/ack (backend dong bo trang thai bom)
  *   - An toan: tu tat bom het timer, ngat khan cap khi het nuoc, canh bao alert
  *
+ *  Kenh dieu khien: MQTT (EMQX Cloud) + ESP-NOW tu master_01 khi mat Internet
  *  Serial menu (115200): help | status
- *  Thu vien: DHT sensor library, BH1750 (claws), PubSubClient, ArduinoJson v6/v7
+ *  Thu vien: DHT sensor library, PubSubClient, ArduinoJson v6/v7 (ESP-NOW la API espressif san co)
  *  Hop dong topic: docs/MQTT_TOPICS.md muc 6 + 7
  * =====================================================================
  */
@@ -36,6 +38,8 @@
 #include "mqtt_manager.h"
 #include "sensor_manager.h"
 #include "pump_manager.h"
+#include "fan_manager.h"
+#include "espnow_link.h"
 #include "lcd_manager.h"
 #include "garden_logic.h"
 
@@ -69,10 +73,12 @@ static void serial_menu() {
     Log.print(s.temperature, 1);
     Log.print(F("C H="));
     Log.print(s.humidity, 1);
-    Log.print(F("% lux="));
-    Log.print(s.lux, 0);
-    Log.print(F(" pump="));
+    Log.print(F("% pump="));
     Log.print(pump_is_on() ? F("on") : F("off"));
+    Log.print(F(" fan="));
+    Log.print(fan_is_on() ? F("on") : F("off"));
+    Log.print(F(" espnow="));
+    Log.print(espnow_link_ok() ? F("ok") : F("--"));
     Log.print(F(" ir="));
     Log.println(s.irDetected ? F("1") : F("0"));
   } else {
@@ -87,9 +93,11 @@ void setup() {
   Log.println(F("===== SMART GARDEN NODE v" FIRMWARE_VERSION " ====="));
 
   pump_init();       // tat bom truoc tien (an toan)
+  fan_init();        // tat quat truoc tien (an toan)
   sensors_init();    // mo I2C (GPIO41/42) + doc cam bien
   lcd_init();        // LCD 16x2 I2C tren cung bus I2C
   wifi_init();
+  espnow_link_init();  // lang nghe lenh ESP-NOW tu master_01
 
   mqtt_init();
   mqtt_set_handler(on_message);
@@ -122,6 +130,10 @@ static void serial_status_tick() {
   Log.print(ESP.getFreeHeap());
   Log.print(F(" lcd="));
   Log.print(lcd_ok() ? 1 : 0);
+  Log.print(F(" pump="));
+  Log.print(pump_is_on() ? 1 : 0);
+  Log.print(F(" fan="));
+  Log.print(fan_is_on() ? 1 : 0);
   Log.print(F(" ir="));
   Log.println(s.irDetected ? 1 : 0);
 }
@@ -133,6 +145,7 @@ void loop() {
   mqtt_loop();
 
   sensors_update();
+  espnow_link_update();
   lcd_update();
   logic_update();
 

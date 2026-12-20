@@ -51,7 +51,7 @@
 
 | Thanh phan | Cong nghe | Vai tro |
 |---|---|---|
-| Node ESP32 | `firmware/classroom_a101` (v2.2.0), `firmware/garden_01` | Doc cam bien, dieu khien relay/servo/OLED, publish telemetry + ACK, subscribe lenh |
+| Node ESP32 | `firmware/classroom_a101` (v2.2.0), `firmware/garden_01` (v1.2.x), **`firmware/master_01` (gateway moi)** | Doc cam bien, dieu khien relay/servo/OLED, publish telemetry + ACK, subscribe lenh; gateway MQTT online + **ESP-NOW offline theo MAC** (xem `KIEN_TRUC_KET_NOI.md` muc 4.5) |
 | Broker | EMQX Cloud Serverless, TLS 8883 | Trung chuyen MQTT; backend subscribe `campus/#` |
 | Backend Master | FastAPI + Uvicorn (Render, `Dockerfile` python:3.11-slim) | Nhan MQTT → ghi DB → rule → canh bao → WebSocket; phuc vu REST |
 | CSDL | TiDB Cloud Serverless (MySQL protocol, TLS :4000) | 12 bang + 2 view (`v_parking_occupied`, `v_garden_latest`) |
