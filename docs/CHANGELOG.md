@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-21] - Dong bo 2 web theo firmware v1.2.1: bo the Anh sang, het 'undefined'
+
+### [Sua]
+- **Web Vercel** (`smart_campus`): trang Smart Garden bo the cam biên **Ánh sáng** (BH1750
+  ñã gỡ khỏi firmware — tránh ô '— lux' mãi mãi), lưới 5→4 thẻ, sửa mô tả
+  "Giám sát 4 cảm biến..."; sửa thẻ `<code>ir_detected` bị nền tối chữ tối trên trang Garden.
+- **Dashboard Render** (`dashboard/`): bỏ thẻ cảm biến Ánh sáng (SENSORS); sửa lỗi
+  hiện `undefined%` ở vòng Occupancy và `undefined lượt / undefined được phép`
+  ở chip Swimming Pool (guard null → 0); màu trạng thái đèn lớp dùng màu đen chuẩn.
+
+---
+
 ## [2026-12-21] - Web Vercel (smart_campus) doi giao dien toi gian: Nunito + kem-trang-den
 
 ### [Them]

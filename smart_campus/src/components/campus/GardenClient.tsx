@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Droplets, Eye, Leaf, Lightbulb, Monitor, Thermometer, Waves } from 'lucide-react';
+import { Droplets, Eye, Leaf, Monitor, Thermometer, Waves } from 'lucide-react';
 import {
   CartesianGrid,
   Legend,
@@ -115,7 +115,6 @@ export function GardenClient() {
     { label: 'Độ ẩm đất', value: latest?.soil_moisture, unit: '%', icon: Droplets, accent: '#111111' },
     { label: 'Nhiệt độ', value: latest?.temperature, unit: '°C', icon: Thermometer, accent: '#8A2B1B' },
     { label: 'Độ ẩm không khí', value: latest?.humidity, unit: '%', icon: Waves, accent: '#4A4638' },
-    { label: 'Ánh sáng', value: latest?.light_intensity, unit: 'lux', icon: Lightbulb, accent: '#4A4638' },
     { label: 'Mực nước bồn', value: latest?.water_level, unit: '%', icon: Leaf, accent: '#111111' },
   ];
 
@@ -123,13 +122,13 @@ export function GardenClient() {
     <>
       <PageHeader
         title="Smart Garden"
-        description="Giám sát 5 cảm biến môi trường, biểu đồ 24h và điều khiển máy bơm tưới."
+        description="Giám sát 4 cảm biến môi trường (đất, nhiệt độ, độ ẩm KK, mực nước), biểu đồ 24h và điều khiển máy bơm tưới."
         action={<ReadOnlyBadge />}
       />
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {sensors.map((sensor) => {
           const Icon = sensor.icon;
           return (

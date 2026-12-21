@@ -57,7 +57,6 @@
     { key: "soil_moisture",   label: "Do am dat",   unit: "%",  icon: "\u25D4", max: 100, color: COLORS.soil },
     { key: "temperature",     label: "Nhiet do",    unit: "C",  icon: "\u25B3", max: 50,  color: COLORS.temp },
     { key: "humidity",        label: "Do am khong khi", unit: "%", icon: "\u25C7", max: 100, color: COLORS.hum },
-    { key: "light_intensity", label: "Anh sang",   unit: "lx", icon: "\u2600", max: 30000, color: COLORS.light },
     { key: "water_level",     label: "Muc nuoc",    unit: "%",  icon: "\u25BD", max: 100, color: COLORS.water }
   ];
 
@@ -148,7 +147,7 @@
       $("parkEntries").textContent  = summary.entries_today;
       $("parkExits").textContent    = summary.exits_today;
       $("parkDenied").textContent   = summary.denied_today;
-      $("occPct").textContent       = summary.occupancy_pct + "%";
+      $("occPct").textContent       = (summary.occupancy_pct != null ? summary.occupancy_pct : 0) + "%";
 
       Charts.ring($("occCanvas"), {
         value: summary.inside_now,
@@ -240,7 +239,7 @@
 
       var chip = $("poolChip");
       chip.className = "chip ok";
-      chip.textContent = summary.entries_today + " luot / " + summary.granted_today + " duoc phep";
+      chip.textContent = (summary.entries_today != null ? summary.entries_today : 0) + " luot / " + (summary.granted_today != null ? summary.granted_today : 0) + " duoc phep";
     }
 
     if (logs) {
@@ -410,7 +409,7 @@
     var fan = d.fan_state === "on";
     var mode = d.device_mode || "auto";
     $("classroomLight").textContent = light ? "DANG BAT" : "TAT";
-    $("classroomLight").style.color = light ? COLORS.light : COLORS.mute;
+    $("classroomLight").style.color = light ? COLORS.ok : COLORS.mute;
     $("classroomFan").textContent = fan ? "DANG BAT" : "TAT";
     $("classroomFan").style.color = fan ? COLORS.ok : COLORS.mute;
     $("classroomMode").textContent = mode === "auto" ? "AUTO" : "MANUAL";
