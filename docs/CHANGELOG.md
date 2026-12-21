@@ -24,9 +24,11 @@
   "Hiển thị 100 / N" + nút **"Tải thêm 100 cảnh báo"** (tối đa 500); đổi bộ lọc thì
   reset về 100.
 - **"Xác nhận tất cả"** giờ bọc **ConfirmDialog** (không bấm nhầm).
-- **Backfill cảnh báo cũ**: `tools/backfill_alert_diacritics.py` (dry-run + ghi DB) —
-  đã chuẩn hoá **579 cảnh báo** trong DB sang tiếng Việt có dấu (garden, pool,
-  parking, classroom, offline...).
+- **Backfill cảnh báo cũ**: module `backend/alert_text.py` (dùng chung) +
+  `tools/backfill_alert_diacritics.py` (CLI, `--env-file`, `--dry-run`) +
+  **`POST /api/alerts/normalize-text`** (admin, idempotent — chạy từ server khi máy
+  local bị TiDB chặn IP). Đã chuẩn hoá **toàn bộ 661 cảnh báo** trên DB cloud
+  (garden, pool, parking, offline, classroom `A101:`); kiểm lại = **0 cảnh báo chưa có dấu**.
 
 ---
 
