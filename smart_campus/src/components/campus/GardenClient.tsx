@@ -112,11 +112,11 @@ export function GardenClient() {
   }));
 
   const sensors = [
-    { label: 'Độ ẩm đất', value: latest?.soil_moisture, unit: '%', icon: Droplets, accent: '#6366F1' },
-    { label: 'Nhiệt độ', value: latest?.temperature, unit: '°C', icon: Thermometer, accent: '#F59E0B' },
-    { label: 'Độ ẩm không khí', value: latest?.humidity, unit: '%', icon: Waves, accent: '#0EA5E9' },
-    { label: 'Ánh sáng', value: latest?.light_intensity, unit: 'lux', icon: Lightbulb, accent: '#A855F7' },
-    { label: 'Mực nước bồn', value: latest?.water_level, unit: '%', icon: Leaf, accent: '#22C55E' },
+    { label: 'Độ ẩm đất', value: latest?.soil_moisture, unit: '%', icon: Droplets, accent: '#111111' },
+    { label: 'Nhiệt độ', value: latest?.temperature, unit: '°C', icon: Thermometer, accent: '#8A2B1B' },
+    { label: 'Độ ẩm không khí', value: latest?.humidity, unit: '%', icon: Waves, accent: '#4A4638' },
+    { label: 'Ánh sáng', value: latest?.light_intensity, unit: 'lux', icon: Lightbulb, accent: '#4A4638' },
+    { label: 'Mực nước bồn', value: latest?.water_level, unit: '%', icon: Leaf, accent: '#111111' },
   ];
 
   return (
@@ -163,7 +163,7 @@ export function GardenClient() {
           <CardContent>
             {hasLcdData ? (
               <>
-                <div className="rounded-xl border border-emerald-800/60 bg-[#0B3A2B] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.16em] text-emerald-200 shadow-inner">
+                <div className="rounded-xl border border-emerald-800/60 bg-[#111111] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.16em] text-emerald-200 shadow-inner">
                   <div className="whitespace-pre">{lcdLine1 || ' '.repeat(16)}</div>
                   <div className="whitespace-pre">{lcdLine2 || ' '.repeat(16)}</div>
                 </div>
@@ -218,13 +218,13 @@ export function GardenClient() {
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
                 <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
-                  <CartesianGrid stroke="#1E293B" strokeDasharray="3 3" vertical={false} />
+                  <CartesianGrid stroke="#D8D0BC" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={32} />
                   <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip contentStyle={{ background: '#161E2E', border: '1px solid #1E293B', borderRadius: 8 }} />
+                  <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid #D8D0BC', borderRadius: 8 }} />
                   <Legend />
-                  <Line type="monotone" dataKey="soil" name="Độ ẩm đất (%)" stroke="#6366F1" dot={false} />
-                  <Line type="monotone" dataKey="temperature" name="Nhiệt độ (°C)" stroke="#F59E0B" dot={false} />
+                  <Line type="monotone" dataKey="soil" name="Độ ẩm đất (%)" stroke="#111111" dot={false} />
+                  <Line type="monotone" dataKey="temperature" name="Nhiệt độ (°C)" stroke="#8A2B1B" dot={false} />
                 </LineChart>
               </ResponsiveContainer>
             </div>
@@ -235,7 +235,7 @@ export function GardenClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Droplets className="h-4 w-4 text-[#6366F1]" />
+            <Droplets className="h-4 w-4 text-[#111111]" />
             Điều khiển máy bơm {zone ? `• ${zone.zone_name}` : ''}
           </CardTitle>
         </CardHeader>

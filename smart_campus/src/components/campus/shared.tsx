@@ -41,9 +41,9 @@ export function ModuleLoading({ title }: { title?: string }) {
 
 export function ModuleError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Card className="border-[#EF4444]/40 bg-[#EF4444]/10">
+    <Card className="border-[#8A2B1B]/40 bg-[#8A2B1B]/10">
       <CardContent className="space-y-4 p-6">
-        <div className="flex items-center gap-2 text-[#EF4444]">
+        <div className="flex items-center gap-2 text-[#8A2B1B]">
           <AlertTriangle className="h-5 w-5" />
           <h2 className="text-base font-semibold">Không thể tải dữ liệu module</h2>
         </div>
@@ -66,7 +66,7 @@ export function ReadOnlyBadge() {
 export function SectionTitle({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-slate-900 dark:text-[#F8FAFC]">{children}</h2>
+      <h2 className="text-sm font-semibold text-slate-900 dark:text-[#111111]">{children}</h2>
       {extra}
     </div>
   );
@@ -106,15 +106,15 @@ export function StatCard({
     <button
       type="button"
       onClick={onOpen}
-      className="group rounded-xl border border-slate-200 bg-white p-5 text-left transition-all hover:border-[#6366F1]/60 dark:border-slate-800 dark:bg-[#161E2E]"
+      className="group rounded-xl border border-slate-200 bg-white p-5 text-left transition-all hover:border-[#111111]/60 dark:border-slate-800 dark:bg-[#FFFFFF]"
     >
       <div className="flex items-center justify-between">
         <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
         <Icon className="h-4 w-4" style={{ color: accent }} />
       </div>
       <div className="mt-3 flex items-baseline justify-between">
-        <p className="text-2xl font-bold text-slate-900 dark:text-[#F8FAFC]">{value}</p>
-        <span className="inline-flex items-center text-xs text-[#6366F1]">
+        <p className="text-2xl font-bold text-slate-900 dark:text-[#111111]">{value}</p>
+        <span className="inline-flex items-center text-xs text-[#111111]">
           Chi tiết <ArrowUpRight className="ml-0.5 h-3.5 w-3.5" />
         </span>
       </div>

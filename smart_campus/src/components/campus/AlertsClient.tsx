@@ -86,7 +86,7 @@ export function AlertsClient() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BellRing className="h-4 w-4 text-[#EF4444]" />
+            <BellRing className="h-4 w-4 text-[#8A2B1B]" />
             Danh sách cảnh báo
           </CardTitle>
         </CardHeader>

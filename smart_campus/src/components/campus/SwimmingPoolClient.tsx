@@ -86,13 +86,13 @@ export function SwimmingPoolClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Waves className="h-4 w-4 text-[#6366F1]" />
+              <Waves className="h-4 w-4 text-[#111111]" />
               Chiều cao đo được
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex items-center gap-3">
-              <PersonStanding className="h-8 w-8 text-[#6366F1]" />
+              <PersonStanding className="h-8 w-8 text-[#111111]" />
               <div>
                 <p className="text-3xl font-bold tabular-nums">
                   {summary.last_height_cm === null ? '—' : formatValue(summary.last_height_cm, 1)}
@@ -108,7 +108,7 @@ export function SwimmingPoolClient() {
                 type="button"
                 onClick={() => setPoolType('small')}
                 className={`rounded-lg border p-3 text-left transition-colors ${
-                  poolType === 'small' ? 'border-[#6366F1] bg-[#6366F1]/10' : 'border-slate-200 dark:border-slate-800'
+                  poolType === 'small' ? 'border-[#111111] bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <p className="text-sm font-medium">Hồ nhỏ</p>
@@ -118,7 +118,7 @@ export function SwimmingPoolClient() {
                 type="button"
                 onClick={() => setPoolType('large')}
                 className={`rounded-lg border p-3 text-left transition-colors ${
-                  poolType === 'large' ? 'border-[#6366F1] bg-[#6366F1]/10' : 'border-slate-200 dark:border-slate-800'
+                  poolType === 'large' ? 'border-[#111111] bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'
                 }`}
               >
                 <p className="text-sm font-medium">Hồ lớn</p>
@@ -126,8 +126,8 @@ export function SwimmingPoolClient() {
               </button>
             </div>
             <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <div className="h-full rounded-full bg-[#6366F1]" style={{ width: `${gauge}%` }} />
-              <div className="absolute top-0 h-full w-0.5 bg-[#F59E0B]" style={{ left: `${marker}%` }} />
+              <div className="h-full rounded-full bg-[#111111]" style={{ width: `${gauge}%` }} />
+              <div className="absolute top-0 h-full w-0.5 bg-[#8A2B1B]" style={{ left: `${marker}%` }} />
             </div>
             <p className="text-xs text-slate-500 dark:text-slate-400">
               Ngưỡng {poolType === 'small' ? 'hồ nhỏ' : 'hồ lớn'}: {threshold} cm •{' '}

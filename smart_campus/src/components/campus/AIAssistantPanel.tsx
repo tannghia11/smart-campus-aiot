@@ -76,11 +76,11 @@ export function AIAssistantPanel() {
   }, [messages]);
 
   return (
-    <Card className="border-[#6366F1]/30">
+    <Card className="border-[#111111]/30">
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#6366F1]" />
+            <Sparkles className="h-4 w-4 text-[#111111]" />
             Trợ lý AI Campus (Gemini)
           </CardTitle>
           <div className="flex items-center gap-2">
@@ -102,7 +102,7 @@ export function AIAssistantPanel() {
                 className={cn(
                   "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm",
                   m.role === "user"
-                    ? "bg-[#6366F1] text-white"
+                    ? "bg-[#111111] text-white"
                     : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
                 )}
               >

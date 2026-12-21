@@ -97,7 +97,7 @@ export function DashboardClient({
           value={`${formatValue(status?.nodes_online ?? 0)}/${formatValue(status?.nodes_total ?? 0)}`}
           onOpen={() => onNavigate('master-control')}
           icon={Cpu}
-          accent="#6366F1"
+          accent="#111111"
           subtitle={`MQTT ${status?.mqtt.connected ? 'online' : 'offline'} • ${status?.mqtt.broker ?? '--'}`}
           progress={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
         />
@@ -106,7 +106,7 @@ export function DashboardClient({
           value={formatValue(parking?.inside_now ?? 0)}
           onOpen={() => onNavigate('parking')}
           icon={CarFront}
-          accent="#0EA5E9"
+          accent="#4A4638"
           subtitle={`Sức chứa ${formatValue(parking?.capacity ?? 0)} chỗ`}
           progress={parking?.capacity ? ((parking.inside_now ?? 0) / parking.capacity) * 100 : 0}
         />
@@ -115,7 +115,7 @@ export function DashboardClient({
           value={formatValue(pool?.entries_today ?? 0)}
           onOpen={() => onNavigate('swimming-pool')}
           icon={Waves}
-          accent="#22C55E"
+          accent="#111111"
           subtitle={`${formatValue(pool?.small_today ?? 0)} hồ nhỏ • ${formatValue(pool?.large_today ?? 0)} hồ lớn`}
         />
         <StatCard
@@ -123,7 +123,7 @@ export function DashboardClient({
           value={classroom?.status ?? '—'}
           onOpen={() => onNavigate('classroom')}
           icon={GraduationCap}
-          accent="#A855F7"
+          accent="#4A4638"
           subtitle={`${classroom?.subject ?? '--'} • ${classroom?.students ?? '--'}`}
         />
         <StatCard
@@ -131,7 +131,7 @@ export function DashboardClient({
           value={formatValue(alerts?.counts.unacknowledged ?? 0)}
           onOpen={() => onNavigate('alerts')}
           icon={BellRing}
-          accent="#EF4444"
+          accent="#8A2B1B"
           subtitle={`${formatValue(alerts?.counts.critical ?? 0)} critical • ${formatValue(alerts?.counts.warning ?? 0)} warning`}
         />
       </div>
@@ -144,7 +144,7 @@ export function DashboardClient({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-[#6366F1]" />
+              <Activity className="h-4 w-4 text-[#111111]" />
               Trạng thái 5 thiết bị ESP32
             </CardTitle>
           </CardHeader>
@@ -173,7 +173,7 @@ export function DashboardClient({
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <BellRing className="h-4 w-4 text-[#EF4444]" />
+              <BellRing className="h-4 w-4 text-[#8A2B1B]" />
               Cảnh báo gần đây
             </CardTitle>
           </CardHeader>

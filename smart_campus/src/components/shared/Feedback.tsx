@@ -4,7 +4,7 @@ import { AlertCircle, CheckCircle2, Inbox } from 'lucide-react';
 export function SuccessBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#22C55E]/40 bg-[#22C55E]/10 p-3 text-sm text-[#22C55E]">
+    <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#111111]/40 bg-[#111111]/10 p-3 text-sm text-[#111111]">
       <CheckCircle2 className="h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>
@@ -14,7 +14,7 @@ export function SuccessBanner({ message }: { message: string | null }) {
 export function ErrorBanner({ message }: { message: string | null }) {
   if (!message) return null;
   return (
-    <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-sm text-[#EF4444]">
+    <div className="mb-4 flex items-center gap-2 rounded-lg border border-[#8A2B1B]/40 bg-[#8A2B1B]/10 p-3 text-sm text-[#8A2B1B]">
       <AlertCircle className="h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>

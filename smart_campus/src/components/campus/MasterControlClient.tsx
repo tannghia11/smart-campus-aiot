@@ -73,7 +73,7 @@ export function MasterControlClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#6366F1]" />
+            <Cpu className="h-4 w-4 text-[#111111]" />
             Danh sách node ({formatValue(nodes.items.length)})
           </CardTitle>
         </CardHeader>
@@ -120,7 +120,7 @@ export function MasterControlClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-[#6366F1]" />
+            <Radio className="h-4 w-4 text-[#111111]" />
             Lịch sử lệnh điều khiển
           </CardTitle>
         </CardHeader>

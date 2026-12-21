@@ -75,7 +75,7 @@ export function SettingsClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <SettingsIcon className="h-4 w-4 text-[#6366F1]" />
+              <SettingsIcon className="h-4 w-4 text-[#111111]" />
               Ngưỡng hệ thống
             </CardTitle>
           </CardHeader>

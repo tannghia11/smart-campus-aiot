@@ -39,7 +39,7 @@ export function ConfirmDialog({
         </>
       }
     >
-      <div className="flex gap-3 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-sm text-[#EF4444]">
+      <div className="flex gap-3 rounded-lg border border-[#8A2B1B]/40 bg-[#8A2B1B]/10 p-3 text-sm text-[#8A2B1B]">
         <AlertTriangle className="mt-0.5 h-4 w-4 shrink-0" />
         <span>{description}</span>
       </div>

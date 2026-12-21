@@ -5,6 +5,26 @@
 
 ---
 
+## [2026-12-21] - Web Vercel (smart_campus) doi giao dien toi gian: Nunito + kem-trang-den
+
+### [Them]
+- Font **Nunito** vao web Next.js: `smart_campus/public/fonts/` + `@font-face` trong
+  `globals.css`, body font-family = Nunito (thay Inter).
+- **Hieu ung khi nhan chon** trong `@layer base`: nut/nut bieu tuong thu nhỏ nảy
+  (`:active scale(.95)` + hint ánh nền), icon lucide bên trong "pop" xoay nhé
+  (`@keyframes icon-pop`), tab/muc active có `select-pop`.
+
+### [Sua]
+- Palette toi gian **kem-trắng-đen**: `:root` mới (nền `#F2ECDC`, card trắng, chữ
+  `#111111`, 1 màu gạch `#8A2B1B` cho cảnh báo) + `@theme` ghi đè thang `slate`
+  sang tông ấm và các màu `emerald/amber/rose/red` về đen/gạch.
+- Thay toàn bộ mảng màu rực trong 25 file component (indigo/tím/xanh/…) về palette
+  kem-đen (map hex thống nhất, giữ panel OLED/LCD nền đen chữ kem).
+- Tắt chế độ tối (dark variant -> `.dark-never`) và bỏ nút "Đổi chủ đề" trên header
+  để giao diện luôn nhất quán kem-trắng-đen.
+
+---
+
 ## [2026-12-21] - Dashboard (backend /) doi giao dien toi gian: font Nunito + den-trang-kem
 
 ### [Them]

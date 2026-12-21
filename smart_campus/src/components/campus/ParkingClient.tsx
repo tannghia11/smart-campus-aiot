@@ -110,13 +110,13 @@ export function ParkingClient() {
         <Card>
           <CardContent className="p-5">
             <p className="text-xs text-slate-500 dark:text-slate-400">Lượt từ chối</p>
-            <p className="mt-2 text-2xl font-bold text-[#EF4444]">{formatValue(summary.denied_today)}</p>
+            <p className="mt-2 text-2xl font-bold text-[#8A2B1B]">{formatValue(summary.denied_today)}</p>
           </CardContent>
         </Card>
         <Card>
           <CardContent className="p-5">
             <p className="text-xs text-slate-500 dark:text-slate-400">Doanh thu hôm nay</p>
-            <p className="mt-2 text-2xl font-bold text-[#22C55E]">{formatValue(summary.revenue_today)}</p>
+            <p className="mt-2 text-2xl font-bold text-[#111111]">{formatValue(summary.revenue_today)}</p>
           </CardContent>
         </Card>
       </div>
@@ -125,7 +125,7 @@ export function ParkingClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CarFront className="h-4 w-4 text-[#6366F1]" />
+              <CarFront className="h-4 w-4 text-[#111111]" />
               Barie &amp; công suất bãi
             </CardTitle>
           </CardHeader>
@@ -147,7 +147,7 @@ export function ParkingClient() {
                 <span>{formatValue(occupancy, 1)}%</span>
               </div>
               <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-[#6366F1]" style={{ width: `${occupancy}%` }} />
+                <div className="h-full rounded-full bg-[#111111]" style={{ width: `${occupancy}%` }} />
               </div>
             </div>
             <div className="flex flex-wrap gap-2">

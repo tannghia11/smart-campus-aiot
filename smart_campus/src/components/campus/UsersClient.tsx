@@ -167,7 +167,7 @@ export function UsersClient() {
             <Label htmlFor="user-type">Loại người dùng</Label>
             <select
               id="user-type"
-              className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-700 dark:bg-[#0B0F19]"
+              className="mt-1.5 h-11 w-full rounded-lg border border-slate-300 bg-transparent px-3 text-sm dark:border-slate-700 dark:bg-[#111111]"
               value={form.user_type}
               onChange={(event) => setField('user_type', event.target.value)}
             >

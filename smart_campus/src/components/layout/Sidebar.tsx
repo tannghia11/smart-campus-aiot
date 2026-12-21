@@ -18,14 +18,14 @@ export function Sidebar({ mobileOpen, onCloseMobile, activeModule, onNavigate }:
   };
 
   const navContent = (
-    <div className="flex h-full flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#111827]">
+    <div className="flex h-full flex-col border-r border-slate-200 bg-white dark:border-slate-800 dark:bg-[#FFFFFF]">
       <div className="flex h-16 items-center justify-between border-b border-slate-200 px-5 dark:border-slate-800">
         <button type="button" onClick={() => handleNavigate('dashboard')} className="flex items-center gap-3 text-left">
-          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#6366F1] text-sm font-bold text-white">
+          <div className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#111111] text-sm font-bold text-white">
             SC
           </div>
           <div>
-            <span className="block text-sm font-semibold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
+            <span className="block text-sm font-semibold tracking-tight text-slate-900 dark:text-[#111111]">
               Smart Campus AIoT OS
             </span>
             <span className="block text-[11px] text-slate-500 dark:text-slate-400">
@@ -57,8 +57,8 @@ export function Sidebar({ mobileOpen, onCloseMobile, activeModule, onNavigate }:
               className={cn(
                 'flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium transition-colors',
                 isActive
-                  ? 'bg-[#6366F1]/15 text-[#6366F1] dark:bg-[#6366F1]/20 dark:text-[#818CF8]'
-                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-[#F8FAFC]'
+                  ? 'bg-[#111111]/15 text-[#111111] dark:bg-[#111111]/20 dark:text-[#4A4638]'
+                  : 'text-slate-600 hover:bg-slate-100 dark:text-slate-400 dark:hover:bg-slate-800/60 dark:hover:text-[#111111]'
               )}
             >
               <Icon className="h-4 w-4 shrink-0" />
@@ -69,8 +69,8 @@ export function Sidebar({ mobileOpen, onCloseMobile, activeModule, onNavigate }:
       </nav>
 
       <div className="border-t border-slate-200 p-4 dark:border-slate-800">
-        <div className="flex items-center gap-2.5 rounded-lg bg-slate-100 px-3 py-2 dark:bg-[#161E2E]">
-          <span className="h-2 w-2 rounded-full bg-[#22C55E]" />
+        <div className="flex items-center gap-2.5 rounded-lg bg-slate-100 px-3 py-2 dark:bg-[#FFFFFF]">
+          <span className="h-2 w-2 rounded-full bg-[#111111]" />
           <span className="text-xs text-slate-600 dark:text-slate-400">MQTT Realtime Active</span>
         </div>
       </div>

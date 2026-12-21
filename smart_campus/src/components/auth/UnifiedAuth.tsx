@@ -15,13 +15,13 @@ type AuthMode = 'login' | 'register';
 function AuthShell({ children, mode, onSwitch }: { children: ReactNode; mode: AuthMode; onSwitch: (mode: AuthMode) => void }) {
   return (
     <main className="flex min-h-screen items-center justify-center px-4 py-10">
-      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-[#161E2E]">
+      <div className="w-full max-w-md rounded-xl border border-slate-200 bg-white p-8 shadow-xl dark:border-slate-800 dark:bg-[#FFFFFF]">
         <div className="mb-6 flex items-center gap-3">
-          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#6366F1] text-sm font-bold text-white">
+          <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#111111] text-sm font-bold text-white">
             SC
           </div>
           <div>
-            <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#F8FAFC]">
+            <h1 className="text-xl font-semibold tracking-tight text-slate-900 dark:text-[#111111]">
               Smart Campus AIoT OS
             </h1>
             <p className="text-xs text-slate-500 dark:text-slate-400">
@@ -30,7 +30,7 @@ function AuthShell({ children, mode, onSwitch }: { children: ReactNode; mode: Au
           </div>
         </div>
 
-        <div className="mb-6 inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#111827]">
+        <div className="mb-6 inline-flex w-full rounded-lg border border-slate-200 bg-slate-100 p-1 dark:border-slate-800 dark:bg-[#FFFFFF]">
           {([
             ['login', 'Đăng nhập'],
             ['register', 'Tạo tài khoản'],
@@ -42,7 +42,7 @@ function AuthShell({ children, mode, onSwitch }: { children: ReactNode; mode: Au
               aria-pressed={mode === id}
               className={`flex-1 rounded-md px-3 py-1.5 text-xs font-medium transition-colors ${
                 mode === id
-                  ? 'bg-[#6366F1] text-white'
+                  ? 'bg-[#111111] text-white'
                   : 'text-slate-500 hover:text-slate-900 dark:text-slate-400 dark:hover:text-white'
               }`}
             >
@@ -59,7 +59,7 @@ function AuthShell({ children, mode, onSwitch }: { children: ReactNode; mode: Au
 
 function ErrorBanner({ message }: { message: string }) {
   return (
-    <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#EF4444]/40 bg-[#EF4444]/10 p-3 text-sm text-[#EF4444]">
+    <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#8A2B1B]/40 bg-[#8A2B1B]/10 p-3 text-sm text-[#8A2B1B]">
       <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
       <span>{message}</span>
     </div>
@@ -92,12 +92,12 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
         <div>
           <Label htmlFor="login-email">Email</Label>
           <Input id="login-email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1.5" {...register('email')} />
-          {errors.email && <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>}
+          {errors.email && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.email.message}</p>}
         </div>
         <div>
           <Label htmlFor="login-password">Mật khẩu</Label>
           <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" className="mt-1.5" {...register('password')} />
-          {errors.password && <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>}
+          {errors.password && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.password.message}</p>}
         </div>
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
@@ -112,7 +112,7 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
       </div>
 
       <Button type="button" variant="outline" className="w-full cursor-default text-xs">
-        <ShieldCheck className="h-4 w-4 text-[#22C55E]" />
+        <ShieldCheck className="h-4 w-4 text-[#111111]" />
         Tài khoản admin: admin@campus.edu.vn / admin123
       </Button>
     </>
@@ -145,7 +145,7 @@ function RegisterPanel({ onSuccess }: { onSuccess: () => void }) {
     <>
       {serverError && <ErrorBanner message={serverError} />}
       {successMessage && (
-        <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#22C55E]/40 bg-[#22C55E]/10 p-3 text-sm text-[#22C55E]">
+        <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#111111]/40 bg-[#111111]/10 p-3 text-sm text-[#111111]">
           <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
           <span>{successMessage}</span>
         </div>
@@ -154,17 +154,17 @@ function RegisterPanel({ onSuccess }: { onSuccess: () => void }) {
         <div>
           <Label htmlFor="register-name">Họ tên</Label>
           <Input id="register-name" autoComplete="name" placeholder="Nguyễn Văn A" className="mt-1.5" {...register('fullName')} />
-          {errors.fullName && <p className="mt-1 text-xs text-[#EF4444]">{errors.fullName.message}</p>}
+          {errors.fullName && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.fullName.message}</p>}
         </div>
         <div>
           <Label htmlFor="register-email">Email</Label>
           <Input id="register-email" type="email" autoComplete="email" placeholder="you@example.com" className="mt-1.5" {...register('email')} />
-          {errors.email && <p className="mt-1 text-xs text-[#EF4444]">{errors.email.message}</p>}
+          {errors.email && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.email.message}</p>}
         </div>
         <div>
           <Label htmlFor="register-password">Mật khẩu</Label>
           <Input id="register-password" type="password" autoComplete="new-password" placeholder="••••••••" className="mt-1.5" {...register('password')} />
-          {errors.password && <p className="mt-1 text-xs text-[#EF4444]">{errors.password.message}</p>}
+          {errors.password && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.password.message}</p>}
         </div>
         <Button type="submit" disabled={isSubmitting} className="w-full">
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}

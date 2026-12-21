@@ -274,12 +274,12 @@ export function ClassroomClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Monitor className="h-4 w-4 text-[#6366F1]" />
+              <Monitor className="h-4 w-4 text-[#111111]" />
               OLED {text(state.room_name)} • {state.node_id}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-xl border border-[#1E293B] bg-[#0B0F19] p-5 text-[#E2E8F0]">
+            <div className="rounded-xl border border-[#3A372F] bg-[#111111] p-5 text-[#D8D0BC]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] uppercase tracking-widest text-slate-400">ESP32 SSD1306</span>
                 <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
@@ -292,25 +292,25 @@ export function ClassroomClient() {
                 <Badge tone={statusTone(text(state.status))}>{text(state.status)}</Badge>
               </div>
               <dl className="mt-4 space-y-2 font-mono text-xs leading-6 text-slate-300">
-                <div className="flex justify-between gap-4 border-b border-[#1E293B] pb-1">
+                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
                   <dt className="text-slate-500">Mon hoc</dt>
                   <dd className="text-right">{text(state.subject)}</dd>
                 </div>
-                <div className="flex justify-between gap-4 border-b border-[#1E293B] pb-1">
+                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
                   <dt className="text-slate-500">Giang vien</dt>
                   <dd className="text-right">{text(state.teacher)}</dd>
                 </div>
-                <div className="flex justify-between gap-4 border-b border-[#1E293B] pb-1">
+                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
                   <dt className="text-slate-500">Si so</dt>
                   <dd className="text-right">{text(state.students)}</dd>
                 </div>
-                <div className="flex justify-between gap-4 border-b border-[#1E293B] pb-1">
+                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
                   <dt className="text-slate-500">Co nguoi</dt>
                   <dd className="text-right">{hasPerson ? 'Co nguoi' : 'Khong'}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
                   <dt className="text-slate-500">Bao chay</dt>
-                  <dd className={hasFlame ? 'text-right font-bold text-[#EF4444]' : 'text-right'}>
+                  <dd className={hasFlame ? 'text-right font-bold text-[#8A2B1B]' : 'text-right'}>
                     {hasFlame ? 'CO CHAY!' : 'An toan'}
                   </dd>
                 </div>
@@ -323,27 +323,27 @@ export function ClassroomClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Activity className="h-4 w-4 text-[#22C55E]" />
+              <Activity className="h-4 w-4 text-[#111111]" />
               Cam bien & thiet bi
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className={`rounded-lg border p-3 ${hasPerson ? 'border-[#22C55E]/50 bg-[#22C55E]/10' : 'border-slate-200 dark:border-slate-800'}`}>
+              <div className={`rounded-lg border p-3 ${hasPerson ? 'border-[#111111]/50 bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'}`}>
                 <p className="flex items-center gap-1 text-xs text-slate-500">
-                  <UserCheck className="h-3.5 w-3.5 text-[#22C55E]" />
+                  <UserCheck className="h-3.5 w-3.5 text-[#111111]" />
                   Phát hiện có người
                 </p>
-                <p className={`mt-1 text-lg font-bold ${hasPerson ? 'text-[#22C55E]' : ''}`}>
+                <p className={`mt-1 text-lg font-bold ${hasPerson ? 'text-[#111111]' : ''}`}>
                   {hasPerson ? 'Có người' : 'Không'}
                 </p>
               </div>
-              <div className={`rounded-lg border p-3 ${hasFlame ? 'border-[#EF4444] bg-[#EF4444]/15' : 'border-slate-200 dark:border-slate-800'}`}>
+              <div className={`rounded-lg border p-3 ${hasFlame ? 'border-[#8A2B1B] bg-[#8A2B1B]/15' : 'border-slate-200 dark:border-slate-800'}`}>
                 <p className="flex items-center gap-1 text-xs text-slate-500">
-                  <Flame className="h-3.5 w-3.5 text-[#EF4444]" />
+                  <Flame className="h-3.5 w-3.5 text-[#8A2B1B]" />
                   Phát hiện cháy
                 </p>
-                <p className={`mt-1 text-lg font-bold ${hasFlame ? 'text-[#EF4444]' : 'text-[#22C55E]'}`}>
+                <p className={`mt-1 text-lg font-bold ${hasFlame ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
                   {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
                 </p>
               </div>
@@ -409,7 +409,7 @@ export function ClassroomClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BookOpen className="h-4 w-4 text-[#A855F7]" />
+            <BookOpen className="h-4 w-4 text-[#4A4638]" />
             Cap nhat noi dung bai hoc
           </CardTitle>
         </CardHeader>
@@ -462,7 +462,7 @@ export function ClassroomClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mic className="h-4 w-4 text-[#F59E0B]" />
+            <Mic className="h-4 w-4 text-[#8A2B1B]" />
             Trợ lý giọng nói trên web
           </CardTitle>
         </CardHeader>
@@ -523,16 +523,16 @@ export function ClassroomClient() {
             </Button>
           </div>
           {!voiceSupported && (
-            <p className="text-xs text-[#F59E0B]">
+            <p className="text-xs text-[#8A2B1B]">
               Trình duyệt không hỗ trợ nhận diện giọng nói. Dùng Chrome/Edge/Safari HTTPS hoặc gõ lệnh bên trên.
             </p>
           )}
           {!canControl && (
-            <p className="text-xs text-[#F59E0B]">
+            <p className="text-xs text-[#8A2B1B]">
               Tài khoản của bạn chỉ có quyền xem, không thể gửi lệnh điều khiển.
             </p>
           )}
-          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#161E2E]">
+          <div className="rounded-lg border border-slate-200 bg-slate-50 p-3 dark:border-slate-800 dark:bg-[#FFFFFF]">
             <p className="text-[11px] uppercase tracking-widest text-slate-400">Lệnh vừa nói</p>
             <p className="mt-1 font-mono text-xs">{(voiceTranscript ?? transcript) || '—'}</p>
             <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">

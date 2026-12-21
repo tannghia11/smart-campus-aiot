@@ -38,7 +38,7 @@ export function Modal({ open, onClose, title, description, children, footer }: M
         role="dialog"
         aria-modal="true"
         aria-labelledby={titleId}
-        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-[#161E2E]"
+        className="max-h-[90vh] w-full max-w-lg overflow-y-auto rounded-xl border border-slate-200 bg-white p-5 shadow-xl dark:border-slate-800 dark:bg-[#FFFFFF]"
       >
         <div className="mb-4 flex items-start justify-between gap-4">
           <div>
