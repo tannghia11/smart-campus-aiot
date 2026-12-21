@@ -1,7 +1,7 @@
 'use client';
 
 import { useQuery } from '@tanstack/react-query';
-import { Activity, BellRing, CarFront, Cpu, GraduationCap, Waves, Wifi, WifiOff } from 'lucide-react';
+import { Activity, BellRing, CarFront, Cpu, GraduationCap, Leaf, Waves, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -20,6 +20,7 @@ import type { WorkspaceModuleId } from '@/lib/workspace';
 import type {
   AlertsResponse,
   ClassroomState,
+  GardenSummary,
   NodesResponse,
   ParkingSummary,
   PoolSummary,
@@ -32,6 +33,7 @@ interface DashboardData {
   parking: ParkingSummary;
   pool: PoolSummary;
   classroom: ClassroomState;
+  garden?: GardenSummary;
   alerts: AlertsResponse;
 }
 
@@ -57,8 +59,8 @@ export function DashboardClient({
   onNavigate: (module: WorkspaceModuleId) => void;
   wsConnected: boolean;
 }) {
-  // 1 request duy nhat: backend chay 6 khoi song song (~0.5s) thay vi 6 request
-  // rieng tu trinh duyet (6 ket noi TLS + CORS = ~2.5-3s).
+  // 1 request duy nhat: backend chay 7 khoi song song (~0.5s) thay vi 7 request
+  // rieng tu trinh duyet (moi request 1 ket noi TLS + CORS = ~2.5-3s).
   const dashboardQ = useQuery<DashboardData>({
     queryKey: ['campus', 'dashboard'],
     queryFn: () => api.get('/api/dashboard'),
@@ -76,7 +78,16 @@ export function DashboardClient({
   const parking = isBlockError(raw?.parking) ? undefined : raw?.parking;
   const pool = isBlockError(raw?.pool) ? undefined : raw?.pool;
   const classroom = isBlockError(raw?.classroom) ? undefined : raw?.classroom;
+  const garden = isBlockError(raw?.garden) ? undefined : raw?.garden;
   const alerts = isBlockError(raw?.alerts) ? undefined : raw?.alerts;
+  const gardenZone = garden?.zones.find((z) => z.node_id === 'garden-01') ?? garden?.zones[0];
+  const gardenLatest = gardenZone?.latest ?? null;
+  const gardenSoil = gardenLatest?.soil_moisture ?? null;
+  const gardenWater = gardenLatest?.water_level ?? null;
+  const gardenPump = (gardenZone?.pump_state ?? 'off').toLowerCase() === 'on';
+  const gardenSubtitle = gardenZone
+    ? `Nước ${formatValue(gardenWater, 0)}% • Bơm ${gardenPump ? 'ON' : 'OFF'} • ${gardenZone.mode === 'manual' ? 'Thủ công' : 'Tự động'}`
+    : 'Chưa có dữ liệu vườn';
 
   return (
     <>
@@ -91,7 +102,7 @@ export function DashboardClient({
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-5">
+      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
           label="ESP32 Online"
           value={`${formatValue(status?.nodes_online ?? 0)}/${formatValue(status?.nodes_total ?? 0)}`}
@@ -125,6 +136,15 @@ export function DashboardClient({
           icon={GraduationCap}
           accent="#4A4638"
           subtitle={`${classroom?.subject ?? '--'} • ${classroom?.students ?? '--'}`}
+        />
+        <StatCard
+          label="Vườn thông minh"
+          value={gardenSoil != null ? `${formatValue(gardenSoil, 0)}%` : '—'}
+          onOpen={() => onNavigate('garden')}
+          icon={Leaf}
+          accent="#111111"
+          subtitle={gardenSubtitle}
+          progress={gardenSoil ?? undefined}
         />
         <StatCard
           label="Cảnh báo chưa xác nhận"

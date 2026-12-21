@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-21] - Trang Tong quan web Vercel: them o "Vườn thông minh"
+
+### [Sua]
+- `backend/api/dashboard.py`: bổ sung khối `garden` (`garden_summary`) vào `/api/dashboard`
+  — trước đó endpoint gộp chỉ có 6 khối (status/nodes/parking/pool/classroom/alerts),
+  thiếu vườn nên trang Tổng quan không có ô Garden (phải gọi riêng
+  `/api/dashboard/garden`). Giờ 7 khối chạy song song, có mặt trong `_timing_ms`.
+- `smart_campus/.../DashboardClient.tsx`: thêm thẻ **"Vườn thông minh"** (icon Leaf,
+  giá trị = độ ẩm đất %, phụ đề = mực nước • bơm ON/OFF • chế độ, thanh tiến trình,
+  bấm → mở module Garden); lưới 5 → 6 thẻ (`sm:2 / lg:3 / 2xl:6`).
+
+---
+
 ## [2026-12-21] - Tro ly AI: chiu duoc Gemini qua tai (retry + model du phong + tra loi tam)
 
 ### [Sua]

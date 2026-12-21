@@ -2,8 +2,11 @@
 
 Truoc day trang Tong quan goi 6 endpoint rieng (status, nodes, parking, pool,
 classroom, alerts) => trinh duyet phai mo 6 ket noi TLS/CORS den Render va cho
-endpoint cham nhat (~2s). Endpoint nay tra ve tat ca trong 1 request va chay 6
+endpoint cham nhat (~2s). Endpoint nay tra ve tat ca trong 1 request va chay 7
 khoi song song tren thread rieng (moi khoi 1 session DB rieng).
+
+21/12: bo sung khoi `garden` (truoc do trang Tong quan thieu o Garden, phai goi
+rieng /api/dashboard/garden).
 
 Thoi gian phan hoi ~ khoi cham nhat, thay vi tong cua 6 request.
 """
@@ -61,6 +64,7 @@ async def _gather(ctx: AppContext) -> dict[str, Any]:
         "parking": lambda db: parking_summary(db, ctx),
         "pool": lambda db: pool_summary(db, ctx),
         "classroom": lambda db: get_classroom_state(DASHBOARD_ROOM_ID, db),
+        "garden": lambda db: garden_summary(db, ctx),
         "alerts": lambda db: list_alerts(
             level=None,
             subsystem=None,
