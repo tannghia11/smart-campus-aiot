@@ -5,6 +5,29 @@
 
 ---
 
+## [2026-12-21] - Kich ban demo theo thu tu + master_01 nap that
+
+### [Them]
+- `docs/KICH_BAN_DEMO_MASTER_GARDEN.md`: kich ban demo 3 giai doan — **G1 master_01 +
+  garden_01** (online + offline ESP-NOW, kem hieu chuan cam bien truoc demo),
+  **G2 them classroom_a101**, **G3 parking (2 ESP) + pool (1 ESP) lam sau** (checklist
+  them node, khong cam nhieu board khi nap).
+- `PROMPT_DEMO_THEO_TU_TU.md`: prompt tung buoc cho agent/doi nhom theo kich ban tren.
+
+### [Sua]
+- `firmware/master_01/config.h`: sua loi compile redefinition PEERS (`#ifndef PEERS`
+  khong dung duoc voi mang C++ → thay bang `#if PEER_COUNT == 0`).
+- `firmware/classroom_a101/config.h`: `SHARED_MASTER 0` (tra vai heartbeat master
+  cho gateway).
+- `firmware/garden_01`: bump "1.2.1"; `[SYS]` in them `espnow=` + `mac=`.
+
+### [Kiem thu thuc dia]
+- 21/12: garden v1.2.1 nap that (espnow=ok, MAC 14:C1:9F:2B:38:E8); master_01
+  v1.0.0 nap that (MAC 9C:96:D5:E9:0B:A4, ip 10.124.4.156, 1 peer garden-01);
+  backend xac nhan `master fw 1.0.0 online` + `garden-01 fw 1.2.1 online`.
+
+---
+
 ## [2026-12-17] - KIEN TRUC LAI: master gateway ESP (master_01) + ESP-NOW fallback
 
 ### [Them]

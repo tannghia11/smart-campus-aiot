@@ -1,5 +1,9 @@
 # Kịch bản demo Garden Node (`garden-01`, ESP32-S3-CAM N16R8)
 
+> **Muốn demo theo thứ tự hệ thống (master → garden → classroom → parking/pool):**
+> xem [`KICH_BAN_DEMO_MASTER_GARDEN.md`](KICH_BAN_DEMO_MASTER_GARDEN.md) +
+> prompt từng bước `PROMPT_DEMO_THEO_TU_TU.md`. File này là 8 màn chi tiết riêng của node garden.
+
 Mục tiêu: chạy hết 7 màn trong ~15–20 phút, mỗi màn có một thứ "thú vị" để xem và một
 bằng chứng (ảnh / dòng Serial / tin nhắn MQTT) để chụp lại làm minh chứng báo cáo.
 

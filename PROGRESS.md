@@ -145,12 +145,11 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
    Render khong cho doi region service da tao - phai tao service moi (URL moi)
    roi cap nhat `NEXT_PUBLIC_API_URL` tren Vercel, `CORS_ORIGINS` va bien
    `BACKEND_URL` cua workflow keep-alive.
-1. **Nap firmware that** cho 4 node core: master, parking-01, pool-01,
-   garden-01 (`PubSubClient`, `ArduinoJson`). **Lu y:** tu 2026-12-17 co
-   firmware `firmware/master_01/` (master gateway rieng, kien truc lai
-   MQTT + ESP-NOW); khi chay gateway nay thi dat `SHARED_MASTER 0` o
-   classroom de tranh 2 dong `master`. Van can source parking-01,
-   pool-01 tu doi phan cung.
+1. **Nap firmware that** theo thu tu demo (xem `docs/KICH_BAN_DEMO_MASTER_GARDEN.md`
+   + `PROMPT_DEMO_THEO_TU_TU.md`): (a) **master_01 + garden_01** — da nap 21/12,
+   con test B4 online + B5 offline ESP-NOW; (b) **classroom_a101** (`SHARED_MASTER 0`)
+   — cho co board; (c) **parking-01/02 (2 ESP) + pool-01 (1 ESP)** — lam sau, can
+   source firmware tu doi phan cung / viet moi theo `docs/MQTT_TOPICS.md` muc 5-6.
 2. **Kiem thu end-to-end** that: ESP32 -> EMQX cloud -> Master -> Frontend +
    mic web (HTTPS/WSS); PC client van co the dung `--env-file` de noi TLS.
    Kiem tra OLED doi ngay khi bam nut hoac noi lenh tren web, xoa/noi dung se
