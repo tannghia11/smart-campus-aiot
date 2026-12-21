@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-21] - Tai lieu tong hop toan bo he thong
+
+### [Them]
+- `docs/TOAN_BO_HE_THONG.md` (360 dòng): kiến trúc tổng thể + sơ đồ; danh mục **7 dịch vụ**
+  (Vercel, Render, TiDB Cloud, EMQX Cloud, Gemini, GitHub Actions, local) kèm cấu hình/env/
+  quy trình build; phần cứng & firmware 3 board (chân, chức năng, MAC thực tế, ESP-NOW);
+  hợp đồng MQTT + WebSocket + toàn bộ REST API; 12 bảng + 2 view DB; 10 khoá Settings;
+  **quy trình dựng từ số 0 (12 bước)** + quy trình cập nhật/vận hành + endpoint bảo trì;
+  **mô tả đầy đủ mọi thứ web hiện có** (chung toàn web + 9 module + dashboard Render);
+  bản đồ tài liệu; giới hạn & việc còn lại.
+
+---
+
 ## [2026-12-21] - Cau hinh He thong: mo rong nguong canh bao (DB-driven)
 
 ### [Them]

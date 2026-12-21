@@ -299,6 +299,7 @@ master_1/
 | [MQTT_TOPICS.md](docs/MQTT_TOPICS.md) | **19 topic, format JSON, mau lenh** — hop dong voi nhom firmware |
 | [KIEN_TRUC_HE_THONG.md](docs/KIEN_TRUC_HE_THONG.md) | **Kien truc he thong hien tai** (so do, thanh phan, luong du lieu, backend/DB/frontend), huong dan nap firmware + ket noi ESP, luu y khi thuc hien |
 | [KICH_BAN_DEMO_MASTER_GARDEN.md](docs/KICH_BAN_DEMO_MASTER_GARDEN.md) | **Kich ban demo theo thu tu**: master+garden → classroom → parking/pool (sau), kem hieu chuan cam bien, cach test offline ESP-NOW, bang chung can chup; prompt tung buoc: `PROMPT_DEMO_THEO_TU_TU.md` |
+| [TOAN_BO_HE_THONG.md](docs/TOAN_BO_HE_THONG.md) | **Tổng hợp toàn bộ hệ thống**: kiến trúc, 7 dịch vụ (Vercel/Render/TiDB/EMQX/Gemini/GitHub), quy trình dựng từ số 0 + cập nhật, phần cứng–firmware, API/MQTT/DB và mọi chức năng web hiện có |
 | [DANH_GIA_WEB_VERCEL.md](docs/DANH_GIA_WEB_VERCEL.md) | **Đánh giá web Vercel** — tất cả chỗ cần chỉnh sửa (P0/P1/P2): bảo mật hiển thị, ngôn ngữ, định dạng, UX từng module, design system, tính năng thiếu |
 | `PROMPT_UI_PRO_VERCEL.md` | Prompt 9 buoc nang cap giao dien web Vercel chuyen nghiep (design system, KPI, bang, module, responsive/a11y) — giu palette den-trang-kem + font Nunito + hieu ung nhan |
 | [KIEN_TRUC_KET_NOI.md](docs/KIEN_TRUC_KET_NOI.md) | Master co phai ESP khong, ESP classroom vua node vua master, tat ESP classroom thi sao, cach cac node ket noi (WiFi/MQTT, khong can MAC), ESP-NOW la gi + viec can lam |
