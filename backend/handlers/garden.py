@@ -128,7 +128,7 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
 
     # ---- 2. Canh bao moi truong ------------------------------------------
     zone = cfg.zone_name
-    for spec in build_environment_alerts(ctx, node_id, reading, zone):
+    for spec in build_environment_alerts(ctx, node_id, reading, zone, db):
         if recent_duplicate_alert(db, spec["code"], 1200, node_id=node_id) is None:
             raise_alert(
                 ctx,

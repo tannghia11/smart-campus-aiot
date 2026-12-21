@@ -23,6 +23,12 @@ _PUBLIC_KEYS = (
     "pool_large_min_cm",
     "garden_soil_min",
     "garden_soil_max",
+    "garden_water_low",
+    "garden_water_high",
+    "garden_temp_high",
+    "garden_pump_max_seconds",
+    "garden_pump_cooldown",
+    "parking_warn_occupancy_pct",
 )
 
 
@@ -92,6 +98,12 @@ def config_defaults(settings: Settings | None = None) -> dict[str, float]:
         "pool_large_min_cm": s.pool_large_min_cm,
         "garden_soil_min": s.garden_soil_min,
         "garden_soil_max": s.garden_soil_max,
+        "garden_water_low": s.garden_water_low,
+        "garden_water_high": s.garden_water_high,
+        "garden_temp_high": s.garden_temp_high,
+        "garden_pump_max_seconds": float(s.garden_pump_max_seconds),
+        "garden_pump_cooldown": float(s.garden_pump_cooldown),
+        "parking_warn_occupancy_pct": s.parking_warn_occupancy_pct,
     }
 
 

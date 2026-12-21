@@ -194,9 +194,16 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
             )
 
     inside = count_inside(db)
+    from ..settings_store import get_public_settings
+
     capacity = ctx.settings.parking_capacity
     pct = round(inside / capacity * 100, 1) if capacity else 0.0
-    if event == "entry" and pct >= ctx.settings.parking_warn_occupancy_pct:
+    warn_pct = float(
+        get_public_settings(db).get(
+            "parking_warn_occupancy_pct", ctx.settings.parking_warn_occupancy_pct
+        )
+    )
+    if event == "entry" and pct >= warn_pct:
         dup = recent_duplicate_alert(db, "PARKING_NEARLY_FULL", 900, node_id=node_id)
         if dup is None:
             raise_alert(

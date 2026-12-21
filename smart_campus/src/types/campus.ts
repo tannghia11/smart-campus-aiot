@@ -283,6 +283,12 @@ export interface CampusSettings {
   pool_large_min_cm: number;
   garden_soil_min: number;
   garden_soil_max: number;
+  garden_water_low: number;
+  garden_water_high: number;
+  garden_temp_high: number;
+  garden_pump_max_seconds: number;
+  garden_pump_cooldown: number;
+  parking_warn_occupancy_pct: number;
 }
 
 export interface ClassroomState {

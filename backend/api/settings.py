@@ -21,6 +21,13 @@ class SettingsIn(BaseModel):
     garden_soil_max: float | None = Field(default=None, ge=0, le=100)
     pool_small_min_m: float | None = Field(default=None, ge=0.8, le=2.5)
     pool_large_min_m: float | None = Field(default=None, ge=0.8, le=2.5)
+    # Nguong canh bao / tuoi tu dong
+    garden_water_low: float | None = Field(default=None, ge=0, le=100)
+    garden_water_high: float | None = Field(default=None, ge=0, le=100)
+    garden_temp_high: float | None = Field(default=None, ge=10, le=80)
+    garden_pump_max_seconds: float | None = Field(default=None, ge=5, le=600)
+    garden_pump_cooldown: float | None = Field(default=None, ge=10, le=7200)
+    parking_warn_occupancy_pct: float | None = Field(default=None, ge=10, le=100)
 
 
 @router.get("")

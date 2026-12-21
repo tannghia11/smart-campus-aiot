@@ -5,6 +5,23 @@
 
 ---
 
+## [2026-12-21] - Cau hinh He thong: mo rong nguong canh bao (DB-driven)
+
+### [Them]
+- `settings_store`: them 6 khoa nguong vao `_PUBLIC_KEYS`/`config_defaults`:
+  `garden_water_low`, `garden_water_high`, `garden_temp_high`,
+  `garden_pump_max_seconds`, `garden_pump_cooldown`, `parking_warn_occupancy_pct`.
+- `api/settings.py`: nhận + validate 6 trường mới (PUT /api/settings); GET trả đủ 10 ngưỡng.
+- **Rules engine đọc ngưỡng từ DB** (fallback .env): `decide_irrigation()`
+  (đất tưới/dừng, nước thấp, thời gian bơm, cooldown), `build_environment_alerts()`
+  (nhiệt độ cao, nước cao — thêm tham số `db`), parking nearly-full theo
+  `parking_warn_occupancy_pct`.
+- **SettingsClient**: 4 nhóm thẻ — Hồ bơi / Vườn–tưới tự động / Vườn–cảnh báo /
+  Bãi xe (10 ô số kèm đơn vị), nút **Khôi phục mặc định**, ghi chú thay đổi có hiệu
+  lực ngay; cột tài khoản giữ nguyên.
+
+---
+
 ## [2026-12-21] - Dot 3 (P2): quat Garden tren web, chi tiet node, toast realtime, CSV
 
 ### [Them]

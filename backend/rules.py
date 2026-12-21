@@ -20,6 +20,7 @@ from sqlalchemy.orm import Session
 from .context import AppContext
 from .handlers.common import now, raise_alert, recent_duplicate_alert
 from .models import ControlCommand, GardenNode, Node
+from .settings_store import get_public_settings
 from .topics import control_topic
 
 log = logging.getLogger("campus.rules")
@@ -66,10 +67,17 @@ def decide_irrigation(
     reading: dict[str, float | None],
 ) -> Decision:
     s = ctx.settings
+    # Nguong co the chinh tu Dashboard (system_settings), fallback ve .env
+    th = get_public_settings(db)
+    soil_min = float(th.get("garden_soil_min", s.garden_soil_min))
+    soil_max = float(th.get("garden_soil_max", s.garden_soil_max))
+    water_low = float(th.get("garden_water_low", s.garden_water_low))
+    pump_max = int(th.get("garden_pump_max_seconds", s.garden_pump_max_seconds))
+    cooldown = int(th.get("garden_pump_cooldown", s.garden_pump_cooldown))
     cfg = get_garden_config(db, node_id)
     soil = reading.get("soil_moisture")
     water = reading.get("water_level")
-    soil_threshold = float(cfg.soil_threshold or s.garden_soil_min)
+    soil_threshold = float(cfg.soil_threshold or soil_min)
 
     decision = Decision(pump_state=cfg.pump_state or "off")
 
@@ -88,7 +96,7 @@ def decide_irrigation(
 
 
     # --- 1. Canh bao thieu nuoc (luon uu tien) ---
-    if water is not None and water <= s.garden_water_low:
+    if water is not None and water <= water_low:
         if cfg.pump_state == "on":
             decision.action = "off"
             decision.pump_state = "off"
@@ -112,30 +120,30 @@ def decide_irrigation(
         elapsed = (
             (decision_now - cfg.updated_at).total_seconds() if cfg.updated_at else 0.0
         )
-        if soil >= s.garden_soil_max:
+        if soil >= soil_max:
             decision.action = "off"
             decision.pump_state = "off"
             decision.reason = f"Độ ẩm đất đã đạt ngưỡng tối đa ({soil}%)"
             decision.command = {"cmd": "pump", "state": "off", "reason": decision.reason}
-        elif elapsed >= s.garden_pump_max_seconds:
+        elif elapsed >= pump_max:
             decision.action = "off"
             decision.pump_state = "off"
-            decision.reason = f"Đã tưới đủ {int(elapsed)}s (giới hạn {s.garden_pump_max_seconds}s)"
+            decision.reason = f"Đã tưới đủ {int(elapsed)}s (giới hạn {pump_max}s)"
             decision.command = {"cmd": "pump", "state": "off", "reason": decision.reason}
         else:
             decision.action = "hold"
             decision.pump_state = "on"
-            decision.reason = f"Bơm đang chạy ({int(elapsed)}s/{s.garden_pump_max_seconds}s)"
+            decision.reason = f"Bơm đang chạy ({int(elapsed)}s/{pump_max}s)"
         return decision
 
     # --- 3. Bom dang tat: kiem tra dieu kien bat ---
     if soil < soil_threshold:
         last = cfg.last_watered_at
         cooling = last is not None and (decision_now - last) < timedelta(
-            seconds=s.garden_pump_cooldown
+            seconds=cooldown
         )
         if cooling:
-            remain = int(s.garden_pump_cooldown - (decision_now - last).total_seconds())
+            remain = int(cooldown - (decision_now - last).total_seconds())
             decision.action = "hold"
             decision.reason = f"Chờ nghỉ {remain}s để đảm bảo tưới xong"
         else:
@@ -147,7 +155,7 @@ def decide_irrigation(
             decision.command = {
                 "cmd": "pump",
                 "state": "on",
-                "duration": s.garden_pump_max_seconds,
+                "duration": pump_max,
                 "reason": decision.reason,
             }
     else:
@@ -161,15 +169,22 @@ def decide_irrigation(
 # 2. Canh bao moi truong
 # ---------------------------------------------------------------------------
 def build_environment_alerts(
-    ctx: AppContext, node_id: str, reading: dict[str, float | None], zone: str
+    ctx: AppContext,
+    node_id: str,
+    reading: dict[str, float | None],
+    zone: str,
+    db: Session | None = None,
 ) -> list[dict[str, Any]]:
     s = ctx.settings
+    th = get_public_settings(db) if db is not None else {}
+    temp_high = float(th.get("garden_temp_high", s.garden_temp_high))
+    water_high = float(th.get("garden_water_high", s.garden_water_high))
     alerts: list[dict[str, Any]] = []
     temp = reading.get("temperature")
     water = reading.get("water_level")
     soil = reading.get("soil_moisture")
 
-    if temp is not None and temp >= s.garden_temp_high:
+    if temp is not None and temp >= temp_high:
         alerts.append(
             {
                 "level": "warning",
@@ -178,7 +193,7 @@ def build_environment_alerts(
                 "payload": {"node_id": node_id, "temperature": temp},
             }
         )
-    if water is not None and water >= s.garden_water_high:
+    if water is not None and water >= water_high:
         alerts.append(
             {
                 "level": "info",
