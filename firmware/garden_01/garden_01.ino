@@ -134,6 +134,10 @@ static void serial_status_tick() {
   Log.print(pump_is_on() ? 1 : 0);
   Log.print(F(" fan="));
   Log.print(fan_is_on() ? 1 : 0);
+  Log.print(F(" espnow="));
+  Log.print(espnow_link_ok() ? F("ok") : F("--"));
+  Log.print(F(" mac="));
+  Log.print(WiFi.macAddress());
   Log.print(F(" ir="));
   Log.println(s.irDetected ? 1 : 0);
 }
