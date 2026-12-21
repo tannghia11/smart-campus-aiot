@@ -315,7 +315,7 @@ export function ClassroomClient() {
                   </dd>
                 </div>
               </dl>
-              <p className="mt-4 text-[10px] text-slate-500">Cap nhat luc {formatDate(state.updated_at)}</p>
+              <p className="mt-4 text-[10px] text-slate-500">Cập nhật lúc {formatDate(state.updated_at)}</p>
             </div>
           </CardContent>
         </Card>
