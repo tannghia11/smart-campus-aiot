@@ -14,10 +14,21 @@ ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
 
-from sqlalchemy import select  # noqa: E402
+def _load_env(path: str) -> None:
+    """Nap file env (vd .env.cloud) vao os.environ TRUOC khi import backend (backend doc .env)."""
+    import os
 
-from backend.database import SessionLocal  # noqa: E402
-from backend.models import Alert  # noqa: E402
+    p = Path(path)
+    if not p.exists():
+        print(f"Khong thay env file: {p}")
+        return
+    for line in p.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        key, val = line.split("=", 1)
+        os.environ[key.strip()] = val.strip().strip('"').strip("'")
+    print(f"Da nap env tu {p}")
 
 # Thay thế theo chuỗi (giữ nguyên phần số liệu bên trong)
 PHRASES: list[tuple[str, str]] = [
@@ -70,6 +81,15 @@ def normalize(msg: str) -> str:
 
 def main() -> int:
     dry = "--dry-run" in sys.argv
+    env_file = ".env"
+    if "--env-file" in sys.argv:
+        env_file = sys.argv[sys.argv.index("--env-file") + 1]
+    _load_env(env_file)
+
+    from sqlalchemy import select
+    from backend.database import SessionLocal
+    from backend.models import Alert
+
     db = SessionLocal()
     changed = 0
     samples: list[tuple[str, str]] = []

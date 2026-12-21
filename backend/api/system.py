@@ -120,6 +120,27 @@ def ack_alert(
     return {"id": alert_id, "acknowledged": True}
 
 
+@router.post("/api/alerts/normalize-text")
+def normalize_alert_text(
+    db: Session = Depends(get_db),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    """Chuẩn hoá message cảnh báo cũ (không dấu) sang tiếng Việt có dấu. Idempotent."""
+    from ..alert_text import normalize_alert_message
+
+    rows = db.execute(select(Alert)).scalars().all()
+    changed = 0
+    for a in rows:
+        if not a.message:
+            continue
+        new_msg = normalize_alert_message(a.message)
+        if new_msg != a.message:
+            a.message = new_msg
+            changed += 1
+    db.commit()
+    return {"total": len(rows), "updated": changed}
+
+
 @router.post("/api/alerts/ack-all")
 def ack_all(
     db: Session = Depends(get_db),
