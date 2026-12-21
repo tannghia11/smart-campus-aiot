@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-21] - Web Vercel: them bong bong tro ly AI noi (moi trang)
+
+### [Them]
+- `smart_campus/src/components/campus/FloatingAssistant.tsx`: nút tròn nổi góc phải
+  dưới (nền đen, icon Sparkles — đổi thành X khi mở), bấm mở panel **Trợ lý AI Campus**
+  dạng cửa sổ nổi (desktop 420px, mobile full chiều ngang; max-height cuộn được).
+  Gắn vào `AppShell` → hiện trên **cả 9 module**, có `aria-expanded`/`aria-label`.
+- Trang Tổng quan bỏ card Trợ lý AI trực tiếp (tránh trùng lặp) — dùng bong bóng nổi.
+
+---
+
 ## [2026-12-21] - Tro ly AI tra loi dung gio Viet Nam (sua lech 7 tieng)
 
 ### [Sua]
