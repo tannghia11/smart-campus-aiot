@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useRef, useState } from "react";
 import { Loader2, Mic, MicOff, Send, Sparkles, Volume2, VolumeX } from "lucide-react";
@@ -12,9 +12,9 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
 type ChatRole = "user" | "assistant";
-interface ChatItem { role: ChatRole; content: string; pending?: boolean }
+interface ChatItem { role: ChatRole; content: string; pending?: boolean; fallback?: boolean }
 interface AssistantActionResult { action: Record<string, unknown>; ok: boolean; message: string }
-interface AssistantResponse { reply: string; actions?: AssistantActionResult[]; can_control: boolean; model?: string }
+interface AssistantResponse { reply: string; actions?: AssistantActionResult[]; can_control: boolean; model?: string; fallback?: boolean }
 
 function speak(text: string): void {
   if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
@@ -52,10 +52,12 @@ export function AIAssistantPanel() {
     try {
       const res = await api.post<AssistantResponse>("/api/assistant/chat", { message: text, history });
       const actionSummary = (res.actions ?? []).length
-        ? `\n\n${res.actions!.map((a) => `${a.ok ? "✅" : "⚠️"} ${a.message}`).join("\n")}`
+        ? `\n\n${res.actions!.map((a) => `${a.ok ? "✓" : "!"} ${a.message}`).join("\n")}`
         : "";
       const reply = `${res.reply}${actionSummary}`.trim();
-      setMessages((prev) => prev.map((m) => (m.pending ? { role: "assistant", content: reply } : m)));
+      setMessages((prev) =>
+        prev.map((m) => (m.pending ? { role: "assistant", content: reply, fallback: !!res.fallback } : m))
+      );
       if (voiceReply) speak(res.reply);
     } catch (err) {
       const msg = toErrorMessage(err);
@@ -76,37 +78,65 @@ export function AIAssistantPanel() {
   }, [messages]);
 
   return (
-    <Card className="border-[#111111]/30">
+    <Card>
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
-            <Sparkles className="h-4 w-4 text-[#111111]" />
+            <span className="grid h-9 w-9 place-items-center rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
+              <Sparkles className="h-4 w-4 text-[#111111]" />
+            </span>
             Trợ lý AI Campus (Gemini)
           </CardTitle>
           <div className="flex items-center gap-2">
-            <Badge tone={canControl ? "green" : "amber"}>{canControl ? "Có quyền điều khiển" : "Chỉ hỏi đáp"}</Badge>
-            <Button variant="ghost" size="sm" onClick={() => setVoiceReply((v) => !v)} title={voiceReply ? "Tắt đọc phản hồi" : "Bật đọc phản hồi"}>
+            <Badge tone={canControl ? "green" : "amber"} dot>{canControl ? "Có quyền điều khiển" : "Chỉ hỏi đáp"}</Badge>
+            <Button
+              variant="ghost"
+              size="icon"
+              onClick={() => setVoiceReply((v) => !v)}
+              title={voiceReply ? "Tắt đọc phản hồi" : "Bật đọc phản hồi"}
+              aria-label={voiceReply ? "Tắt đọc phản hồi" : "Bật đọc phản hồi"}
+            >
               {voiceReply ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </Button>
           </div>
         </div>
-        <p className="text-xs text-slate-500 dark:text-slate-400">
+        <p className="text-xs font-medium text-[#8A8371]">
           Voice AI thật: nói hoặc nhập câu hỏi. Trợ lý dùng dữ liệu hệ thống hiện tại và có thể gửi lệnh điều khiển nếu bạn có quyền.
         </p>
       </CardHeader>
       <CardContent className="space-y-3">
-        <div ref={listRef} className="max-h-[360px] space-y-3 overflow-y-auto rounded-lg border border-slate-200 p-3 dark:border-slate-800">
+        <div
+          ref={listRef}
+          className="max-h-[380px] space-y-3 overflow-y-auto rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3"
+        >
           {messages.map((m, i) => (
             <div key={`${m.role}-${i}`} className={cn("flex", m.role === "user" ? "justify-end" : "justify-start")}>
-              <div
-                className={cn(
-                  "max-w-[85%] whitespace-pre-wrap rounded-2xl px-3 py-2 text-sm",
-                  m.role === "user"
-                    ? "bg-[#111111] text-white"
-                    : "bg-slate-100 text-slate-900 dark:bg-slate-800 dark:text-slate-100"
+              <div className={cn("max-w-[85%] space-y-1", m.role === "user" && "items-end")}>
+                <div
+                  className={cn(
+                    "whitespace-pre-wrap rounded-[14px] px-3.5 py-2.5 text-sm leading-relaxed",
+                    m.role === "user"
+                      ? "rounded-br-[4px] bg-[#111111] font-semibold text-[#F2ECDC]"
+                      : "rounded-bl-[4px] border border-[rgba(17,17,17,.12)] bg-white text-[#111111]"
+                  )}
+                >
+                  {m.pending ? (
+                    <span className="inline-flex items-center gap-2 text-[#8A8371]">
+                      <Loader2 className="h-3.5 w-3.5 animate-spin" />
+                      Đang suy nghĩ...
+                    </span>
+                  ) : (
+                    m.content
+                  )}
+                </div>
+                {m.fallback && (
+                  <p
+                    className="px-1 text-[10.5px] font-bold uppercase tracking-wide text-[#8A8371]"
+                    title="Gemini đang quá tải — nội dung được tổng hợp từ dữ liệu hệ thống"
+                  >
+                    Trả lời tạm — AI đang bận
+                  </p>
                 )}
-              >
-                {m.pending ? <span className="inline-flex items-center gap-2"><Loader2 className="h-3.5 w-3.5 animate-spin" />Đang suy nghĩ...</span> : m.content}
               </div>
             </div>
           ))}
@@ -114,13 +144,17 @@ export function AIAssistantPanel() {
 
         {(voice.transcript || voice.error || error) && (
           <div className="space-y-1 text-xs">
-            {voice.transcript && <p className="text-slate-500">Nghe được: <span className="text-slate-700 dark:text-slate-200">{voice.transcript}</span></p>}
-            {voice.error && <p className="text-amber-600">{voice.error}</p>}
-            {error && <p className="text-red-500">{error}</p>}
+            {voice.transcript && (
+              <p className="text-[#8A8371]">
+                Nghe được: <span className="font-semibold text-[#4A4638]">{voice.transcript}</span>
+              </p>
+            )}
+            {voice.error && <p className="font-semibold text-[#8A2B1B]">{voice.error}</p>}
+            {error && <p className="font-semibold text-[#8A2B1B]">{error}</p>}
           </div>
         )}
 
-        <div className="flex gap-2">
+        <div className="flex items-center gap-2">
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
@@ -135,17 +169,31 @@ export function AIAssistantPanel() {
           />
           <Button
             variant={voice.listening ? "danger" : "outline"}
+            size="icon"
+            className="h-11 w-11 shrink-0 rounded-full"
             onClick={() => (voice.listening ? voice.stop() : voice.start())}
             disabled={!voice.supported || busy}
             title={voice.supported ? (voice.listening ? "Dừng nghe" : "Nói") : "Trình duyệt không hỗ trợ STT"}
+            aria-label={voice.listening ? "Dừng nghe" : "Nói"}
           >
             {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
           </Button>
-          <Button onClick={() => void sendMessage(input)} disabled={busy || !input.trim()}>
+          <Button
+            className="h-11 w-11 shrink-0 rounded-full"
+            size="icon"
+            onClick={() => void sendMessage(input)}
+            disabled={busy || !input.trim()}
+            title="Gửi"
+            aria-label="Gửi câu hỏi"
+          >
             <Send className="h-4 w-4" />
           </Button>
         </div>
-        {!voice.supported && <p className="text-xs text-amber-600">Trình duyệt không hỗ trợ Speech Recognition. Bạn vẫn có thể nhập chữ.</p>}
+        {!voice.supported && (
+          <p className="text-xs font-semibold text-[#8A2B1B]">
+            Trình duyệt không hỗ trợ Speech Recognition. Bạn vẫn có thể nhập chữ.
+          </p>
+        )}
       </CardContent>
     </Card>
   );

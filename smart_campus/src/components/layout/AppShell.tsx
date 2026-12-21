@@ -48,7 +48,7 @@ export function AppShell({
           onNavigate={onNavigate}
         />
         <main id="main-content" className="px-4 py-6 lg:px-8 lg:py-8">
-          {children}
+          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
       </div>
     </div>

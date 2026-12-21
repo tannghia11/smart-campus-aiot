@@ -28,27 +28,34 @@ export function useCampusQuery<T>(
 export function ModuleLoading({ title }: { title?: string }) {
   return (
     <div className="space-y-5" aria-busy="true" aria-label="Đang tải dữ liệu">
-      {title && <Skeleton className="h-8 w-64" />}
+      {title && (
+        <div className="space-y-2 border-b border-[rgba(17,17,17,.14)] pb-5">
+          <Skeleton className="h-8 w-64" />
+          <Skeleton className="h-4 w-96 max-w-full" />
+        </div>
+      )}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {[0, 1, 2, 3].map((item) => (
-          <Skeleton key={item} className="h-28 rounded-xl" />
+          <Skeleton key={item} className="h-28 rounded-[16px]" />
         ))}
       </div>
-      <Skeleton className="h-72 w-full rounded-xl" />
+      <Skeleton className="h-72 w-full rounded-[16px]" />
     </div>
   );
 }
 
 export function ModuleError({ message, onRetry }: { message: string; onRetry: () => void }) {
   return (
-    <Card className="border-[#8A2B1B]/40 bg-[#8A2B1B]/10">
+    <Card className="border-[#8A2B1B]/50 bg-white">
       <CardContent className="space-y-4 p-6">
-        <div className="flex items-center gap-2 text-[#8A2B1B]">
-          <AlertTriangle className="h-5 w-5" />
-          <h2 className="text-base font-semibold">Không thể tải dữ liệu module</h2>
+        <div className="flex items-center gap-2.5 text-[#8A2B1B]">
+          <span className="grid h-9 w-9 place-items-center rounded-full border border-[#8A2B1B]/40 bg-[#8A2B1B]/10">
+            <AlertTriangle className="h-4 w-4" />
+          </span>
+          <h2 className="text-base font-extrabold">Không thể tải dữ liệu module</h2>
         </div>
-        <p className="text-sm text-slate-600 dark:text-slate-300">{message}</p>
-        <Button type="button" onClick={onRetry}>
+        <p className="text-sm text-[#4A4638]">{message}</p>
+        <Button type="button" variant="outline" onClick={onRetry}>
           <RefreshCw className="h-4 w-4" />
           Thử lại
         </Button>
@@ -66,7 +73,7 @@ export function ReadOnlyBadge() {
 export function SectionTitle({ children, extra }: { children: ReactNode; extra?: ReactNode }) {
   return (
     <div className="mb-3 flex items-center justify-between gap-3">
-      <h2 className="text-sm font-semibold text-slate-900 dark:text-[#111111]">{children}</h2>
+      <h2 className="section-title">{children}</h2>
       {extra}
     </div>
   );
@@ -102,28 +109,34 @@ export function StatCard({
   subtitle?: string;
   progress?: number;
 }) {
+  const pct = progress === undefined ? undefined : Math.max(0, Math.min(100, progress));
+  const barColor = pct !== undefined && pct >= 90 ? '#8A2B1B' : accent;
   return (
     <button
       type="button"
       onClick={onOpen}
-      className="group rounded-xl border border-slate-200 bg-white p-5 text-left transition-all hover:border-[#111111]/60 dark:border-slate-800 dark:bg-[#FFFFFF]"
+      className="group relative flex flex-col rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4 text-left shadow-[0_1px_2px_rgba(17,17,17,.04)] transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[rgba(17,17,17,.35)] hover:shadow-[0_6px_18px_rgba(17,17,17,.06)] active:translate-y-0 active:scale-[.97]"
     >
-      <div className="flex items-center justify-between">
-        <span className="text-xs font-medium text-slate-500 dark:text-slate-400">{label}</span>
-        <Icon className="h-4 w-4" style={{ color: accent }} />
+      <div className="flex items-start justify-between gap-2">
+        <span className="metric-label pt-1">{label}</span>
+        <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
+          <Icon className="h-4 w-4" style={{ color: accent }} />
+        </span>
       </div>
-      <div className="mt-3 flex items-baseline justify-between">
-        <p className="text-2xl font-bold text-slate-900 dark:text-[#111111]">{value}</p>
-        <span className="inline-flex items-center text-xs text-[#111111]">
+      <div className="mt-2.5 flex items-baseline justify-between gap-2">
+        <p className="metric-value">{value}</p>
+        <span className="inline-flex shrink-0 items-center text-[11.5px] font-bold text-[#8A8371] transition-[color,opacity] duration-150 group-hover:text-[#111111]">
           Chi tiết <ArrowUpRight className="ml-0.5 h-3.5 w-3.5" />
         </span>
       </div>
-      {subtitle && <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">{subtitle}</p>}
-      {progress !== undefined && (
-        <div className="mt-2.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
+      {subtitle && (
+        <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-[#8A8371]">{subtitle}</p>
+      )}
+      {pct !== undefined && (
+        <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
           <div
-            className="h-full rounded-full transition-all"
-            style={{ width: `${Math.max(0, Math.min(100, progress))}%`, backgroundColor: accent }}
+            className="h-full rounded-full transition-[width] duration-500 ease-out"
+            style={{ width: `${pct}%`, backgroundColor: barColor }}
           />
         </div>
       )}

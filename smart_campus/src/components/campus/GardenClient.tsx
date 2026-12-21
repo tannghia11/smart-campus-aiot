@@ -132,17 +132,20 @@ export function GardenClient() {
         {sensors.map((sensor) => {
           const Icon = sensor.icon;
           return (
-            <Card key={sensor.label}>
-              <CardContent className="p-5">
-                <div className="flex items-center justify-between">
-                  <span className="text-xs text-slate-500 dark:text-slate-400">{sensor.label}</span>
+            <Card key={sensor.label} className="p-4">
+              <div className="flex items-start justify-between gap-2">
+                <span className="metric-label pt-1">{sensor.label}</span>
+                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
                   <Icon className="h-4 w-4" style={{ color: sensor.accent }} />
-                </div>
-                <p className="mt-3 text-2xl font-bold">
-                  {formatValue(sensor.value, sensor.value !== null && sensor.value !== undefined && sensor.value < 100 ? 1 : 0)}
-                  <span className="ml-1 text-sm font-normal text-slate-500">{sensor.unit}</span>
-                </p>
-              </CardContent>
+                </span>
+              </div>
+              <p className="metric-value mt-2.5 text-[26px]">
+                {formatValue(sensor.value, sensor.value !== null && sensor.value !== undefined && sensor.value < 100 ? 1 : 0)}
+                <span className="ml-1 text-sm font-bold text-[#8A8371]">{sensor.unit}</span>
+              </p>
+              {sensor.value === null || sensor.value === undefined ? (
+                <p className="mt-1 text-[11px] font-semibold text-[#8A8371]">Chưa có dữ liệu từ node</p>
+              ) : null}
             </Card>
           );
         })}
@@ -152,7 +155,7 @@ export function GardenClient() {
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
-              <Monitor className="h-4 w-4 text-emerald-400" />
+              <Monitor className="h-4 w-4 text-[#111111]" />
               Màn hình LCD 16x2 trên thiết bị
               {lcdPageName ? (
                 <Badge tone="slate">Trang {lcdPage}/4 · {lcdPageName}</Badge>
@@ -162,7 +165,7 @@ export function GardenClient() {
           <CardContent>
             {hasLcdData ? (
               <>
-                <div className="rounded-xl border border-emerald-800/60 bg-[#111111] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.16em] text-emerald-200 shadow-inner">
+                <div className="rounded-[12px] border border-[#111111] bg-[#111111] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.12em] text-[#F2ECDC]">
                   <div className="whitespace-pre">{lcdLine1 || ' '.repeat(16)}</div>
                   <div className="whitespace-pre">{lcdLine2 || ' '.repeat(16)}</div>
                 </div>
@@ -184,18 +187,18 @@ export function GardenClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-rose-400" />
+              <Eye className="h-4 w-4 text-[#8A2B1B]" />
               Cảm biến hồng ngoại (LM393)
             </CardTitle>
           </CardHeader>
           <CardContent>
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-500 dark:text-slate-400">Phát hiện người / vật cản</span>
-              <Badge tone={irDetected === null ? 'slate' : irDetected ? 'amber' : 'green'}>
+              <Badge tone={irDetected === null ? 'slate' : irDetected ? 'amber' : 'green'} dot>
                 {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
               </Badge>
             </div>
-            <p className={`mt-3 text-2xl font-bold ${irDetected === null ? 'text-slate-400' : irDetected ? 'text-rose-400' : 'text-emerald-400'}`}>
+            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#8A8371]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
               {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -220,8 +223,8 @@ export function GardenClient() {
                   <CartesianGrid stroke="#D8D0BC" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={32} />
                   <YAxis tick={{ fontSize: 10 }} />
-                  <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid #D8D0BC', borderRadius: 8 }} />
-                  <Legend />
+                  <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
+                  <Legend wrapperStyle={{ fontSize: 12, fontWeight: 600 }} />
                   <Line type="monotone" dataKey="soil" name="Độ ẩm đất (%)" stroke="#111111" dot={false} />
                   <Line type="monotone" dataKey="temperature" name="Nhiệt độ (°C)" stroke="#8A2B1B" dot={false} />
                 </LineChart>
@@ -244,8 +247,8 @@ export function GardenClient() {
           ) : (
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
-                <Badge tone={isAuto ? 'indigo' : 'amber'}>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
-                <Badge tone={isPumpOn ? 'green' : 'slate'}>Máy bơm: {zone.pump_state}</Badge>
+                <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
+                <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {zone.pump_state}</Badge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ auto_mode: true }, 'bật Auto')}>

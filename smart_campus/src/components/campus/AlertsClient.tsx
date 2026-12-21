@@ -27,6 +27,13 @@ function levelTone(level: string) {
   return 'sky' as const;
 }
 
+function levelBorder(level: string) {
+  const l = level.toLowerCase();
+  if (l === 'critical') return '#8A2B1B';
+  if (l === 'warning') return '#4A4638';
+  return '#111111';
+}
+
 export function AlertsClient() {
   const queryClient = useQueryClient();
   const { canControl } = useAuth();
@@ -76,11 +83,24 @@ export function AlertsClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-4 flex flex-wrap gap-2">
-        <Badge tone="slate">Tổng: {formatValue(counts.total)}</Badge>
-        <Badge tone="amber">Chưa xác nhận: {formatValue(counts.unacknowledged)}</Badge>
-        <Badge tone="red">Critical: {formatValue(counts.critical)}</Badge>
-        <Badge tone="amber">Warning: {formatValue(counts.warning)}</Badge>
+      <div className="mb-4 grid grid-cols-2 gap-3 sm:grid-cols-4">
+        {[
+          { label: 'Tổng cảnh báo', value: counts.total, tone: 'slate' as const },
+          { label: 'Chưa xác nhận', value: counts.unacknowledged, tone: 'indigo' as const },
+          { label: 'Critical', value: counts.critical, tone: 'red' as const },
+          { label: 'Warning', value: counts.warning, tone: 'amber' as const },
+        ].map((item) => (
+          <div
+            key={item.label}
+            className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white px-4 py-3 shadow-[0_1px_2px_rgba(17,17,17,.04)]"
+          >
+            <p className="metric-label">{item.label}</p>
+            <div className="mt-1.5 flex items-end justify-between">
+              <p className="metric-value text-[26px]">{formatValue(item.value)}</p>
+              <Badge tone={item.tone} dot>{item.label}</Badge>
+            </div>
+          </div>
+        ))}
       </div>
 
       <Card>
@@ -112,7 +132,10 @@ export function AlertsClient() {
             </Select>
           </div>
 
-          <div className="flex justify-end">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs font-semibold text-[#8A8371]">
+              Hiển thị {formatValue(items.length)} cảnh báo khớp bộ lọc
+            </p>
             <Button
               size="sm"
               variant="outline"
@@ -129,17 +152,21 @@ export function AlertsClient() {
           ) : (
             <div className="space-y-2">
               {items.map((alert) => (
-                <div key={alert.id} className="flex flex-col gap-3 rounded-lg border border-slate-200 p-3 sm:flex-row sm:items-center sm:justify-between dark:border-slate-800">
+                <div
+                  key={alert.id}
+                  className="flex flex-col gap-3 rounded-[12px] border border-[rgba(17,17,17,.12)] border-l-[3px] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  style={{ borderLeftColor: levelBorder(alert.level) }}
+                >
                   <div className="min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone={levelTone(alert.level)}>{alert.level}</Badge>
-                      <Badge tone={alert.acknowledged ? 'green' : 'amber'}>
+                      <Badge tone={alert.acknowledged ? 'green' : 'amber'} dot>
                         {alert.acknowledged ? 'Đã xác nhận' : 'Chưa xác nhận'}
                       </Badge>
-                      <span className="text-xs text-slate-400">{formatDate(alert.created_at)}</span>
+                      <span className="font-mono text-[11px] text-[#8A8371]">{formatDate(alert.created_at)}</span>
                     </div>
-                    <p className="mt-2 text-sm">{alert.message}</p>
-                    <p className="text-xs text-slate-500 dark:text-slate-400">
+                    <p className="mt-2 text-sm font-semibold text-[#111111]">{alert.message}</p>
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#8A8371]">
                       {alert.subsystem} • {alert.node_id}
                     </p>
                   </div>
