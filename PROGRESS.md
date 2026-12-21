@@ -20,7 +20,7 @@
 | Tro ly giong noi tren web (voice loop) | Hoan thanh (deploy Vercel, da verify bundle); PC client giu la tuy chon |
 | Firmware that `garden_01` | Hoan thanh v1.2.x: bo BH1750, them quat (GPIO11), LED bao quat (48), coi thu dong (47), ESP-NOW link cho master gateway |
 | Tai lieu (MQTT/API/KIEM_THU/CHAY_THU) | Hoan thanh (da bo simulator, huong dan theo mach that) |
-| **Kien truc lai: ESP master gateway (`master_01`) + ESP-NOW fallback** | Firmware moi trong repo (`firmware/master_01/`, `garden_01/espnow_link.cpp`); chua nap mach that — lam theo `PROMPT_MASTER_ESPNOW_HYBRID.md` |
+| **Kien truc lai: ESP master gateway (`master_01`) + ESP-NOW fallback** | Firmware trong repo; **Buoc 2 HOAN THANH 20/12**: garden v1.2.1 da nap that — MQTT OK, `espnow=ok`, MAC `14:C1:9F:2B:38:E8`, telemetry co `fan_state`. Con lai: B3 nap master_01 khai PEERS, B5 test offline (PROMPT_MASTER_ESPNOW_HYBRID.md) |
 | Kiem thu end-to-end voi phan cung that | Da test classroom + master (online, OLED nhan lenh); con parking/pool/garden |
 
 ---
