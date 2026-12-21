@@ -145,6 +145,43 @@ def normalize_alert_text(
     return {"total": len(rows), "updated": changed}
 
 
+@router.post("/api/system/migrate")
+def system_migrate(
+    db: Session = Depends(get_db),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    """Migration nhe, idempotent (chay 1 lan tu server khi DB cloud chan IP local).
+
+    - Them cot fan_state/fan_reason vao garden_logs (quat thong gio v1.2.1)
+    - Chuan hoa zone_name tieng Viet co dau cho garden-01 / garden-02
+    """
+    steps: list[str] = []
+
+    def try_exec(label: str, sql: str) -> None:
+        try:
+            db.execute(text(sql))
+            db.commit()
+            steps.append(f"OK: {label}")
+        except Exception as exc:  # da ton tai / khong can
+            db.rollback()
+            steps.append(f"SKIP: {label} ({str(exc)[:90]})")
+
+    try_exec("garden_logs.fan_state", "ALTER TABLE garden_logs ADD COLUMN fan_state VARCHAR(6) NULL")
+    try_exec("garden_logs.fan_reason", "ALTER TABLE garden_logs ADD COLUMN fan_reason VARCHAR(12) NULL")
+    try_exec(
+        "zone_name garden-01",
+        "UPDATE garden_nodes SET zone_name = 'Vườn trường' "
+        "WHERE node_id = 'garden-01' AND zone_name LIKE 'Vuon truong%'",
+    )
+    try_exec(
+        "zone_name garden-02",
+        "UPDATE garden_nodes SET zone_name = 'Vườn sau trường' "
+        "WHERE node_id = 'garden-02' AND zone_name LIKE 'Vuon sau truong%'",
+    )
+    log.warning("Migration chay boi %s: %s", user.email, "; ".join(steps))
+    return {"steps": steps}
+
+
 @router.post("/api/alerts/ack-all")
 def ack_all(
     db: Session = Depends(get_db),

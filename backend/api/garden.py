@@ -33,6 +33,8 @@ def _serialize_latest_row(row: dict) -> dict:
         "pump_state": row["garden_pump_state"],
         "pump_mode": row["garden_pump_mode"],
         "ir_detected": row["ir_detected"],
+        "fan_state": row.get("garden_fan_state"),
+        "fan_reason": row.get("garden_fan_reason"),
         "lcd_line1": row["lcd_line1"],
         "lcd_line2": row["lcd_line2"],
         "lcd_page": row["lcd_page"],
@@ -59,6 +61,8 @@ _GARDEN_SUMMARY_SQL = text(
         gl.pump_state AS garden_pump_state,
         gl.pump_mode AS garden_pump_mode,
         gl.ir_detected,
+        gl.fan_state AS garden_fan_state,
+        gl.fan_reason AS garden_fan_reason,
         gl.lcd_line1,
         gl.lcd_line2,
         gl.lcd_page,
@@ -93,6 +97,8 @@ def _serialize(row: GardenLog) -> dict:
         "pump_state": row.pump_state,
         "pump_mode": row.pump_mode,
         "ir_detected": row.ir_detected,
+        "fan_state": getattr(row, "fan_state", None),
+        "fan_reason": getattr(row, "fan_reason", None),
         "lcd_line1": row.lcd_line1,
         "lcd_line2": row.lcd_line2,
         "lcd_page": row.lcd_page,
@@ -170,6 +176,8 @@ class GardenControl(BaseModel):
     auto_mode: bool | None = None
     pump: str | None = Field(default=None, pattern="^(on|off|toggle)$")
     pump_duration: int | None = Field(default=None, ge=1, le=600)
+    fan: str | None = Field(default=None, pattern="^(on|off|toggle)$")
+    fan_duration: int | None = Field(default=None, ge=1, le=600)
     soil_threshold: float | None = Field(default=None, ge=0, le=100)
 
 
@@ -207,6 +215,25 @@ def garden_control(
             }
         )
         cfg.pump_state = state
+
+    if payload.fan:
+        latest_fan = db.execute(
+            select(GardenLog.fan_state)
+            .where(GardenLog.node_id == payload.node_id)
+            .order_by(desc(GardenLog.recorded_at))
+            .limit(1)
+        ).scalar_one_or_none() or "off"
+        fan_state = "off" if payload.fan == "toggle" and latest_fan == "on" else (
+            "on" if payload.fan == "toggle" else payload.fan
+        )
+        commands.append(
+            {
+                "cmd": "fan",
+                "state": fan_state,
+                "duration": payload.fan_duration or 60,
+                "reason": "Dieu khien tu Dashboard",
+            }
+        )
 
     db.commit()
 

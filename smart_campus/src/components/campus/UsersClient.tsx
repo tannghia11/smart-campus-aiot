@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Search, UserPlus } from 'lucide-react';
+import { Download, Search, UserPlus } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -18,6 +18,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 import { useAuth } from '@/providers/AuthProvider';
 import type { UsersResponse } from '@/types/campus';
 
@@ -76,6 +77,28 @@ export function UsersClient() {
         action={
           <>
             <ReadOnlyBadge />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                downloadCsv(
+                  'ho-so.csv',
+                  ['MSSV/Mã NV', 'Họ tên', 'Khoa/Bộ môn', 'RFID', 'Biển số', 'Khuôn mặt', 'Trạng thái'],
+                  (query.data?.items ?? []).map((u) => [
+                    u.user_code,
+                    u.full_name,
+                    u.department || '',
+                    u.rfid_uid || '',
+                    u.plate_number || '',
+                    u.face_image ? 'Có' : 'Chưa có',
+                    u.status === 'active' ? 'Đang hoạt động' : u.status === 'blocked' ? 'Đã khoá' : u.status,
+                  ])
+                )
+              }
+            >
+              <Download className="h-4 w-4" />
+              Xuất CSV
+            </Button>
             <Button size="sm" disabled={!canControl} onClick={() => setOpen(true)}>
               <UserPlus className="h-4 w-4" />
               Thêm hồ sơ

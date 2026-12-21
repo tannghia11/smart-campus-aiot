@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Cpu, Eye, EyeOff, Radio, Trash2 } from 'lucide-react';
+import { Cpu, Download, Eye, EyeOff, Power, Radio, Trash2, X } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/Feedback';
@@ -19,7 +19,8 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
-import type { ControlLogResponse, NodesResponse, SystemStatus } from '@/types/campus';
+import { downloadCsv } from '@/lib/csv';
+import type { CampusNode, ControlLogResponse, NodesResponse, SystemStatus } from '@/types/campus';
 
 /** Che bot thong tin ha tang (broker/host DB) — chi hien day du khi bam "Hien chi tiet ky thuat". */
 function maskAddress(value: string | null | undefined): string {
@@ -80,6 +81,9 @@ export function MasterControlClient() {
   const [confirmClearLog, setConfirmClearLog] = useState(false);
   const [clearing, setClearing] = useState(false);
   const [notice, setNotice] = useState<string | null>(null);
+  const [selectedNode, setSelectedNode] = useState<CampusNode | null>(null);
+  const [confirmReboot, setConfirmReboot] = useState(false);
+  const [rebooting, setRebooting] = useState(false);
   const query = useCampusQuery<MasterData>(['master'], async () => {
     const [status, nodes, control] = await Promise.all([
       api.get<SystemStatus>('/api/system/status'),
@@ -108,6 +112,24 @@ export function MasterControlClient() {
     } finally {
       setClearing(false);
       setConfirmClearLog(false);
+    }
+  };
+
+  const rebootNode = async () => {
+    if (!selectedNode) return;
+    setRebooting(true);
+    setNotice(null);
+    try {
+      await api.post(`/api/nodes/${encodeURIComponent(selectedNode.node_id)}/command`, {
+        cmd: 'reboot',
+        reason: 'Khoi dong lai tu Dashboard',
+      });
+      setNotice(`Đã gửi lệnh khởi động lại tới ${selectedNode.node_id}.`);
+    } catch (err) {
+      setNotice(toErrorMessage(err));
+    } finally {
+      setRebooting(false);
+      setConfirmReboot(false);
     }
   };
 
@@ -190,8 +212,15 @@ export function MasterControlClient() {
                 </thead>
                 <tbody>
                   {nodes.items.map((node) => (
-                    <tr key={node.node_id}>
-                      <td className="font-medium">{node.name}</td>
+                    <tr key={node.node_id} className="cursor-pointer" onClick={() => setSelectedNode(node)} title="Bấm để xem chi tiết node">
+                      <td className="font-medium">
+                        {node.name}
+                        {!node.last_seen && (
+                          <span className="ml-2 rounded-full border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-1.5 py-0.5 text-[10px] font-bold text-[#6B6455]">
+                            chưa kết nối
+                          </span>
+                        )}
+                      </td>
                       <td>{ROLE_LABEL[node.role] ?? node.role}</td>
                       <td>{node.location || '—'}</td>
                       <td>{formatValue(node.rssi)} dBm</td>
@@ -221,16 +250,39 @@ export function MasterControlClient() {
               <span className="text-xs font-semibold text-[#6B6455]">({formatValue(control.items.length)} mục gần nhất)</span>
             </CardTitle>
             {control.items.length > 0 && (
-              <Button
-                variant="outline"
-                size="sm"
-                className="border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
-                disabled={clearing}
-                onClick={() => setConfirmClearLog(true)}
-              >
-                <Trash2 className="h-4 w-4" />
-                Xóa tất cả
-              </Button>
+              <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() =>
+                    downloadCsv(
+                      'lich-su-lenh.csv',
+                      ['Thời gian', 'Node', 'Lệnh', 'Payload', 'Nguồn', 'Kết quả'],
+                      control.items.map((item) => [
+                        formatDate(item.issued_at),
+                        item.node_id,
+                        COMMAND_LABEL[item.command] ?? item.command,
+                        typeof item.payload === 'string' ? item.payload : JSON.stringify(item.payload ?? {}),
+                        SOURCE_LABEL[item.source] ?? item.source,
+                        (RESULT_LABEL[item.result] ?? { label: item.result }).label,
+                      ])
+                    )
+                  }
+                >
+                  <Download className="h-4 w-4" />
+                  Xuất CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  className="border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
+                  disabled={clearing}
+                  onClick={() => setConfirmClearLog(true)}
+                >
+                  <Trash2 className="h-4 w-4" />
+                  Xóa tất cả
+                </Button>
+              </div>
             )}
           </div>
         </CardHeader>
@@ -273,6 +325,121 @@ export function MasterControlClient() {
           )}
         </CardContent>
       </Card>
+
+      {selectedNode && (
+        <div className="fixed inset-0 z-50">
+          <button
+            type="button"
+            aria-label="Đóng chi tiết node"
+            className="fixed inset-0 bg-[#111111]/40 backdrop-blur-sm"
+            onClick={() => setSelectedNode(null)}
+          />
+          <aside
+            role="dialog"
+            aria-label={`Chi tiết node ${selectedNode.node_id}`}
+            className="fixed inset-y-0 right-0 z-50 w-full max-w-md overflow-y-auto border-l border-[rgba(17,17,17,.14)] bg-white shadow-[0_0_40px_rgba(17,17,17,.2)]"
+          >
+            <div className="flex items-center justify-between border-b border-[rgba(17,17,17,.14)] px-5 py-4">
+              <div className="min-w-0">
+                <p className="metric-label">Chi tiết node</p>
+                <h2 className="truncate text-lg font-extrabold">{selectedNode.name}</h2>
+                <p className="truncate font-mono text-xs text-[#6B6455]">{selectedNode.node_id}</p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setSelectedNode(null)}
+                aria-label="Đóng"
+                className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-[rgba(17,17,17,.14)] hover:bg-[#FBF8F0]"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <div className="space-y-4 p-5">
+              <div className="flex flex-wrap items-center gap-2">
+                <Badge tone={selectedNode.status?.toLowerCase() === 'online' ? 'green' : 'red'} dot>
+                  {NODE_STATUS_LABEL[(selectedNode.status || '').toLowerCase()] ?? selectedNode.status}
+                </Badge>
+                <Badge tone="slate">{ROLE_LABEL[selectedNode.role] ?? selectedNode.role}</Badge>
+                {!selectedNode.last_seen && <Badge tone="amber">chưa từng kết nối</Badge>}
+              </div>
+
+              <dl className="grid grid-cols-2 gap-3">
+                {[
+                  ['Vị trí', selectedNode.location || '—'],
+                  ['Firmware', selectedNode.firmware || '—'],
+                  ['IP', selectedNode.ip_address || '—'],
+                  ['MAC', selectedNode.mac_address || '—'],
+                  ['RSSI', selectedNode.rssi != null ? `${selectedNode.rssi} dBm` : '—'],
+                  ['Uptime', formatDuration(selectedNode.uptime_seconds)],
+                  ['Free heap', formatBytes(selectedNode.free_heap)],
+                  ['Cập nhật lúc', selectedNode.last_seen ? formatDate(selectedNode.last_seen) : '—'],
+                ].map(([label, value]) => (
+                  <div key={label} className="rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
+                    <dt className="metric-label">{label}</dt>
+                    <dd className="mt-1 break-all font-mono text-xs font-bold text-[#111111]">{value}</dd>
+                  </div>
+                ))}
+              </dl>
+
+              <div>
+                <p className="section-title mb-2">Lệnh gần đây của node</p>
+                {control.items.filter((i) => i.node_id === selectedNode.node_id).length === 0 ? (
+                  <p className="text-xs font-semibold text-[#6B6455]">Chưa có lệnh nào trong 30 mục gần nhất.</p>
+                ) : (
+                  <div className="table-shell">
+                    <table className="data-table w-full min-w-[420px] text-left">
+                      <thead>
+                        <tr>
+                          <th>Thời gian</th>
+                          <th>Lệnh</th>
+                          <th>Kết quả</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {control.items
+                          .filter((i) => i.node_id === selectedNode.node_id)
+                          .slice(0, 8)
+                          .map((item) => (
+                            <tr key={item.id}>
+                              <td className="whitespace-nowrap">{formatDate(item.issued_at)}</td>
+                              <td>{COMMAND_LABEL[item.command] ?? item.command}</td>
+                              <td>
+                                <Badge tone={(RESULT_LABEL[item.result] ?? { tone: 'slate' }).tone}>
+                                  {(RESULT_LABEL[item.result] ?? { label: item.result }).label}
+                                </Badge>
+                              </td>
+                            </tr>
+                          ))}
+                      </tbody>
+                    </table>
+                  </div>
+                )}
+              </div>
+
+              <Button
+                variant="outline"
+                className="w-full border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
+                disabled={!selectedNode.last_seen}
+                onClick={() => setConfirmReboot(true)}
+              >
+                <Power className="h-4 w-4" />
+                Khởi động lại node
+              </Button>
+            </div>
+          </aside>
+        </div>
+      )}
+
+      <ConfirmDialog
+        open={confirmReboot}
+        onClose={() => setConfirmReboot(false)}
+        onConfirm={() => void rebootNode()}
+        title={`Khởi động lại ${selectedNode?.node_id ?? ''}?`}
+        description="Node sẽ nhận lệnh reboot qua MQTT và khởi động lại sau vài giây. Telemetry tạm gián đoạn."
+        confirmLabel="Khởi động lại"
+        isPending={rebooting}
+      />
 
       <ConfirmDialog
         open={confirmClearLog}

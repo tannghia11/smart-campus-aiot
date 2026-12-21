@@ -209,6 +209,9 @@ class GardenLog(Base):
     pump_state: Mapped[str] = mapped_column(String(6), default="off", index=True)
     # Cam bien hong ngoai LM393 + man hinh LCD 16x2 tren node
     ir_detected: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    # Quat thong gio (firmware garden v1.2.1+): on/off + ly do (auto|manual)
+    fan_state: Mapped[str | None] = mapped_column(String(6), nullable=True)
+    fan_reason: Mapped[str | None] = mapped_column(String(12), nullable=True)
     lcd_line1: Mapped[str | None] = mapped_column(String(24))
     lcd_line2: Mapped[str | None] = mapped_column(String(24))
     lcd_page: Mapped[int | None] = mapped_column(Integer, nullable=True)

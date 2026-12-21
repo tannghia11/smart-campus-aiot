@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BellRing, CheckCheck, ChevronDown, Trash2 } from 'lucide-react';
+import { BellRing, CheckCheck, ChevronDown, Download, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 import { useAuth } from '@/providers/AuthProvider';
 import type { AlertsResponse } from '@/types/campus';
 
@@ -148,6 +149,29 @@ export function AlertsClient() {
               Hiển thị {formatValue(items.length)} / {formatValue(filteredTotal)} cảnh báo khớp bộ lọc
             </p>
             <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() =>
+                  downloadCsv(
+                    'canh-bao.csv',
+                    ['ID', 'Thời gian', 'Mức độ', 'Phân hệ', 'Node', 'Mã', 'Nội dung', 'Đã xác nhận'],
+                    items.map((a) => [
+                      a.id,
+                      formatDate(a.created_at),
+                      a.level,
+                      a.subsystem,
+                      a.node_id,
+                      a.code,
+                      a.message,
+                      a.acknowledged ? 'Có' : 'Chưa',
+                    ])
+                  )
+                }
+              >
+                <Download className="h-4 w-4" />
+                Xuất CSV
+              </Button>
               <Button
                 size="sm"
                 variant="outline"

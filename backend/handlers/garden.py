@@ -81,6 +81,10 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
         "water_level": to_float(data.get("water_level"), None) if data.get("water_level") is not None else None,
     }
     ir_detected = _to_bool(data.get("ir_detected"))
+    fan_state_raw = str(data.get("fan_state") or "").lower()
+    fan_state = fan_state_raw if fan_state_raw in ("on", "off") else None
+    fan_reason_raw = str(data.get("fan_reason") or "").lower()
+    fan_reason = fan_reason_raw[:12] if fan_reason_raw in ("auto", "manual") else None
     lcd_line1 = _clip(data.get("lcd_line1"))
     lcd_line2 = _clip(data.get("lcd_line2"))
     try:
@@ -104,6 +108,8 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
         pump_mode=cfg.mode,
         pump_state=str(data.get("pump_state") or cfg.pump_state or "off"),
         ir_detected=ir_detected,
+        fan_state=fan_state,
+        fan_reason=fan_reason,
         lcd_line1=lcd_line1,
         lcd_line2=lcd_line2,
         lcd_page=lcd_page,

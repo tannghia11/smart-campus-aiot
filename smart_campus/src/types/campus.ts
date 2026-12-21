@@ -66,6 +66,7 @@ export interface NodesResponse {
 
 export interface AlertItem {
   id: string | number;
+  code?: string;
   level: string;
   subsystem: string;
   node_id: string;
@@ -202,6 +203,8 @@ export interface GardenLatest {
   water_level: number | null;
   pump_state: string;
   ir_detected?: boolean | null;
+  fan_state?: string | null;
+  fan_reason?: string | null;
   lcd_line1?: string | null;
   lcd_line2?: string | null;
   lcd_page?: number | null;
@@ -233,6 +236,8 @@ export interface GardenHistoryItem {
   water_level: number | null;
   pump_state?: string | null;
   ir_detected?: boolean | null;
+  fan_state?: string | null;
+  fan_reason?: string | null;
   lcd_line1?: string | null;
   lcd_line2?: string | null;
   lcd_page?: number | null;

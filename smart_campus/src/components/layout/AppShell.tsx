@@ -4,6 +4,7 @@ import { useState } from 'react';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 import { Header } from './Header';
 import { FloatingAssistant } from '@/components/campus/FloatingAssistant';
+import { AlertToaster } from '@/components/campus/AlertToaster';
 import { Sidebar } from './Sidebar';
 
 interface AppShellProps {
@@ -51,6 +52,7 @@ export function AppShell({
         <main id="main-content" className="px-4 py-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
+        <AlertToaster />
         <FloatingAssistant />
       </div>
     </div>

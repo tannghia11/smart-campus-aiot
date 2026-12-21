@@ -5,6 +5,27 @@
 
 ---
 
+## [2026-12-21] - Dot 3 (P2): quat Garden tren web, chi tiet node, toast realtime, CSV
+
+### [Them]
+- **Quạt thông gió trên web**: `garden_logs` thêm cột `fan_state`/`fan_reason`
+  (model + schema + migration), handler lưu từ telemetry, API trả `fan_state/fan_reason`;
+  `POST /api/garden/control` nhận `fan: on|off|toggle` + `fan_duration`; trang Garden
+  hiện badge **"Quạt: BẬT/TẮT (Tự động/Thủ công)"** + nút **Bật/Tắt quạt**; nút bơm
+  cho phép **Tắt bơm cả khi đang Auto**.
+- **Endpoint migration** `POST /api/system/migrate` (admin, idempotent): thêm cột
+  `garden_logs.fan_state/fan_reason` + chuẩn hoá `zone_name` ("Vườn trường",
+  "Vườn sau trường").
+- **Drawer chi tiết node** (Master & Thiết bị): bấm vào dòng node → panel phải hiện
+  đủ firmware, IP, MAC, RSSI, uptime, heap, cập nhật lúc, 8 lệnh gần nhất của node +
+  nút **Khởi động lại node** (có ConfirmDialog, gọi `POST /api/nodes/{id}/command`).
+  Node chưa từng kết nối có nhãn "chưa kết nối".
+- **Toast cảnh báo realtime** (`AlertToaster`): nghe WS event `alert.new` → toast góc
+  trái dưới (viền trái gạch cho critical/warning, tự ẩn 7s, tối đa 3 toast).
+- **Xuất CSV** (`lib/csv.ts`, có BOM cho Excel): Cảnh báo, Lịch sử lệnh, Hồ sơ.
+
+---
+
 ## [2026-12-21] - Dot 2 (P1) + nut "Xoa tat ca" canh bao & lich su lenh
 
 ### [Them]

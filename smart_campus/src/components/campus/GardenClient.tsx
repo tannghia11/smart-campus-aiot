@@ -100,6 +100,9 @@ export function GardenClient() {
   const effectiveThreshold = threshold || String(zone?.soil_threshold ?? summary.thresholds.soil_min ?? 30);
   const isAuto = zone?.mode?.toLowerCase() === 'auto';
   const isPumpOn = zone?.pump_state?.toLowerCase() === 'on';
+  const fanState = (latest?.fan_state ?? '').toLowerCase();
+  const isFanOn = fanState === 'on';
+  const fanReason = (latest?.fan_reason ?? '').toLowerCase() === 'manual' ? 'Thủ công' : 'Tự động';
   const irDetected = latest?.ir_detected ?? null;
   const lcdLine1 = latest?.lcd_line1 ?? '';
   const lcdLine2 = latest?.lcd_line2 ?? '';
@@ -251,6 +254,7 @@ export function GardenClient() {
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
                 <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {isPumpOn ? 'BẬT' : 'TẮT'}</Badge>
+                <Badge tone={isFanOn ? 'green' : 'slate'} dot>Quạt: {latest?.fan_state ? `${isFanOn ? 'BẬT' : 'TẮT'} (${fanReason})` : 'chưa có dữ liệu'}</Badge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ auto_mode: true }, 'bật Auto')}>
@@ -259,8 +263,11 @@ export function GardenClient() {
                 <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ auto_mode: false }, 'chuyển Manual')}>
                   Manual
                 </Button>
-                <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleControl({ pump: isPumpOn ? 'off' : 'on', pump_duration: 30 }, isPumpOn ? 'tắt máy bơm' : 'bật máy bơm')}>
+                <Button size="sm" variant="outline" disabled={!canControl || busy !== null || (isAuto && !isPumpOn)} onClick={() => void handleControl({ pump: isPumpOn ? 'off' : 'on', pump_duration: 30 }, isPumpOn ? 'tắt máy bơm' : 'bật máy bơm')}>
                   {isPumpOn ? 'Tắt máy bơm' : 'Bật máy bơm'}
+                </Button>
+                <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl({ fan: isFanOn ? 'off' : 'on', fan_duration: 60 }, isFanOn ? 'tắt quạt' : 'bật quạt')}>
+                  {isFanOn ? 'Tắt quạt' : 'Bật quạt'}
                 </Button>
               </div>
               <div className="max-w-sm space-y-1.5">

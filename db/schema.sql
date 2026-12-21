@@ -128,6 +128,8 @@ CREATE TABLE IF NOT EXISTS garden_logs (
     pump_mode       VARCHAR(12)   NULL,
     pump_state      VARCHAR(6)    NOT NULL DEFAULT 'off',
     ir_detected     BOOLEAN       NULL,
+    fan_state       VARCHAR(6)    NULL,
+    fan_reason      VARCHAR(12)   NULL,
     lcd_line1       VARCHAR(24)   NULL,
     lcd_line2       VARCHAR(24)   NULL,
     lcd_page        TINYINT       NULL,
