@@ -65,6 +65,10 @@ PHRASES: list[tuple[str, str]] = [
     ("Canh bao tu Smart Parking node", "Cảnh báo từ Smart Parking node"),
     ("Canh bao tu Smart Swimming Pool node", "Cảnh báo từ Smart Swimming Pool node"),
     ("Canh bao he thong", "Cảnh báo hệ thống"),
+    ("AN: PHAT HIEN LUA - KIEM TRA NGAY!", "AN: PHÁT HIỆN LỬA - KIỂM TRA NGAY!"),
+    ("AN: Phat hien rung dong", "AN: Phát hiện rung động"),
+    ("AN: Chi so khong khi ", "AN: Chỉ số không khí "),
+    ("AN: chi so khong khi ", "AN: Chỉ số không khí "),
 ]
 
 # Mẫu regex cho phần đuôi node ("... tai parking-01" -> "tại parking-01")
