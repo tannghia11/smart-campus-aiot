@@ -201,7 +201,7 @@ export function GardenClient() {
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
               Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi
-              <code className="mx-1 rounded bg-slate-800/60 px-1">ir_detected = true</code>.
+              <code className="mx-1 rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px] text-[#111111]">ir_detected = true</code>.
             </p>
           </CardContent>
         </Card>
