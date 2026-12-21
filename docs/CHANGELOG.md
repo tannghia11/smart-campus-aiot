@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-21] - Tro ly AI tra loi dung gio Viet Nam (sua lech 7 tieng)
+
+### [Sua]
+- `backend/api/assistant.py`: context gửi Gemini bổ sung `local_time` /
+  `local_time_iso` / `timezone` (giờ Việt Nam UTC+7 — server Render chạy UTC nên
+  trước đây AI đọc `server_time` ra giờ UTC, lệch 7 tiếng); `last_seen` node và
+  `created_at` cảnh báo đổi sang ISO kèm offset `+07:00` (`_vn_iso`).
+- System prompt thêm quy tắc: hỏi giờ/ngày → **chỉ dùng `local_time`**, không dùng
+  `server_time` (UTC).
+- Câu trả lời tạm `_offline_reply` in thêm dòng "Thời gian hiện tại (giờ Việt Nam)".
+
+---
+
 ## [2026-12-21] - Tro ly AI: doc tieng Viet chuan + bao ly do khi Gemini ban
 
 ### [Sua]

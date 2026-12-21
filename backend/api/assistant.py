@@ -42,6 +42,21 @@ _OVERLOAD_HINTS = (
 )
 _FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
 
+# Gio Viet Nam (UTC+7) cho ngu canh tro ly - server Render chay UTC nen phai doi
+from datetime import datetime as _dt, timedelta as _td, timezone as _tz
+_VN_TZ = _tz(_td(hours=7))
+
+
+def _vn_now() -> _dt:
+    return _dt.now(_tz.utc).astimezone(_VN_TZ)
+
+
+def _vn_iso(dt: _dt | None) -> str | None:
+    """Doi datetime naive (server UTC) sang gio VN kem offset +07:00 de AI doc dung."""
+    if dt is None:
+        return None
+    return (dt + _td(hours=7)).isoformat(timespec="seconds") + "+07:00"
+
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"]
@@ -142,7 +157,11 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
             }
         )
 
+    vn_now = _vn_now()
     return {
+        "local_time": vn_now.strftime("%H:%M, %d/%m/%Y"),
+        "local_time_iso": vn_now.isoformat(timespec="seconds"),
+        "timezone": "Asia/Ho_Chi_Minh (UTC+7)",
         "server_time": iso(now()),
         "system": {
             "nodes_online": online,
@@ -155,7 +174,7 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
                 "name": n.name,
                 "role": n.role,
                 "status": n.status,
-                "last_seen": iso(n.last_seen),
+                "last_seen": _vn_iso(n.last_seen),
             }
             for n in nodes
         ],
@@ -187,7 +206,7 @@ def _build_context(db: Session, ctx: AppContext) -> dict[str, Any]:
                 "level": a.level,
                 "subsystem": a.subsystem,
                 "message": a.message,
-                "created_at": iso(a.created_at),
+                "created_at": _vn_iso(a.created_at),
             }
             for a in alerts
         ],
@@ -210,6 +229,7 @@ Quy tac:
 - Chi dua tren du lieu ngu canh va cau hoi. Neu thieu du lieu, noi ro la chua co du lieu.
 - Khong bao mat thong tin nhay cam (mat khau, token, khoa API).
 - Khi nguoi dung hoi trang thai, tom tat so lieu cu the.
+- Khi nguoi dung hoi gio/ngay hien tai: CHI dung truong local_time (gio Viet Nam, UTC+7). Tuyet doi khong dung server_time (la gio UTC).
 - Khi nguoi dung yeu cau dieu khien thiet bi va co quyen, tra ve action phu hop.
 - Khi yeu cau mo ho, hoi lai ngan gon.
 
@@ -340,7 +360,9 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
 def _offline_reply(context: dict[str, Any]) -> str:
     """Câu trả lời tạm từ dữ liệu hệ thống khi Gemini quá tải / lỗi (tiếng Việt có dấu)."""
     sysinfo = context.get("system") or {}
+    vn_now = _vn_now()
     lines = [
+        f"Thời gian hiện tại (giờ Việt Nam): {vn_now.strftime('%H:%M, %d/%m/%Y')}.",
         "Trợ lý AI tạm thời chưa liên lạc được Gemini (dịch vụ đang quá tải hoặc hết hạn mức). "
         "Đây là tóm tắt từ dữ liệu hệ thống:",
         f"- Thiết bị: {sysinfo.get('nodes_online', 0)}/{sysinfo.get('nodes_total', 0)} đang online; "
