@@ -1,13 +1,14 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BellRing, CheckCheck } from 'lucide-react';
+import { BellRing, CheckCheck, ChevronDown } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Select } from '@/components/ui/select';
 import { EmptyState, ErrorBanner, SuccessBanner } from '@/components/shared/Feedback';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
   ModuleError,
@@ -43,12 +44,19 @@ export function AlertsClient() {
   const [busy, setBusy] = useState(false);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [limit, setLimit] = useState(100);
+  const [confirmAllOpen, setConfirmAllOpen] = useState(false);
 
-  const query = useCampusQuery<AlertsResponse>(['alerts', level, subsystem, acknowledged], '/api/alerts', {
+  // Doi bo loc thi quay ve trang dau (100 muc)
+  useEffect(() => {
+    setLimit(100);
+  }, [level, subsystem, acknowledged]);
+
+  const query = useCampusQuery<AlertsResponse>(['alerts', level, subsystem, acknowledged, limit], '/api/alerts', {
     level: level || undefined,
     subsystem: subsystem || undefined,
     acknowledged: acknowledged === '' ? undefined : acknowledged === 'true',
-    limit: 100,
+    limit,
   });
 
   const runAction = async (action: () => Promise<unknown>, message: string) => {
@@ -72,6 +80,8 @@ export function AlertsClient() {
   }
 
   const { counts, items } = query.data;
+  const filteredTotal = query.data.filtered ?? items.length;
+  const hasMore = items.length < filteredTotal && limit < 500;
 
   return (
     <>
@@ -134,13 +144,13 @@ export function AlertsClient() {
 
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-xs font-semibold text-[#8A8371]">
-              Hiển thị {formatValue(items.length)} cảnh báo khớp bộ lọc
+              Hiển thị {formatValue(items.length)} / {formatValue(filteredTotal)} cảnh báo khớp bộ lọc
             </p>
             <Button
               size="sm"
               variant="outline"
               disabled={!canControl || busy}
-              onClick={() => void runAction(() => api.post('/api/alerts/ack-all'), 'Đã xác nhận tất cả cảnh báo.')}
+              onClick={() => setConfirmAllOpen(true)}
             >
               <CheckCheck className="h-4 w-4" />
               Xác nhận tất cả
@@ -180,10 +190,36 @@ export function AlertsClient() {
                   </Button>
                 </div>
               ))}
+              {hasMore && (
+                <div className="pt-1 text-center">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setLimit((v) => Math.min(500, v + 100))}
+                  >
+                    <ChevronDown className="h-4 w-4" />
+                    Tải thêm 100 cảnh báo
+                  </Button>
+                </div>
+              )}
             </div>
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={confirmAllOpen}
+        onClose={() => setConfirmAllOpen(false)}
+        onConfirm={() => {
+          setConfirmAllOpen(false);
+          void runAction(() => api.post('/api/alerts/ack-all'), 'Đã xác nhận tất cả cảnh báo.');
+        }}
+        title="Xác nhận tất cả cảnh báo?"
+        description="Toàn bộ cảnh báo chưa xác nhận sẽ được đánh dấu đã xử lý. Hành động này không thể hoàn tác."
+        confirmLabel="Xác nhận tất cả"
+        isPending={busy}
+      />
     </>
   );
 }

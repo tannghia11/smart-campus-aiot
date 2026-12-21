@@ -129,17 +129,15 @@ def raise_alert(
 
 
 def recent_duplicate_alert(
-    db: Session, code: str, within_seconds: int = 120
+    db: Session, code: str, within_seconds: int = 120, node_id: str | None = None
 ) -> Alert | None:
-    """Tranh spam canh bao: tim canh bao cung ma trong khoang thoi gian ngan."""
+    """Tranh spam canh bao: tim canh bao cung ma (cung node neu co) trong khoang thoi gian ngan."""
     from datetime import timedelta
 
-    stmt = (
-        select(Alert)
-        .where(Alert.code == code, Alert.acknowledged.is_(False))
-        .order_by(Alert.id.desc())
-        .limit(1)
-    )
+    stmt = select(Alert).where(Alert.code == code, Alert.acknowledged.is_(False))
+    if node_id:
+        stmt = stmt.where(Alert.node_id == node_id)
+    stmt = stmt.order_by(Alert.id.desc()).limit(1)
     last = db.execute(stmt).scalar_one_or_none()
     if last and last.created_at and last.created_at >= now() - timedelta(seconds=within_seconds):
         return last

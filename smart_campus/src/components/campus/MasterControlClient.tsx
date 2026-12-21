@@ -1,19 +1,30 @@
 'use client';
 
-import { Cpu, Radio } from 'lucide-react';
+import { useState } from 'react';
+import { Cpu, Eye, EyeOff, Radio } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/Feedback';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { Button } from '@/components/ui/button';
 import {
   ModuleError,
   ModuleLoading,
   formatDate,
+  formatDuration,
   formatValue,
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import type { ControlLogResponse, NodesResponse, SystemStatus } from '@/types/campus';
+
+/** Che bot thong tin ha tang (broker/host DB) — chi hien day du khi bam "Hien chi tiet ky thuat". */
+function maskAddress(value: string | null | undefined): string {
+  if (!value) return '—';
+  const text = String(value);
+  if (text.length <= 12) return '••••••';
+  return `${text.slice(0, 4)}••••••${text.slice(-6)}`;
+}
 
 interface MasterData {
   status: SystemStatus;
@@ -22,6 +33,7 @@ interface MasterData {
 }
 
 export function MasterControlClient() {
+  const [showInfra, setShowInfra] = useState(false);
   const query = useCampusQuery<MasterData>(['master'], async () => {
     const [status, nodes, control] = await Promise.all([
       api.get<SystemStatus>('/api/system/status'),
@@ -42,31 +54,42 @@ export function MasterControlClient() {
     <>
       <PageHeader
         title="Master & Thiết bị"
-        description="Trạng thái ESP32 Master/ Slave, MQTT và lịch sử lệnh điều khiển."
+        description="Trạng thái gateway trung tâm, kết nối MQTT, các node ESP32 và lịch sử lệnh điều khiển."
+        action={
+          <Button variant="outline" size="sm" onClick={() => setShowInfra((v) => !v)}>
+            {showInfra ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            {showInfra ? 'Ẩn thông tin kỹ thuật' : 'Hiện thông tin kỹ thuật'}
+          </Button>
+        }
       />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><CardContent className="p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">MQTT Broker</p>
-          <p className="mt-2 text-lg font-semibold">{status.mqtt.broker}</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {status.mqtt.connected ? 'Da ket noi' : 'Chua ket noi'}
+          <p className="metric-label">MQTT Broker</p>
+          <p className="mt-2 break-all font-mono text-sm font-bold">
+            {showInfra ? status.mqtt.broker : maskAddress(status.mqtt.broker)}
+          </p>
+          <p className="mt-1 text-xs font-semibold text-[#8A8371]">
+            {status.mqtt.connected ? 'Đã kết nối' : 'Chưa kết nối'}
           </p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Database</p>
-          <p className="mt-2 text-lg font-semibold">{status.database.name}</p>
-          <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-            {status.database.user}@{status.database.host}
+          <p className="metric-label">Database</p>
+          <p className="mt-2 text-lg font-extrabold">{status.database.name}</p>
+          <p className="mt-1 break-all font-mono text-xs text-[#8A8371]">
+            {showInfra
+              ? `${status.database.user}@${status.database.host}`
+              : maskAddress(status.database.host)}
           </p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Uptime server</p>
-          <p className="mt-2 text-lg font-semibold">{formatValue(status.uptime_seconds)} s</p>
+          <p className="metric-label">Uptime server</p>
+          <p className="mt-2 text-lg font-extrabold">{formatDuration(status.uptime_seconds)}</p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="text-xs text-slate-500 dark:text-slate-400">Dashboard kết nối</p>
-          <p className="mt-2 text-lg font-semibold">{formatValue(status.dashboards_connected)}</p>
+          <p className="metric-label">Dashboard đang mở</p>
+          <p className="mt-2 text-lg font-extrabold">{formatValue(status.dashboards_connected)}</p>
+          <p className="mt-1 text-xs font-semibold text-[#8A8371]">phiên WebSocket</p>
         </CardContent></Card>
       </div>
 

@@ -5,6 +5,31 @@
 
 ---
 
+## [2026-12-21] - Dot 1 (P0) sau danh gia web: bao mat + canh bao + phan trang
+
+### [Sua]
+- **Master & Thiết bị**: che broker/DB host (chỉ hiện `o005••••••:8883`,
+  `gate••••••dcloud.com`, ẩn user) — có nút **"Hiện/Ẩn thông tin kỹ thuật"** cho admin;
+  bỏ chữ "Master/ Slave" → "gateway trung tâm"; "Da ket noi" → "Đã kết nối";
+  uptime dùng `formatDuration()` ("18 phút 24 giây"), thẻ "Dashboard đang mở (phiên WS)".
+- **Đăng nhập**: nút demo credentials **ẩn mặc định** (chỉ hiện khi đặt env
+  `NEXT_PUBLIC_DEMO_MODE=1` trên Vercel); thêm nút ẩn/hiện mật khẩu (con mắt).
+- **Dedupe cảnh báo backend** (`recent_duplicate_alert`): lọc theo **node_id** (trước
+  đây node A offline làm mất cảnh báo node B); nới cửa sổ: offline 600s, môi trường
+  vườn 1200s, parking denied 300s / unknown RFID 900s / nearly-full 900s, pool
+  denied-height 600s → giảm spam mạnh.
+- **Auto-resolve**: node gửi heartbeat online trở lại → tự động `acknowledged` các
+  cảnh báo `SYSTEM_NODE_OFFLINE` cũ của node đó.
+- **`/api/alerts`** trả thêm `filtered` (tổng số khớp bộ lọc) → AlertsClient hiện
+  "Hiển thị 100 / N" + nút **"Tải thêm 100 cảnh báo"** (tối đa 500); đổi bộ lọc thì
+  reset về 100.
+- **"Xác nhận tất cả"** giờ bọc **ConfirmDialog** (không bấm nhầm).
+- **Backfill cảnh báo cũ**: `tools/backfill_alert_diacritics.py` (dry-run + ghi DB) —
+  đã chuẩn hoá **579 cảnh báo** trong DB sang tiếng Việt có dấu (garden, pool,
+  parking, classroom, offline...).
+
+---
+
 ## [2026-12-21] - Danh gia toan dien web Vercel (tai lieu)
 
 ### [Them]

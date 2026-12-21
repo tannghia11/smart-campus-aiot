@@ -78,6 +78,8 @@ export interface AlertItem {
 
 export interface AlertsResponse {
   counts: { total: number; unacknowledged: number; critical: number; warning: number };
+  /** Tong so canh bao khop bo loc hien tai (dung cho phan trang) */
+  filtered?: number;
   items: AlertItem[];
 }
 

@@ -150,7 +150,7 @@ def handle_pool_entry(ctx: AppContext, db: Session, data: dict) -> None:
     set_setting(db, "pool_gate_status", gate_status)
 
     if access_result == "denied_height" and recent_duplicate_alert(
-        db, "POOL_DENIED_HEIGHT", 60
+        db, "POOL_DENIED_HEIGHT", 600, node_id=node_id
     ) is None:
         raise_alert(
             ctx,

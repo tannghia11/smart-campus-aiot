@@ -3,7 +3,7 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
-import { AlertCircle, CheckCircle2, Loader2, ShieldCheck } from 'lucide-react';
+import { AlertCircle, CheckCircle2, Eye, EyeOff, Loader2, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -68,6 +68,7 @@ function ErrorBanner({ message }: { message: string }) {
 
 function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSuccess: () => void }) {
   const { login } = useAuth();
+  const [showPassword, setShowPassword] = useState(false);
   const [serverError, setServerError] = useState<string | null>(null);
   const {
     register,
@@ -96,7 +97,25 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
         </div>
         <div>
           <Label htmlFor="login-password">Mật khẩu</Label>
-          <Input id="login-password" type="password" autoComplete="current-password" placeholder="••••••••" className="mt-1.5" {...register('password')} />
+          <div className="relative mt-1.5">
+            <Input
+              id="login-password"
+              type={showPassword ? 'text' : 'password'}
+              autoComplete="current-password"
+              placeholder="••••••••"
+              className="pr-11"
+              {...register('password')}
+            />
+            <button
+              type="button"
+              onClick={() => setShowPassword((v) => !v)}
+              aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
+              aria-pressed={showPassword}
+              className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#8A8371] hover:bg-[#FBF8F0] hover:text-[#111111]"
+            >
+              {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+            </button>
+          </div>
           {errors.password && <p className="mt-1 text-xs text-[#8A2B1B]">{errors.password.message}</p>}
         </div>
         <Button type="submit" disabled={isSubmitting} className="w-full">
@@ -105,16 +124,20 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
         </Button>
       </form>
 
-      <div className="my-5 flex items-center gap-3">
-        <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-        <span className="text-xs text-slate-400">HOẶC</span>
-        <div className="h-px flex-1 bg-slate-200 dark:bg-slate-800" />
-      </div>
+      {process.env.NEXT_PUBLIC_DEMO_MODE === '1' && (
+        <>
+          <div className="my-5 flex items-center gap-3">
+            <div className="h-px flex-1 bg-[rgba(17,17,17,.14)]" />
+            <span className="text-xs text-[#8A8371]">HOẶC</span>
+            <div className="h-px flex-1 bg-[rgba(17,17,17,.14)]" />
+          </div>
 
-      <Button type="button" variant="outline" className="w-full cursor-default text-xs">
-        <ShieldCheck className="h-4 w-4 text-[#111111]" />
-        Tài khoản admin: admin@campus.edu.vn / admin123
-      </Button>
+          <Button type="button" variant="outline" className="w-full cursor-default text-xs" title="Chỉ hiện khi bật NEXT_PUBLIC_DEMO_MODE=1">
+            <ShieldCheck className="h-4 w-4 text-[#111111]" />
+            Tài khoản admin: admin@campus.edu.vn / admin123
+          </Button>
+        </>
+      )}
     </>
   );
 }

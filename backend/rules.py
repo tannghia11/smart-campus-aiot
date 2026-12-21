@@ -216,7 +216,7 @@ def check_offline_nodes(ctx: AppContext, db: Session) -> list[str]:
         if (now() - last).total_seconds() > s.node_offline_seconds:
             node.status = "offline"
             changed.append(node.node_id)
-            if recent_duplicate_alert(db, "SYSTEM_NODE_OFFLINE", 300) is None:
+            if recent_duplicate_alert(db, "SYSTEM_NODE_OFFLINE", 600, node_id=node.node_id) is None:
                 raise_alert(
                     ctx,
                     db,
@@ -283,7 +283,7 @@ def apply_irrigation_decision(ctx: AppContext, db: Session, decision: Decision, 
         send_command(ctx, db, node_id, decision.command, source="auto-irrigation")
 
     for spec in decision.alerts:
-        if recent_duplicate_alert(db, spec["code"], 300) is None:
+        if recent_duplicate_alert(db, spec["code"], 1200, node_id=node_id) is None:
             raise_alert(
                 ctx,
                 db,

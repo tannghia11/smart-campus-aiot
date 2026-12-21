@@ -162,7 +162,7 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
 
     # ---- Canh bao: xe khong hop le -------------------------------------
     if auth_result == "denied" or barrier == "denied":
-        dup = recent_duplicate_alert(db, "PARKING_DENIED", 60)
+        dup = recent_duplicate_alert(db, "PARKING_DENIED", 300, node_id=node_id)
         if dup is None:
             raise_alert(
                 ctx,
@@ -180,7 +180,7 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
 
     # ---- Canh bao: RFID khong ton tai trong CSDL ------------------------
     if user is None and auth_result != "denied":
-        dup = recent_duplicate_alert(db, "PARKING_UNKNOWN_RFID", 180)
+        dup = recent_duplicate_alert(db, "PARKING_UNKNOWN_RFID", 900, node_id=node_id)
         if dup is None:
             raise_alert(
                 ctx,
@@ -197,7 +197,7 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
     capacity = ctx.settings.parking_capacity
     pct = round(inside / capacity * 100, 1) if capacity else 0.0
     if event == "entry" and pct >= ctx.settings.parking_warn_occupancy_pct:
-        dup = recent_duplicate_alert(db, "PARKING_NEARLY_FULL", 300)
+        dup = recent_duplicate_alert(db, "PARKING_NEARLY_FULL", 900, node_id=node_id)
         if dup is None:
             raise_alert(
                 ctx,

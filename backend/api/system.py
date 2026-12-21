@@ -5,7 +5,7 @@ from __future__ import annotations
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
-from sqlalchemy import desc, select, text
+from sqlalchemy import desc, func, select, text
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
@@ -65,19 +65,25 @@ def list_alerts(
     offset: int = Query(0, ge=0),
     db: Session = Depends(get_db),
 ) -> dict:
-    stmt = select(Alert)
+    conds = []
     if level:
-        stmt = stmt.where(Alert.level == level)
+        conds.append(Alert.level == level)
     if subsystem:
-        stmt = stmt.where(Alert.subsystem == subsystem)
+        conds.append(Alert.subsystem == subsystem)
     if acknowledged is not None:
-        stmt = stmt.where(Alert.acknowledged.is_(acknowledged))
-    rows = db.execute(stmt.order_by(desc(Alert.id)).limit(limit).offset(offset)).scalars().all()
+        conds.append(Alert.acknowledged.is_(acknowledged))
+    rows = (
+        db.execute(select(Alert).where(*conds).order_by(desc(Alert.id)).limit(limit).offset(offset))
+        .scalars()
+        .all()
+    )
+    filtered = int(db.execute(select(func.count()).select_from(Alert).where(*conds)).scalar_one())
 
     row = db.execute(_ALERT_COUNTS_SQL).mappings().one()
     counts = {key: int(row[key] or 0) for key in ("total", "unacknowledged", "critical", "warning")}
     return {
         "counts": counts,
+        "filtered": filtered,
         "items": [
             {
                 "id": a.id,

@@ -5,9 +5,11 @@ from __future__ import annotations
 import logging
 from datetime import datetime
 
+from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ..context import AppContext
+from ..models import Alert
 from .common import iso, now, parse_dt, raise_alert, upsert_node
 
 log = logging.getLogger("campus.system")
@@ -49,6 +51,24 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
         status=status,
         last_seen=seen_at,
     )
+    # Node online tro lai -> tu dong xac nhan cac canh bao mat ket noi cu cua node do
+    if status == "online":
+        try:
+            stale = db.execute(
+                select(Alert).where(
+                    Alert.code == "SYSTEM_NODE_OFFLINE",
+                    Alert.node_id == node_id,
+                    Alert.acknowledged.is_(False),
+                )
+            ).scalars().all()
+            if stale:
+                ack_at = now()
+                for alert in stale:
+                    alert.acknowledged = True
+                    alert.acknowledged_at = ack_at
+                log.info("Auto-ack %s canh bao offline cua %s", len(stale), node_id)
+        except Exception as exc:  # pragma: no cover
+            log.warning("Auto-ack offline alert loi: %s", exc)
     db.commit()
 
     ctx.push(
