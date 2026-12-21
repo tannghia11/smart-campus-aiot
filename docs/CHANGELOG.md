@@ -16,7 +16,12 @@
 - **`backend/api/assistant.py`**: `_offline_reply()` viết lại **tiếng Việt có dấu**
   (trước đây không dấu → TTS đọc sai/garbled) + trả thêm trường `fallback_reason`
   (HTTP code + message Gemini rút gọn) để biết vì sao phải trả lời tạm.
-- Chip "Trả lời tạm — AI đang bận" có tooltip hiện `fallback_reason`.
+- Chip "Trả lời tạm — AI đang bận" có tooltip hiện `fallback_reason` (kèm HTTP code +
+  message Gemini để chẩn đoán).
+- **Sửa nguyên nhân AI luôn "đang bận"**: Gemini đã gỡ các model cũ
+  (`gemini-2.5-flash`, `gemini-2.0-flash`, `gemini-2.0-flash-lite` → 404 "no longer
+  available"); danh sách dự phòng đổi sang **`gemini-3.5-flash-lite`** và code tự
+  động đọc gợi ý "use models/<ten>" trong lỗi 404 để thử tiếp model mới.
 
 ---
 

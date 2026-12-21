@@ -6,6 +6,7 @@ import asyncio
 import json
 import logging
 import os
+import re
 from typing import Any, Literal
 
 import httpx
@@ -39,7 +40,7 @@ _OVERLOAD_HINTS = (
     "resource exhausted",
     "unavailable",
 )
-_FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite")
+_FALLBACK_MODELS = ("gemini-3.5-flash-lite",)
 
 
 class ChatMessage(BaseModel):
@@ -274,7 +275,10 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
     overloaded = False
 
     async with httpx.AsyncClient(timeout=30.0) as client:
-        for model in models:
+        idx = 0
+        while idx < len(models):
+            model = models[idx]
+            idx += 1
             url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
             for attempt in (1, 2):
                 try:
@@ -304,6 +308,12 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
                     last_msg = str((resp.json().get("error") or {}).get("message") or "")
                 except Exception:
                     last_msg = ""
+                # Model cu bi go (404): Google goi y model moi trong message -> thu tiep model do
+                if resp.status_code == 404:
+                    m_new = re.search(r"use models/([A-Za-z0-9._-]+)", last_msg)
+                    if m_new and m_new.group(1) not in models:
+                        models.append(m_new.group(1))
+                        log.info("Gemini goi y model moi: %s -> thu tiep", m_new.group(1))
                 low = last_msg.lower()
                 transient = resp.status_code in _RETRYABLE_STATUS or any(h in low for h in _OVERLOAD_HINTS)
                 if transient:
