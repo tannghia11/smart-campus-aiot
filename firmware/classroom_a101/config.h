@@ -62,7 +62,10 @@
 #define TOPIC_MASTER_STATUS "campus/system/status"            // node master dung chung -> Master
 #define MASTER_NODE_ID     "master"
 #ifndef SHARED_MASTER
-#define SHARED_MASTER      1
+// Tat 20/12: da co master gateway rieng (firmware/master_01) phat heartbeat
+// "master" - neu bat ca 2 se co 2 nguon cung node_id "master" ghi de nhau
+// (xem PROMPT_MASTER_ESPNOW_HYBRID.md Buoc 3, docs/KIEN_TRUC_KET_NOI.md 5.1)
+#define SHARED_MASTER      0
 #endif
 
 // ----------------------- Chan cam bien / thiet bi (ESP32 DevKit) -----------------------
