@@ -5,6 +5,21 @@
 
 ---
 
+## [2026-12-21] - Tro ly AI: doc tieng Viet chuan + bao ly do khi Gemini ban
+
+### [Sua]
+- **`AIAssistantPanel.tsx` TTS**: chọn giọng **tiếng Việt** (`vi-VN` → `vi*` → tên có
+  "vietnam"), nạp danh sách giọng async + `voiceschanged`; làm sạch markdown/emoji
+  trước khi đọc; **nếu máy không có giọng vi thì không đọc** (tránh đọc "lớ lớ") mà
+  hiện cảnh báo cài giọng (Windows Settings → Speech hoặc Chrome/Edge mới); nút loa
+  giờ có `aria-pressed` và tắt thì `speechSynthesis.cancel()` ngay.
+- **`backend/api/assistant.py`**: `_offline_reply()` viết lại **tiếng Việt có dấu**
+  (trước đây không dấu → TTS đọc sai/garbled) + trả thêm trường `fallback_reason`
+  (HTTP code + message Gemini rút gọn) để biết vì sao phải trả lời tạm.
+- Chip "Trả lời tạm — AI đang bận" có tooltip hiện `fallback_reason`.
+
+---
+
 ## [2026-12-21] - Tiep giao dien (bang + Classroom) & canh bao co dau tieng Viet
 
 ### [Them]

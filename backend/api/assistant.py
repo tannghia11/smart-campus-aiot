@@ -327,36 +327,41 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
 
 
 def _offline_reply(context: dict[str, Any]) -> str:
-    """Cau tra loi tam tu du lieu he thong khi Gemini qua tai / loi."""
+    """Câu trả lời tạm từ dữ liệu hệ thống khi Gemini quá tải / lỗi (tiếng Việt có dấu)."""
     sysinfo = context.get("system") or {}
     lines = [
-        "Tro ly AI tam thoi chua lien lac duoc Gemini (dich vu dang qua tai). "
-        "Day la tom tat tu du lieu he thong:",
-        f"- Thiet bi: {sysinfo.get('nodes_online', 0)}/{sysinfo.get('nodes_total', 0)} online; "
-        f"MQTT {'dang ket noi' if sysinfo.get('mqtt_connected') else 'mat ket noi'}.",
+        "Trợ lý AI tạm thời chưa liên lạc được Gemini (dịch vụ đang quá tải hoặc hết hạn mức). "
+        "Đây là tóm tắt từ dữ liệu hệ thống:",
+        f"- Thiết bị: {sysinfo.get('nodes_online', 0)}/{sysinfo.get('nodes_total', 0)} đang online; "
+        f"MQTT {'đang kết nối' if sysinfo.get('mqtt_connected') else 'mất kết nối'}.",
     ]
 
     zones = (context.get("garden") or {}).get("zones") or []
     for z in zones[:2]:
+        soil = z.get("soil_moisture")
+        temp = z.get("temperature")
+        water = z.get("water_level")
         lines.append(
-            f"- Vuon {z.get('zone_name') or z.get('node_id')}: "
-            f"dat {z.get('soil_moisture') if z.get('soil_moisture') is not None else '--'}%, "
-            f"nhiet do {z.get('temperature') if z.get('temperature') is not None else '--'}°C, "
-            f"nuoc {z.get('water_level') if z.get('water_level') is not None else '--'}%, "
-            f"bom {z.get('pump_state') or '--'} (che do {z.get('mode') or '--'})."
+            f"- Vườn {z.get('zone_name') or z.get('node_id')}: "
+            f"đất {soil if soil is not None else '--'}%, "
+            f"nhiệt độ {temp if temp is not None else '--'}°C, "
+            f"nước {water if water is not None else '--'}%, "
+            f"bơm {z.get('pump_state') or '--'} (chế độ {z.get('mode') or '--'})."
         )
 
     rooms = context.get("classrooms") or []
     if rooms:
         c = rooms[0]
         lines.append(
-            f"- Phong {c.get('room_id')}: {c.get('status')}, den {'bat' if c.get('light_state') == 'on' else 'tat'}, "
-            f"quat {'bat' if c.get('fan_state') == 'on' else 'tat'}, cua {c.get('door_state') or '--'}."
+            f"- Phòng {c.get('room_id')}: {c.get('status')}, "
+            f"đèn {'bật' if c.get('light_state') == 'on' else 'tắt'}, "
+            f"quạt {'bật' if c.get('fan_state') == 'on' else 'tắt'}, "
+            f"cửa {c.get('door_state') or '--'}."
         )
 
     parking = context.get("parking") or {}
     lines.append(
-        f"- Bai xe: {parking.get('inside_now', 0)}/{parking.get('capacity', 0)} cho "
+        f"- Bãi xe: {parking.get('inside_now', 0)}/{parking.get('capacity', 0)} chỗ "
         f"({parking.get('occupancy_pct', 0)}%)."
     )
 
@@ -364,12 +369,13 @@ def _offline_reply(context: dict[str, Any]) -> str:
     if alerts:
         newest = alerts[0]
         lines.append(
-            f"- Canh bao chua xu ly: {len(alerts)} (moi nhat: [{newest.get('level')}] {newest.get('message')})."
+            f"- Cảnh báo chưa xử lý: {len(alerts)} "
+            f"(mới nhất: [{newest.get('level')}] {newest.get('message')})."
         )
     else:
-        lines.append("- Khong co canh bao chua xu ly.")
+        lines.append("- Không có cảnh báo chưa xử lý.")
 
-    lines.append("Vui long thu lai cau hoi sau ~30 giay de Gemini xu ly chi tiet.")
+    lines.append("Vui lòng thử lại câu hỏi sau ít giây để Gemini xử lý chi tiết.")
     return "\n".join(lines)
 
 
@@ -487,6 +493,7 @@ async def assistant_chat(
     contents.append({"role": "user", "parts": [{"text": payload.message}]})
 
     fallback_used = False
+    fallback_reason = ""
     try:
         raw = await _call_gemini(ctx.settings, contents, system_prompt)
     except HTTPException as exc:
@@ -496,6 +503,7 @@ async def assistant_chat(
         log.warning("Assistant dung tra loi tam (Gemini loi): %s", exc.detail)
         parsed = {"reply": _offline_reply(context), "actions": []}
         fallback_used = True
+        fallback_reason = str(exc.detail or "")[:240]
     else:
         try:
             parsed = _extract_json_object(raw)
@@ -521,4 +529,5 @@ async def assistant_chat(
         "can_control": can_control,
         "model": "local-fallback" if fallback_used else ctx.settings.gemini_model,
         "fallback": fallback_used,
+        "fallback_reason": fallback_reason,
     }

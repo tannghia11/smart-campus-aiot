@@ -12,16 +12,62 @@ import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
 
 type ChatRole = "user" | "assistant";
-interface ChatItem { role: ChatRole; content: string; pending?: boolean; fallback?: boolean }
+interface ChatItem {
+  role: ChatRole;
+  content: string;
+  pending?: boolean;
+  fallback?: boolean;
+  fallbackReason?: string;
+}
 interface AssistantActionResult { action: Record<string, unknown>; ok: boolean; message: string }
-interface AssistantResponse { reply: string; actions?: AssistantActionResult[]; can_control: boolean; model?: string; fallback?: boolean }
+interface AssistantResponse {
+  reply: string;
+  actions?: AssistantActionResult[];
+  can_control: boolean;
+  model?: string;
+  fallback?: boolean;
+  fallback_reason?: string;
+}
 
-function speak(text: string): void {
-  if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+/** Làm sạch markdown/emoji để giọng đọc chỉ đọc nội dung chữ. */
+function cleanForSpeech(text: string): string {
+  return text
+    .replace(/```[\s\S]*?```/g, " ")
+    .replace(/[#*_`>|]/g, " ")
+    .replace(/^\s*[-•]\s*/gm, "")
+    .replace(/[\u{1F300}-\u{1FAFF}\u{2600}-\u{27BF}]/gu, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Chọn giọng đọc tiếng Việt: ưu tiên vi-VN, rồi lang bắt đầu bằng "vi", rồi tên có "vietnam". */
+function pickVietnameseVoice(): SpeechSynthesisVoice | null {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return null;
+  const voices = window.speechSynthesis.getVoices();
+  return (
+    voices.find((v) => (v.lang || "").toLowerCase() === "vi-vn") ??
+    voices.find((v) => (v.lang || "").toLowerCase().startsWith("vi")) ??
+    voices.find((v) => /vietnam/i.test(v.name)) ??
+    null
+  );
+}
+
+/** Đọc văn bản bằng giọng tiếng Việt. Trả về false nếu máy không có giọng vi (tránh đọc "lớ lớ"). */
+function speakVietnamese(text: string, cachedVoice: SpeechSynthesisVoice | null): boolean {
+  if (typeof window === "undefined" || !("speechSynthesis" in window)) return false;
+  const clean = cleanForSpeech(text);
+  if (!clean) return false;
+  const voice = cachedVoice ?? pickVietnameseVoice();
+  if (!voice) return false;
+
   window.speechSynthesis.cancel();
-  const utterance = new SpeechSynthesisUtterance(text);
-  utterance.lang = "vi-VN";
+  const utterance = new SpeechSynthesisUtterance(clean);
+  utterance.voice = voice;
+  utterance.lang = voice.lang || "vi-VN";
+  utterance.rate = 0.98;
+  utterance.pitch = 1;
   window.speechSynthesis.speak(utterance);
+  return true;
 }
 
 export function AIAssistantPanel() {
@@ -33,7 +79,20 @@ export function AIAssistantPanel() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [voiceReply, setVoiceReply] = useState(true);
+  const [ttsWarning, setTtsWarning] = useState<string | null>(null);
   const listRef = useRef<HTMLDivElement | null>(null);
+  const viVoiceRef = useRef<SpeechSynthesisVoice | null>(null);
+
+  // Nạp danh sách giọng đọc (bất đồng bộ trên Chrome) và lắng nghe khi trình duyệt nạp xong
+  useEffect(() => {
+    if (typeof window === "undefined" || !("speechSynthesis" in window)) return;
+    const warm = () => {
+      viVoiceRef.current = pickVietnameseVoice();
+    };
+    warm();
+    window.speechSynthesis.addEventListener("voiceschanged", warm);
+    return () => window.speechSynthesis.removeEventListener("voiceschanged", warm);
+  }, []);
 
   const sendMessage = async (raw: string) => {
     const text = raw.trim();
@@ -56,9 +115,21 @@ export function AIAssistantPanel() {
         : "";
       const reply = `${res.reply}${actionSummary}`.trim();
       setMessages((prev) =>
-        prev.map((m) => (m.pending ? { role: "assistant", content: reply, fallback: !!res.fallback } : m))
+        prev.map((m) =>
+          m.pending
+            ? { role: "assistant", content: reply, fallback: !!res.fallback, fallbackReason: res.fallback_reason || "" }
+            : m
+        )
       );
-      if (voiceReply) speak(res.reply);
+      if (voiceReply) {
+        const spoken = speakVietnamese(res.reply, viVoiceRef.current ?? pickVietnameseVoice());
+        setTtsWarning(
+          spoken
+            ? null
+            : "Máy chưa có giọng đọc tiếng Việt (ví dụ: Microsoft HoaiMy / Google Tiếng Việt). "
+              + "Cài thêm trong Windows → Settings → Time & Language → Speech, hoặc dùng Chrome/Edge bản mới."
+        );
+      }
     } catch (err) {
       const msg = toErrorMessage(err);
       setError(msg);
@@ -92,9 +163,14 @@ export function AIAssistantPanel() {
             <Button
               variant="ghost"
               size="icon"
-              onClick={() => setVoiceReply((v) => !v)}
+              onClick={() => {
+                const next = !voiceReply;
+                setVoiceReply(next);
+                if (!next) window.speechSynthesis?.cancel();
+              }}
               title={voiceReply ? "Tắt đọc phản hồi" : "Bật đọc phản hồi"}
               aria-label={voiceReply ? "Tắt đọc phản hồi" : "Bật đọc phản hồi"}
+              aria-pressed={voiceReply}
             >
               {voiceReply ? <Volume2 className="h-4 w-4" /> : <VolumeX className="h-4 w-4" />}
             </Button>
@@ -132,7 +208,7 @@ export function AIAssistantPanel() {
                 {m.fallback && (
                   <p
                     className="px-1 text-[10.5px] font-bold uppercase tracking-wide text-[#8A8371]"
-                    title="Gemini đang quá tải — nội dung được tổng hợp từ dữ liệu hệ thống"
+                    title={m.fallbackReason || "Gemini đang quá tải — nội dung tổng hợp từ dữ liệu hệ thống"}
                   >
                     Trả lời tạm — AI đang bận
                   </p>
@@ -142,8 +218,9 @@ export function AIAssistantPanel() {
           ))}
         </div>
 
-        {(voice.transcript || voice.error || error) && (
+        {(ttsWarning || voice.transcript || voice.error || error) && (
           <div className="space-y-1 text-xs">
+            {ttsWarning && <p className="font-semibold text-[#8A2B1B]">{ttsWarning}</p>}
             {voice.transcript && (
               <p className="text-[#8A8371]">
                 Nghe được: <span className="font-semibold text-[#4A4638]">{voice.transcript}</span>
