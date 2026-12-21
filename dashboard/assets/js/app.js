@@ -18,20 +18,21 @@
     dirty: { parking: false, pool: false, garden: false, alerts: false, system: false }
   };
 
+  // Bang mau toi gian: DEN - TRANG - KEM (xem dashboard/assets/css/app.css)
   var COLORS = {
-    parking: "#4f8cff",
-    pool:    "#38bdf8",
-    garden:  "#14b8c4",
-    classroom: "#a78bfa",
-    alert:   "#ffb020",
-    danger:  "#ff4d6a",
-    ok:      "#22c98f",
-    mute:    "#64708c",
-    soil:    "#3b82f6",
-    temp:    "#ff7a45",
-    hum:     "#22c98f",
-    light:   "#fbbf24",
-    water:   "#38bdf8"
+    parking: "#111111",
+    pool:    "#4A4638",
+    garden:  "#111111",
+    classroom: "#4A4638",
+    alert:   "#8A2B1B",
+    danger:  "#8A2B1B",
+    ok:      "#111111",
+    mute:    "#8A8371",
+    soil:    "#111111",
+    temp:    "#111111",
+    hum:     "#4A4638",
+    light:   "#8A8371",
+    water:   "#4A4638"
   };
 
   var CLASSROOM_STATUS = {
@@ -44,19 +45,20 @@
   };
 
   var USER_TYPES = {
-    student: { label: "Sinh vien", color: "#4f8cff" },
-    teacher: { label: "Giang vien", color: "#a78bfa" },
-    staff:   { label: "Nhan vien",  color: "#22c98f" },
-    visitor: { label: "Khach",     color: "#ffb020" },
-    unknown: { label: "Khong ro",   color: "#64708c" }
+    student: { label: "Sinh vien", color: "#111111" },
+    teacher: { label: "Giang vien", color: "#4A4638" },
+    staff:   { label: "Nhan vien",  color: "#8A8371" },
+    visitor: { label: "Khach",     color: "#8A2B1B" },
+    unknown: { label: "Khong ro",   color: "#8A8371" }
   };
 
+  // Icon don sac (khong dung emoji mau) cho khop palette den-trng-kem
   var SENSORS = [
-    { key: "soil_moisture",   label: "Do am dat",   unit: "%",  icon: "\u{1F331}", max: 100, color: COLORS.soil },
-    { key: "temperature",     label: "Nhiet do",    unit: "C",  icon: "\u{1F321}FE0F", max: 50,  color: COLORS.temp },
-    { key: "humidity",        label: "Do am khong khi", unit: "%", icon: "\u{1F4A7}", max: 100, color: COLORS.hum },
+    { key: "soil_moisture",   label: "Do am dat",   unit: "%",  icon: "\u25D4", max: 100, color: COLORS.soil },
+    { key: "temperature",     label: "Nhiet do",    unit: "C",  icon: "\u25B3", max: 50,  color: COLORS.temp },
+    { key: "humidity",        label: "Do am khong khi", unit: "%", icon: "\u25C7", max: 100, color: COLORS.hum },
     { key: "light_intensity", label: "Anh sang",   unit: "lx", icon: "\u2600", max: 30000, color: COLORS.light },
-    { key: "water_level",     label: "Muc nuoc",    unit: "%",  icon: "\u{1F4A7}", max: 100, color: COLORS.water }
+    { key: "water_level",     label: "Muc nuoc",    unit: "%",  icon: "\u25BD", max: 100, color: COLORS.water }
   ];
 
   // ------------------------------------------------------------ helpers
@@ -124,8 +126,8 @@
       { label: "Nhat ky ho boi", value: counts.swimming_pool_logs != null ? money(counts.swimming_pool_logs) : "-", sub: "lich su vao ho", color: COLORS.pool },
       { label: "Tu choi chieu cao", value: pool ? pool.denied_today : "-", sub: "hom nay", color: COLORS.danger },
       { label: "Nhat ky tam trang", value: counts.shower_system_logs != null ? money(counts.shower_system_logs) : "-", sub: "voi phun", color: COLORS.water },
-      { label: "Nguoi dung", value: counts.users != null ? money(counts.users) : "-", sub: "tai khoan RFID", color: "#a78bfa" },
-      { label: "Uptime Master", value: sys ? Math.floor(sys.uptime_seconds / 60) + "p" : "-", sub: sys ? sys.dashboards_connected + " dashboard" : "", color: "#7d8bb0" }
+      { label: "Nguoi dung", value: counts.users != null ? money(counts.users) : "-", sub: "tai khoan RFID", color: "#4A4638" },
+      { label: "Uptime Master", value: sys ? Math.floor(sys.uptime_seconds / 60) + "p" : "-", sub: sys ? sys.dashboards_connected + " dashboard" : "", color: "#8A8371" }
     ];
 
     $("kpiStrip").innerHTML = items.map(function (i) {
@@ -470,14 +472,14 @@
     if (!nodes) return;
     S.nodes = {};
     var roleColor = {
-      master: "#b6c2dd", parking: COLORS.parking, pool: COLORS.pool,
-      garden: COLORS.garden, expansion: "#a78bfa"
+      master: "#111111", parking: COLORS.parking, pool: COLORS.pool,
+      garden: COLORS.garden, expansion: "#8A8371"
     };
     var roleShort = { master: "M", parking: "P", pool: "P", garden: "G", expansion: "E" };
 
     $("nodeList").innerHTML = nodes.map(function (n) {
       S.nodes[n.node_id] = n;
-      var color = roleColor[n.role] || "#7d8bb0";
+      var color = roleColor[n.role] || "#8A8371";
       return '<div class="node">' +
         '<div class="role" style="background:' + color + '">' + (roleShort[n.role] || "?") + "</div>" +
         '<div class="info"><b>' + esc(n.name) + "</b>" +

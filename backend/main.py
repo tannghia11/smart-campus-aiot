@@ -171,6 +171,9 @@ def favicon() -> JSONResponse:
 
 if DASHBOARD_DIR.exists():
     app.mount("/assets", StaticFiles(directory=DASHBOARD_DIR / "assets"), name="assets")
+    # Font Nunito cho dashboard (dashboard/Nunito/*.ttf - khai bao @font-face trong app.css)
+    if (DASHBOARD_DIR / "Nunito").exists():
+        app.mount("/fonts", StaticFiles(directory=DASHBOARD_DIR / "Nunito"), name="fonts")
 
 
 if __name__ == "__main__":

@@ -5,6 +5,26 @@
 
 ---
 
+## [2026-12-21] - Dashboard (backend /) doi giao dien toi gian: font Nunito + den-trang-kem
+
+### [Them]
+- Font **Nunito** (variable, `dashboard/Nunito/`) phục vụ qua mount mới `/fonts`
+  trong `backend/main.py`; `@font-face` khai trong `dashboard/assets/css/app.css`
+  (variable weight 200-1000, italic).
+- Palette toi gian **den-trang-kem**: nen kem `#F2ECDC`, card trang `#FFFFFF`,
+  chu den `#111111`, hai mau am `#4A4638`/`#8A8371`; ngoai den/trang/kem chi con
+  **1 mau gach nhat `#8A2B1B`** cho danger/alert. Bo toan bo gradient + do bong
+  + glow; vien mong den; nut/btn/tab/badge/tag dung trang thai dang dao (invert).
+- Cap nhat mau chart (`charts.js`: grid/axis/legend theo palette), mau KPI, role
+  node (`app.js`), icon cam bien doi emoji mau → ky tu don sac (◔ △ ◇ ☀ ▽),
+  sua loi hien "FE0F" cua emoji nhiet do.
+
+### [Sua]
+- `.gitignore`: bo qua ban copy `/Nunito/` ill goc va `dashboard/Nunito/static/` (khong can,
+  dung variable font).
+
+---
+
 ## [2026-12-21] - Kich ban demo theo thu tu + master_01 nap that
 
 ### [Them]

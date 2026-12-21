@@ -20,3 +20,9 @@ firmware/**/secrets.h
 
 # Freepi thu muc tam (screenshots, json tam)
 .freepi/
+
+# Ban copy font Nunito o thu muc goc (ban chinh duoc dung: dashboard/Nunito)
+/Nunito/
+
+# Font tinh (static/*.ttf) khong can - dung variable font Nunito-*.ttf
+dashboard/Nunito/static/

@@ -5,9 +5,9 @@
 (function (global) {
   "use strict";
 
-  const FONT = '10px "Segoe UI", sans-serif';
-  const GRID = "rgba(147,160,189,.12)";
-  const AXIS = "#64708c";
+  const FONT = '10px "Nunito", "Segoe UI", sans-serif';
+  const GRID = "rgba(17,17,17,.10)";
+  const AXIS = "#8A8371";
 
   function dpr() { return global.devicePixelRatio || 1; }
 
@@ -144,18 +144,18 @@
       const label = it.label.length > 13 ? it.label.slice(0, 12) + "..." : it.label;
       ctx.fillText(label, pad.l - 7, cy);
 
-      ctx.fillStyle = "rgba(147,160,189,.10)";
+      ctx.fillStyle = "rgba(17,17,17,.08)";
       roundRect(ctx, pad.l, cy - rowH / 2 + 3, iw, rowH - 6, 4);
       ctx.fill();
 
       const grad = ctx.createLinearGradient(pad.l, 0, pad.l + bw, 0);
-      grad.addColorStop(0, it.color || "#22c98f");
-      grad.addColorStop(1, (it.color || "#22c98f") + "aa");
+      grad.addColorStop(0, it.color || "#111111");
+      grad.addColorStop(1, (it.color || "#111111") + "aa");
       ctx.fillStyle = grad;
       roundRect(ctx, pad.l, cy - rowH / 2 + 3, bw, rowH - 6, 4);
       ctx.fill();
 
-      ctx.fillStyle = "#e8edf7";
+      ctx.fillStyle = "#111111";
       ctx.textAlign = "left";
       ctx.font = 'bold 10px "Segoe UI", sans-serif';
       ctx.fillText(it.value, pad.l + bw + 5, cy);
@@ -175,7 +175,7 @@
 
     ctx.lineWidth = 13;
     ctx.lineCap = "round";
-    ctx.strokeStyle = cfg.track || "rgba(147,160,189,.14)";
+    ctx.strokeStyle = cfg.track || "rgba(17,17,17,.12)";
     ctx.beginPath(); ctx.arc(cx, cy, r, 0, Math.PI * 2); ctx.stroke();
 
     const grad = ctx.createLinearGradient(0, 0, w, h);
