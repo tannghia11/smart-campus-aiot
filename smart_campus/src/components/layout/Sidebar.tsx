@@ -39,7 +39,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, activeModule, onNavigate }:
             <span className="block text-sm font-extrabold tracking-tight text-[#111111]">
               Smart Campus AIoT OS
             </span>
-            <span className="block text-[11px] font-semibold text-[#8A8371]">v1.0 • AIoT OS</span>
+            <span className="block text-[11px] font-semibold text-[#6B6455]">v1.0 • AIoT OS</span>
           </div>
         </button>
         <button
@@ -55,7 +55,7 @@ export function Sidebar({ mobileOpen, onCloseMobile, activeModule, onNavigate }:
       <nav className="flex-1 overflow-y-auto px-3 py-4" aria-label="Điều hướng chính">
         {NAV_GROUPS.map((group) => (
           <div key={group.label} className="mb-5 last:mb-0">
-            <p className="mb-1.5 px-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#8A8371]">
+            <p className="mb-1.5 px-3 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
               {group.label}
             </p>
             <div className="space-y-1">

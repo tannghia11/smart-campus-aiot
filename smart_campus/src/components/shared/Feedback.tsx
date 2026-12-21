@@ -33,7 +33,7 @@ export function EmptyState({
   return (
     <div className="flex flex-col items-center justify-center rounded-[16px] border border-dashed border-[rgba(17,17,17,.22)] bg-[#FBF8F0] px-6 py-12 text-center">
       <span className="mb-4 grid h-12 w-12 place-items-center rounded-full border border-[rgba(17,17,17,.15)] bg-white">
-        <Inbox className="h-5 w-5 text-[#8A8371]" />
+        <Inbox className="h-5 w-5 text-[#6B6455]" />
       </span>
       <p className="text-sm font-extrabold text-[#111111]">{title}</p>
       <p className="mt-1.5 max-w-sm text-xs leading-relaxed text-[#6B6455]">{description}</p>

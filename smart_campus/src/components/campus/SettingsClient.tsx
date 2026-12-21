@@ -104,8 +104,8 @@ export function SettingsClient() {
             <div className="space-y-1 text-sm">
               <p><span className="text-slate-500 dark:text-slate-400">Họ tên:</span> {user?.full_name || '—'}</p>
               <p><span className="text-slate-500 dark:text-slate-400">Email:</span> {user?.email || '—'}</p>
-              <p><span className="text-slate-500 dark:text-slate-400">Trạng thái:</span> {user?.status || '—'}</p>
-              <div className="pt-1"><Badge tone={canControl ? 'indigo' : 'amber'}>Vai trò: {user?.role || '—'}</Badge></div>
+              <p><span className="text-slate-500 dark:text-slate-400">Trạng thái:</span> {user?.status === 'active' ? 'Đang hoạt động' : user?.status === 'blocked' ? 'Đã khoá' : user?.status || '—'}</p>
+              <div className="pt-1"><Badge tone={canControl ? 'indigo' : 'amber'}>Vai trò: {user?.role === 'admin' ? 'Quản trị viên' : user?.role === 'staff' ? 'Nhân viên' : user?.role === 'student' ? 'Sinh viên' : user?.role || '—'}</Badge></div>
             </div>
             <Button variant="outline" onClick={logout}>
               <LogOut className="h-4 w-4" />

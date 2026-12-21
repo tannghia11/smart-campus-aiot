@@ -92,7 +92,7 @@ export function Header({
         </button>
 
         <div className="relative max-w-xl flex-1">
-          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#8A8371]" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6455]" />
           <input
             ref={searchRef}
             type="search"
@@ -103,13 +103,13 @@ export function Header({
               setSearchQuery(event.target.value);
               setShowQuickNav(true);
             }}
-            placeholder="Tìm module, thiết bị, cảnh báo..."
+            placeholder="Tìm module… (nhấn / để tìm nhanh)"
             aria-label="Tìm kiếm toàn hệ thống"
-            className="h-10 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white py-2 pl-9 pr-12 text-sm text-[#111111] placeholder:text-[#8A8371] transition-[border-color] hover:border-[rgba(17,17,17,.4)] focus:border-[#111111] focus:outline-none"
+            className="h-10 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white py-2 pl-9 pr-12 text-sm text-[#111111] placeholder:text-[#6B6455] transition-[border-color] hover:border-[rgba(17,17,17,.4)] focus:border-[#111111] focus:outline-none"
           />
           <kbd
             aria-hidden
-            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[rgba(17,17,17,.15)] bg-[#FBF8F0] px-1.5 py-0.5 text-[10px] font-bold text-[#8A8371] sm:block"
+            className="pointer-events-none absolute right-3 top-1/2 hidden -translate-y-1/2 rounded-md border border-[rgba(17,17,17,.15)] bg-[#FBF8F0] px-1.5 py-0.5 text-[10px] font-bold text-[#6B6455] sm:block"
           >
             /
           </kbd>
@@ -129,11 +129,11 @@ export function Header({
                     className="flex w-full items-center justify-between rounded-[8px] px-3 py-2 text-left text-sm font-semibold text-[#111111] hover:bg-[#FBF8F0]"
                   >
                     <span>Đi tới {route.label}</span>
-                    <span className="text-[11px] font-bold text-[#8A8371]">Module</span>
+                    <span className="text-[11px] font-bold text-[#6B6455]">Module</span>
                   </button>
                 ))
               ) : (
-                <div className="px-3 py-2 text-xs text-[#8A8371]">
+                <div className="px-3 py-2 text-xs text-[#6B6455]">
                   Không tìm thấy module khớp với &ldquo;{searchQuery}&rdquo;
                 </div>
               )}
@@ -157,7 +157,7 @@ export function Header({
           </div>
           <div className="hidden text-right sm:block">
             <p className="text-xs font-extrabold leading-tight text-[#111111]">{userName}</p>
-            <p className="text-[11px] leading-tight text-[#8A8371]">{userEmail}</p>
+            <p className="text-[11px] leading-tight text-[#6B6455]">{userEmail}</p>
           </div>
           <button
             type="button"

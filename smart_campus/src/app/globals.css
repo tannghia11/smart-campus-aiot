@@ -35,7 +35,7 @@
   --app-border-strong: #111111;
   --app-text: #111111;            /* den */
   --app-text-muted: #4A4638;      /* den am */
-  --app-text-soft: #8A8371;       /* xam am */
+  --app-text-soft: #6B6455;       /* xam am (dam hon de dat tuong phan 4.5:1) */
   --app-primary: #111111;
   --app-on-primary: #F2ECDC;
   --app-success: #111111;
@@ -73,9 +73,9 @@
   --color-slate-100: #F5EFE1;
   --color-slate-200: #E9E2D1;
   --color-slate-300: #D8D0BC;
-  --color-slate-400: #A79F8B;
-  --color-slate-500: #8A8371;
-  --color-slate-600: #6B6455;
+  --color-slate-400: #8A8371;
+  --color-slate-500: #6B6455;
+  --color-slate-600: #5A5447;
   --color-slate-700: #4A4638;
   --color-slate-800: #22201A;
   --color-slate-900: #111111;

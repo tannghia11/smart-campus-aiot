@@ -25,6 +25,21 @@ interface PoolData {
   logs: PoolLogsResponse;
 }
 
+const POOL_TYPE_LABEL: Record<string, string> = { small: 'Hồ nhỏ', large: 'Hồ lớn' };
+const ACCESS_RESULT_LABEL: Record<string, string> = {
+  granted: 'Được phép',
+  denied_height: 'Từ chối (chiều cao)',
+  denied: 'Từ chối',
+};
+const SPRAYER_LABEL: Record<string, string> = { on: 'Đang phun', off: 'Tắt' };
+const MODE_LABEL: Record<string, string> = { auto: 'Tự động', manual: 'Thủ công' };
+const GATE_LABEL: Record<string, string> = { open: 'Đang mở', closed: 'Đang đóng' };
+
+function labelOf(map: Record<string, string>, value: string | null | undefined): string {
+  if (!value) return '—';
+  return map[value] ?? value;
+}
+
 export function SwimmingPoolClient() {
   const queryClient = useQueryClient();
   const { canControl } = useAuth();
@@ -99,7 +114,7 @@ export function SwimmingPoolClient() {
                   <span className="ml-1 text-sm font-normal text-slate-500">cm</span>
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Khu vực gần nhất: {summary.last_pool_type || 'Chưa có'}
+                  Khu vực gần nhất: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'Chưa có'}
                 </p>
               </div>
             </div>
@@ -142,12 +157,12 @@ export function SwimmingPoolClient() {
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="flex flex-wrap gap-2">
-              <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'}>Cửa hồ: {summary.gate_status}</Badge>
-              <Badge tone={summary.person_detected ? 'amber' : 'slate'}>
+              <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'} dot>Cửa hồ: {labelOf(GATE_LABEL, summary.gate_status)}</Badge>
+              <Badge tone={summary.person_detected ? 'amber' : 'slate'} dot>
                 Có người: {summary.person_detected ? 'Có' : 'Không'}
               </Badge>
-              <Badge tone={summary.sprayer_state === 'on' ? 'sky' : 'slate'}>
-                Vòi phun: {summary.sprayer_state}
+              <Badge tone={summary.sprayer_state === 'on' ? 'sky' : 'slate'} dot>
+                Vòi phun: {labelOf(SPRAYER_LABEL, summary.sprayer_state)}
               </Badge>
             </div>
             <div className="flex flex-wrap gap-2">
@@ -169,9 +184,9 @@ export function SwimmingPoolClient() {
                 ['Từ chối', summary.denied_today],
                 ['Hồ nhỏ/lớn', `${summary.small_today}/${summary.large_today}`],
               ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                  <p className="text-[11px] text-slate-500 dark:text-slate-400">{label}</p>
-                  <p className="mt-1 text-lg font-semibold">{String(value)}</p>
+                <div key={String(label)} className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
+                  <p className="metric-label">{label}</p>
+                  <p className="metric-value mt-1.5 text-[22px]">{String(value)}</p>
                 </div>
               ))}
             </div>
@@ -203,9 +218,11 @@ export function SwimmingPoolClient() {
                         <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
                         <td>{entry.full_name || entry.user_id || '—'}</td>
                         <td>{formatValue(entry.height_cm, 1)} cm</td>
-                        <td>{entry.pool_type}</td>
+                        <td>{labelOf(POOL_TYPE_LABEL, entry.pool_type)}</td>
                         <td>
-                          <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>{entry.access_result}</Badge>
+                          <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>
+                            {labelOf(ACCESS_RESULT_LABEL, entry.access_result)}
+                          </Badge>
                         </td>
                       </tr>
                     ))}
@@ -237,8 +254,8 @@ export function SwimmingPoolClient() {
                       <tr key={shower.id}>
                         <td className="whitespace-nowrap">{formatDate(shower.recorded_at)}</td>
                         <td>{shower.person_detected ? 'Có' : 'Không'}</td>
-                        <td>{shower.sprayer_state}</td>
-                        <td>{shower.trigger_mode}</td>
+                        <td>{labelOf(SPRAYER_LABEL, shower.sprayer_state)}</td>
+                        <td>{labelOf(MODE_LABEL, shower.trigger_mode)}</td>
                       </tr>
                     ))}
                   </tbody>

@@ -1,15 +1,18 @@
 'use client';
 
 import { useState } from 'react';
-import { Cpu, Eye, EyeOff, Radio } from 'lucide-react';
+import { useQueryClient } from '@tanstack/react-query';
+import { Cpu, Eye, EyeOff, Radio, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState } from '@/components/shared/Feedback';
 import { PageHeader } from '@/components/shared/PageHeader';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { Button } from '@/components/ui/button';
 import {
   ModuleError,
   ModuleLoading,
+  formatBytes,
   formatDate,
   formatDuration,
   formatValue,
@@ -26,6 +29,45 @@ function maskAddress(value: string | null | undefined): string {
   return `${text.slice(0, 4)}••••••${text.slice(-6)}`;
 }
 
+const ROLE_LABEL: Record<string, string> = {
+  master: 'Gateway',
+  parking: 'Bãi xe',
+  pool: 'Hồ bơi',
+  garden: 'Vườn',
+  expansion: 'Mở rộng',
+};
+const NODE_STATUS_LABEL: Record<string, string> = { online: 'Trực tuyến', offline: 'Ngoại tuyến' };
+const RESULT_LABEL: Record<string, { label: string; tone: 'green' | 'red' | 'slate' }> = {
+  ok: { label: 'Thành công', tone: 'green' },
+  success: { label: 'Thành công', tone: 'green' },
+  sent: { label: 'Đã gửi', tone: 'slate' },
+  failed: { label: 'Thất bại', tone: 'red' },
+};
+const SOURCE_LABEL: Record<string, string> = {
+  dashboard: 'Giao diện',
+  voice_assistant: 'Giọng nói',
+  'auto-irrigation': 'Tưới tự động',
+  ai_assistant: 'Trợ lý AI',
+  master: 'Hệ thống',
+};
+const COMMAND_LABEL: Record<string, string> = {
+  pump: 'Máy bơm',
+  fan: 'Quạt',
+  light: 'Đèn',
+  door: 'Cửa',
+  mode: 'Chế độ',
+  gate: 'Barie / cổng',
+  sprayer: 'Vòi phun',
+  config: 'Cấu hình',
+  reboot: 'Khởi động lại',
+};
+
+function shortPayload(payload: string | Record<string, unknown> | null): string {
+  if (payload === null || payload === undefined) return '—';
+  const text = typeof payload === 'string' ? payload : JSON.stringify(payload);
+  return text.length > 90 ? `${text.slice(0, 90)}…` : text;
+}
+
 interface MasterData {
   status: SystemStatus;
   nodes: NodesResponse;
@@ -33,7 +75,11 @@ interface MasterData {
 }
 
 export function MasterControlClient() {
+  const queryClient = useQueryClient();
   const [showInfra, setShowInfra] = useState(false);
+  const [confirmClearLog, setConfirmClearLog] = useState(false);
+  const [clearing, setClearing] = useState(false);
+  const [notice, setNotice] = useState<string | null>(null);
   const query = useCampusQuery<MasterData>(['master'], async () => {
     const [status, nodes, control] = await Promise.all([
       api.get<SystemStatus>('/api/system/status'),
@@ -50,6 +96,21 @@ export function MasterControlClient() {
 
   const { status, nodes, control } = query.data;
 
+  const clearControlLog = async () => {
+    setClearing(true);
+    setNotice(null);
+    try {
+      const res = await api.delete<{ deleted: number }>('/api/control/log');
+      setNotice(`Đã xóa ${res.deleted} lệnh điều khiển.`);
+      await queryClient.invalidateQueries({ queryKey: ['campus'] });
+    } catch (err) {
+      setNotice(toErrorMessage(err));
+    } finally {
+      setClearing(false);
+      setConfirmClearLog(false);
+    }
+  };
+
   return (
     <>
       <PageHeader
@@ -63,20 +124,29 @@ export function MasterControlClient() {
         }
       />
 
+      {notice && (
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-[12px] border border-[#111111] bg-[#111111] px-4 py-2.5 text-sm font-semibold text-[#F2ECDC]">
+          <span>{notice}</span>
+          <button type="button" onClick={() => setNotice(null)} className="text-xs font-bold underline">
+            Đóng
+          </button>
+        </div>
+      )}
+
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><CardContent className="p-5">
           <p className="metric-label">MQTT Broker</p>
           <p className="mt-2 break-all font-mono text-sm font-bold">
             {showInfra ? status.mqtt.broker : maskAddress(status.mqtt.broker)}
           </p>
-          <p className="mt-1 text-xs font-semibold text-[#8A8371]">
+          <p className="mt-1 text-xs font-semibold text-[#6B6455]">
             {status.mqtt.connected ? 'Đã kết nối' : 'Chưa kết nối'}
           </p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
           <p className="metric-label">Database</p>
           <p className="mt-2 text-lg font-extrabold">{status.database.name}</p>
-          <p className="mt-1 break-all font-mono text-xs text-[#8A8371]">
+          <p className="mt-1 break-all font-mono text-xs text-[#6B6455]">
             {showInfra
               ? `${status.database.user}@${status.database.host}`
               : maskAddress(status.database.host)}
@@ -89,7 +159,7 @@ export function MasterControlClient() {
         <Card><CardContent className="p-5">
           <p className="metric-label">Dashboard đang mở</p>
           <p className="mt-2 text-lg font-extrabold">{formatValue(status.dashboards_connected)}</p>
-          <p className="mt-1 text-xs font-semibold text-[#8A8371]">phiên WebSocket</p>
+          <p className="mt-1 text-xs font-semibold text-[#6B6455]">phiên WebSocket</p>
         </CardContent></Card>
       </div>
 
@@ -122,14 +192,16 @@ export function MasterControlClient() {
                   {nodes.items.map((node) => (
                     <tr key={node.node_id}>
                       <td className="font-medium">{node.name}</td>
-                      <td>{node.role}</td>
+                      <td>{ROLE_LABEL[node.role] ?? node.role}</td>
                       <td>{node.location || '—'}</td>
                       <td>{formatValue(node.rssi)} dBm</td>
-                      <td>{formatValue(node.uptime_seconds)} s</td>
-                      <td>{formatValue(node.free_heap)} B</td>
+                      <td>{formatDuration(node.uptime_seconds)}</td>
+                      <td>{formatBytes(node.free_heap)}</td>
                       <td>{node.ip_address || '—'}</td>
                       <td>
-                        <Badge tone={node.status?.toLowerCase() === 'online' ? 'green' : 'red'}>{node.status}</Badge>
+                        <Badge tone={node.status?.toLowerCase() === 'online' ? 'green' : 'red'} dot>
+                          {NODE_STATUS_LABEL[(node.status || '').toLowerCase()] ?? node.status}
+                        </Badge>
                       </td>
                     </tr>
                   ))}
@@ -142,10 +214,25 @@ export function MasterControlClient() {
 
       <Card className="mt-4">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <Radio className="h-4 w-4 text-[#111111]" />
-            Lịch sử lệnh điều khiển
-          </CardTitle>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <CardTitle className="flex items-center gap-2">
+              <Radio className="h-4 w-4 text-[#111111]" />
+              Lịch sử lệnh điều khiển
+              <span className="text-xs font-semibold text-[#6B6455]">({formatValue(control.items.length)} mục gần nhất)</span>
+            </CardTitle>
+            {control.items.length > 0 && (
+              <Button
+                variant="outline"
+                size="sm"
+                className="border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
+                disabled={clearing}
+                onClick={() => setConfirmClearLog(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Xóa tất cả
+              </Button>
+            )}
+          </div>
         </CardHeader>
         <CardContent>
           {control.items.length === 0 ? (
@@ -168,10 +255,16 @@ export function MasterControlClient() {
                     <tr key={item.id}>
                       <td className="whitespace-nowrap">{formatDate(item.issued_at)}</td>
                       <td>{item.node_id}</td>
-                      <td className="font-medium">{item.command}</td>
-                      <td>{typeof item.payload === 'string' ? item.payload : JSON.stringify(item.payload ?? {})}</td>
-                      <td>{item.source}</td>
-                      <td><Badge tone={item.result === 'ok' || item.result === 'success' ? 'green' : 'slate'}>{item.result}</Badge></td>
+                      <td className="font-medium">{COMMAND_LABEL[item.command] ?? item.command}</td>
+                      <td className="max-w-[260px] truncate font-mono text-[11.5px]" title={typeof item.payload === 'string' ? item.payload : JSON.stringify(item.payload ?? {})}>
+                        {shortPayload(item.payload)}
+                      </td>
+                      <td>{SOURCE_LABEL[item.source] ?? item.source}</td>
+                      <td>
+                        <Badge tone={(RESULT_LABEL[item.result] ?? { tone: 'slate' }).tone}>
+                          {(RESULT_LABEL[item.result] ?? { label: item.result }).label}
+                        </Badge>
+                      </td>
                     </tr>
                   ))}
                 </tbody>
@@ -180,6 +273,16 @@ export function MasterControlClient() {
           )}
         </CardContent>
       </Card>
+
+      <ConfirmDialog
+        open={confirmClearLog}
+        onClose={() => setConfirmClearLog(false)}
+        onConfirm={() => void clearControlLog()}
+        title="Xóa tất cả lịch sử lệnh?"
+        description="Toàn bộ lịch sử lệnh điều khiển sẽ bị xóa khỏi cơ sở dữ liệu. Hành động này không thể hoàn tác."
+        confirmLabel="Xóa tất cả"
+        isPending={clearing}
+      />
     </>
   );
 }

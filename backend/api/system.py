@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import logging
+
 import jwt
 from fastapi import APIRouter, Depends, HTTPException, Query, WebSocket, WebSocketDisconnect
 from pydantic import BaseModel, Field
@@ -14,6 +16,8 @@ from ..handlers.common import iso, now
 from ..models import Alert, AuthAccount, ControlCommand, Node
 from ..security import require_controller
 from .deps import get_ctx
+
+log = logging.getLogger("campus.system")
 
 router = APIRouter(tags=["System"])
 
@@ -157,6 +161,23 @@ def ack_all(
     return {"acknowledged": len(rows)}
 
 
+@router.delete("/api/alerts")
+def delete_all_alerts(
+    db: Session = Depends(get_db),
+    ctx: AppContext = Depends(get_ctx),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    """XOA TAT CA canh bao (chi admin/staff)."""
+    from sqlalchemy import delete as sa_delete
+
+    result = db.execute(sa_delete(Alert))
+    db.commit()
+    deleted = int(result.rowcount or 0)
+    ctx.push("alert.update", {"deleted_all": True, "count": deleted})
+    log.warning("Xoa tat ca %s canh bao boi %s", deleted, user.email)
+    return {"deleted": deleted}
+
+
 @router.delete("/api/alerts/{alert_id}")
 def delete_alert(
     alert_id: int,
@@ -266,6 +287,21 @@ def control_log(limit: int = Query(50, ge=1, le=300), db: Session = Depends(get_
             for c in rows
         ]
     }
+
+
+@router.delete("/api/control/log")
+def delete_control_log(
+    db: Session = Depends(get_db),
+    user: AuthAccount = Depends(require_controller),
+) -> dict:
+    """XOA TAT CA lich su lenh dieu khien (chi admin/staff)."""
+    from sqlalchemy import delete as sa_delete
+
+    result = db.execute(sa_delete(ControlCommand))
+    db.commit()
+    deleted = int(result.rowcount or 0)
+    log.warning("Xoa tat ca %s lenh dieu khien boi %s", deleted, user.email)
+    return {"deleted": deleted}
 
 
 @router.get("/api/health")

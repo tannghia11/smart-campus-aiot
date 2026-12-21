@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { BellRing, CheckCheck, ChevronDown } from 'lucide-react';
+import { BellRing, CheckCheck, ChevronDown, Trash2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -46,6 +46,7 @@ export function AlertsClient() {
   const [error, setError] = useState<string | null>(null);
   const [limit, setLimit] = useState(100);
   const [confirmAllOpen, setConfirmAllOpen] = useState(false);
+  const [confirmClearOpen, setConfirmClearOpen] = useState(false);
 
   // Doi bo loc thi quay ve trang dau (100 muc)
   useEffect(() => {
@@ -143,18 +144,30 @@ export function AlertsClient() {
           </div>
 
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-xs font-semibold text-[#8A8371]">
+            <p className="text-xs font-semibold text-[#6B6455]">
               Hiển thị {formatValue(items.length)} / {formatValue(filteredTotal)} cảnh báo khớp bộ lọc
             </p>
-            <Button
-              size="sm"
-              variant="outline"
-              disabled={!canControl || busy}
-              onClick={() => setConfirmAllOpen(true)}
-            >
-              <CheckCheck className="h-4 w-4" />
-              Xác nhận tất cả
-            </Button>
+            <div className="flex flex-wrap items-center gap-2">
+              <Button
+                size="sm"
+                variant="outline"
+                disabled={!canControl || busy}
+                onClick={() => setConfirmAllOpen(true)}
+              >
+                <CheckCheck className="h-4 w-4" />
+                Xác nhận tất cả
+              </Button>
+              <Button
+                size="sm"
+                variant="outline"
+                className="border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
+                disabled={!canControl || busy || counts.total === 0}
+                onClick={() => setConfirmClearOpen(true)}
+              >
+                <Trash2 className="h-4 w-4" />
+                Xóa tất cả
+              </Button>
+            </div>
           </div>
 
           {items.length === 0 ? (
@@ -173,10 +186,10 @@ export function AlertsClient() {
                       <Badge tone={alert.acknowledged ? 'green' : 'amber'} dot>
                         {alert.acknowledged ? 'Đã xác nhận' : 'Chưa xác nhận'}
                       </Badge>
-                      <span className="font-mono text-[11px] text-[#8A8371]">{formatDate(alert.created_at)}</span>
+                      <span className="font-mono text-[11px] text-[#6B6455]">{formatDate(alert.created_at)}</span>
                     </div>
                     <p className="mt-2 text-sm font-semibold text-[#111111]">{alert.message}</p>
-                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#8A8371]">
+                    <p className="mt-0.5 text-[11px] font-semibold uppercase tracking-wide text-[#6B6455]">
                       {alert.subsystem} • {alert.node_id}
                     </p>
                   </div>
@@ -218,6 +231,22 @@ export function AlertsClient() {
         title="Xác nhận tất cả cảnh báo?"
         description="Toàn bộ cảnh báo chưa xác nhận sẽ được đánh dấu đã xử lý. Hành động này không thể hoàn tác."
         confirmLabel="Xác nhận tất cả"
+        isPending={busy}
+      />
+
+      <ConfirmDialog
+        open={confirmClearOpen}
+        onClose={() => setConfirmClearOpen(false)}
+        onConfirm={() => {
+          setConfirmClearOpen(false);
+          void runAction(
+            () => api.delete<{ deleted: number }>('/api/alerts'),
+            'Đã xóa toàn bộ cảnh báo.'
+          ).then(() => setLimit(100));
+        }}
+        title="Xóa tất cả cảnh báo?"
+        description="Toàn bộ cảnh báo (cả lịch sử) sẽ bị xóa khỏi cơ sở dữ liệu. Hành động này không thể hoàn tác."
+        confirmLabel="Xóa tất cả"
         isPending={busy}
       />
     </>

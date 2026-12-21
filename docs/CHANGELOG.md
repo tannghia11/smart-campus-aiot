@@ -5,6 +5,38 @@
 
 ---
 
+## [2026-12-21] - Dot 2 (P1) + nut "Xoa tat ca" canh bao & lich su lenh
+
+### [Them]
+- **Backend**: `DELETE /api/alerts` (xóa TẤT CẢ cảnh báo) và `DELETE /api/control/log`
+  (xóa TẤT CẢ lịch sử lệnh điều khiển) — chỉ admin/staff (`require_controller`), có log
+  người thực hiện; `api.delete()` trong `smart_campus/src/lib/api.ts`.
+- **UI**: nút **"Xóa tất cả"** (viền đỏ gạch) ở Trung tâm Cảnh báo và thẻ "Lịch sử lệnh
+  điều khiển" (Master) — đều bọc `ConfirmDialog` cảnh báo không thể hoàn tác.
+- **Favicon** `smart_campus/src/app/icon.svg` (ô đen chữ SC kem) — hết 404 favicon.
+- Helper `formatTime`, `formatTimeHM`, `formatBytes` trong `campus/shared.tsx`.
+
+### [Sua]
+- **Múi giờ hiển thị**: `formatDate` trước đây parse ISO naive (UTC) như giờ địa
+  phương → lệch 7 tiếng; nay thêm `Z` khi thiếu timezone và format theo
+  `Asia/Ho_Chi_Minh`, kèm **năm** (bảng, cảnh báo, lệnh…).
+- **Việt hoá enum**: Pool (`Hồ nhỏ/lớn`, `Đang mở/đóng`, `Đang phun/Tắt`, `Tự động/Thủ
+  công`, `Được phép/Từ chối (chiều cao)`); Users (`Đang hoạt động/Đã khoá`); Settings
+  (trạng thái + `Quản trị viên`); Master (vai trò `Gateway/Bãi xe/Hồ bơi/Vườn`; kết quả
+  `Thành công/Đã gửi/Thất bại`; nguồn `Giao diện/Giọng nói/Tưới tự động/Trợ lý AI`;
+  lệnh `Máy bơm/Quạt/Đèn/Cửa/Chế độ...`); Classroom (Đèn/Quạt/Cửa `Bật/Tắt/Mở/Đóng`,
+  OLED `Có người/Không`, `CÓ CHÁY!/An toàn`); Garden (`Máy bơm: BẬT/TẮT`).
+- **Định dạng**: Master node table dùng `formatDuration` ("5 phút 29 giây") +
+  `formatBytes` ("175 KB") thay `1.104 s`/`175.184 B`; payload JSON rút gọn 90 ký tự
+  (tooltip xem đầy đủ); Garden caption/trục X dùng `formatTime`/`formatTimeHM` (hết
+  nhãn "22 21-12" lặp).
+- **Chuỗi lỗi**: "Day len OLED" → "Đẩy lên OLED"; "Lan cuoi" → "Lần cuối:";
+  "gửiir_detected" thêm khoảng trắng; placeholder tìm kiếm → "Tìm module… (nhấn /)".
+- **Tương phản**: chữ phụ đậm hơn (`--app-text-soft` #8A8371 → #6B6455; slate-400/500
+  chỉnh theo) — đạt ~4.6:1; nhãn OLED nền đen giữ màu sáng #A79F8B.
+
+---
+
 ## [2026-12-21] - Dot 1 (P0) sau danh gia web: bao mat + canh bao + phan trang
 
 ### [Sua]

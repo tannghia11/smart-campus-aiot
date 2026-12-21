@@ -126,7 +126,7 @@ export function UsersClient() {
                       <td>{user.rfid_uid || '—'}</td>
                       <td>{user.plate_number || '—'}</td>
                       <td>{user.face_image ? 'Có' : 'Chưa có'}</td>
-                      <td><Badge tone={user.status === 'active' ? 'green' : 'red'}>{user.status}</Badge></td>
+                      <td><Badge tone={user.status === 'active' ? 'green' : 'red'}>{user.status === 'active' ? 'Đang hoạt động' : user.status === 'blocked' ? 'Đã khoá' : user.status}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

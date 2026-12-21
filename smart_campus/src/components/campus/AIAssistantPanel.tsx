@@ -176,7 +176,7 @@ export function AIAssistantPanel() {
             </Button>
           </div>
         </div>
-        <p className="text-xs font-medium text-[#8A8371]">
+        <p className="text-xs font-medium text-[#6B6455]">
           Voice AI thật: nói hoặc nhập câu hỏi. Trợ lý dùng dữ liệu hệ thống hiện tại và có thể gửi lệnh điều khiển nếu bạn có quyền.
         </p>
       </CardHeader>
@@ -197,7 +197,7 @@ export function AIAssistantPanel() {
                   )}
                 >
                   {m.pending ? (
-                    <span className="inline-flex items-center gap-2 text-[#8A8371]">
+                    <span className="inline-flex items-center gap-2 text-[#6B6455]">
                       <Loader2 className="h-3.5 w-3.5 animate-spin" />
                       Đang suy nghĩ...
                     </span>
@@ -207,7 +207,7 @@ export function AIAssistantPanel() {
                 </div>
                 {m.fallback && (
                   <p
-                    className="px-1 text-[10.5px] font-bold uppercase tracking-wide text-[#8A8371]"
+                    className="px-1 text-[10.5px] font-bold uppercase tracking-wide text-[#6B6455]"
                     title={m.fallbackReason || "Gemini đang quá tải — nội dung tổng hợp từ dữ liệu hệ thống"}
                   >
                     Trả lời tạm — AI đang bận
@@ -222,7 +222,7 @@ export function AIAssistantPanel() {
           <div className="space-y-1 text-xs">
             {ttsWarning && <p className="font-semibold text-[#8A2B1B]">{ttsWarning}</p>}
             {voice.transcript && (
-              <p className="text-[#8A8371]">
+              <p className="text-[#6B6455]">
                 Nghe được: <span className="font-semibold text-[#4A4638]">{voice.transcript}</span>
               </p>
             )}

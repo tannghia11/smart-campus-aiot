@@ -111,7 +111,7 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
               onClick={() => setShowPassword((v) => !v)}
               aria-label={showPassword ? 'Ẩn mật khẩu' : 'Hiện mật khẩu'}
               aria-pressed={showPassword}
-              className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#8A8371] hover:bg-[#FBF8F0] hover:text-[#111111]"
+              className="absolute right-1.5 top-1/2 grid h-8 w-8 -translate-y-1/2 place-items-center rounded-lg text-[#6B6455] hover:bg-[#FBF8F0] hover:text-[#111111]"
             >
               {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
             </button>
@@ -128,7 +128,7 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
         <>
           <div className="my-5 flex items-center gap-3">
             <div className="h-px flex-1 bg-[rgba(17,17,17,.14)]" />
-            <span className="text-xs text-[#8A8371]">HOẶC</span>
+            <span className="text-xs text-[#6B6455]">HOẶC</span>
             <div className="h-px flex-1 bg-[rgba(17,17,17,.14)]" />
           </div>
 

@@ -293,25 +293,25 @@ export function ClassroomClient() {
               </div>
               <dl className="mt-4 space-y-2.5 font-mono text-xs leading-6 text-[#D8D0BC]">
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Môn học</dt>
+                  <dt className="text-[#A79F8B]">Môn học</dt>
                   <dd className="text-right">{text(state.subject)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Giảng viên</dt>
+                  <dt className="text-[#A79F8B]">Giảng viên</dt>
                   <dd className="text-right">{text(state.teacher)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Sĩ số</dt>
+                  <dt className="text-[#A79F8B]">Sĩ số</dt>
                   <dd className="text-right">{text(state.students)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Có người</dt>
-                  <dd className="text-right">{hasPerson ? 'Co nguoi' : 'Khong'}</dd>
+                  <dt className="text-[#A79F8B]">Có người</dt>
+                  <dd className="text-right">{hasPerson ? 'Có người' : 'Không'}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Báo cháy</dt>
+                  <dt className="text-[#A79F8B]">Báo cháy</dt>
                   <dd className={hasFlame ? 'text-right font-bold text-[#8A2B1B]' : 'text-right'}>
-                    {hasFlame ? 'CO CHAY!' : 'An toan'}
+                    {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
                   </dd>
                 </div>
               </dl>
@@ -334,7 +334,7 @@ export function ClassroomClient() {
                   <UserCheck className="h-3.5 w-3.5 text-[#111111]" />
                   Phát hiện có người
                 </p>
-                <p className={`mt-2 text-[19px] font-extrabold ${hasPerson ? 'text-[#111111]' : 'text-[#8A8371]'}`}>
+                <p className={`mt-2 text-[19px] font-extrabold ${hasPerson ? 'text-[#111111]' : 'text-[#6B6455]'}`}>
                   {hasPerson ? 'Có người' : 'Không'}
                 </p>
               </div>
@@ -353,15 +353,15 @@ export function ClassroomClient() {
               </div>
               <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
                 <p className="metric-label">Khoảng cách trước cửa</p>
-                <p className="metric-value mt-2 text-[22px]">{formatValue(state.distance_cm, 0)} <span className="text-sm font-bold text-[#8A8371]">cm</span></p>
+                <p className="metric-value mt-2 text-[22px]">{formatValue(state.distance_cm, 0)} <span className="text-sm font-bold text-[#6B6455]">cm</span></p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
               <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
-              <Badge tone={isLightOn ? 'green' : 'slate'} dot>Đèn: {text(state.light_state)}</Badge>
-              <Badge tone={isFanOn ? 'green' : 'slate'} dot>Quạt: {text(state.fan_state)}</Badge>
-              <Badge tone={isDoorOpen ? 'amber' : 'slate'} dot>Cửa: {text(state.door_state)}</Badge>
+              <Badge tone={isLightOn ? 'green' : 'slate'} dot>Đèn: {isLightOn ? 'Bật' : 'Tắt'}</Badge>
+              <Badge tone={isFanOn ? 'green' : 'slate'} dot>Quạt: {isFanOn ? 'Bật' : 'Tắt'}</Badge>
+              <Badge tone={isDoorOpen ? 'amber' : 'slate'} dot>Cửa: {isDoorOpen ? 'Mở' : 'Đóng'}</Badge>
               {state.person_near ? <Badge tone="green">Có người ở cửa</Badge> : null}
             </div>
 
@@ -450,7 +450,7 @@ export function ClassroomClient() {
                 });
               }}
             >
-              Day len OLED
+              Đẩy lên OLED
             </Button>
             <span className="text-xs text-slate-500 dark:text-slate-400">
               Topic retained: campus/classroom/{text(state.room_id).toLowerCase()}/display
@@ -472,7 +472,7 @@ export function ClassroomClient() {
               Node: {text(state.node_status)}
             </Badge>
             <Badge tone={listening ? 'green' : 'slate'}>{listening ? 'Đang nghe...' : 'Sẵn sàng'}</Badge>
-            <Badge tone="slate">Lan cuoi: {formatDate(state.last_seen)}</Badge>
+            <Badge tone="slate">Lần cuối: {formatDate(state.last_seen)}</Badge>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             <Button

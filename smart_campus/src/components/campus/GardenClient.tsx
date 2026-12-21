@@ -25,6 +25,8 @@ import {
   ModuleLoading,
   ReadOnlyBadge,
   formatDate,
+  formatTime,
+  formatTimeHM,
   formatValue,
   useCampusQuery,
 } from '@/components/campus/shared';
@@ -106,7 +108,7 @@ export function GardenClient() {
   const lcdPageName = lcdPage && lcdPage >= 1 && lcdPage <= lcdPages.length ? lcdPages[lcdPage - 1] : null;
   const hasLcdData = Boolean(lcdLine1 || lcdLine2);
   const chartData = history.items.map((item) => ({
-    time: formatDate(item.recorded_at).slice(-8),
+    time: formatTimeHM(item.recorded_at),
     soil: item.soil_moisture,
     temperature: item.temperature,
   }));
@@ -141,10 +143,10 @@ export function GardenClient() {
               </div>
               <p className="metric-value mt-2.5 text-[26px]">
                 {formatValue(sensor.value, sensor.value !== null && sensor.value !== undefined && sensor.value < 100 ? 1 : 0)}
-                <span className="ml-1 text-sm font-bold text-[#8A8371]">{sensor.unit}</span>
+                <span className="ml-1 text-sm font-bold text-[#6B6455]">{sensor.unit}</span>
               </p>
               {sensor.value === null || sensor.value === undefined ? (
-                <p className="mt-1 text-[11px] font-semibold text-[#8A8371]">Chưa có dữ liệu từ node</p>
+                <p className="mt-1 text-[11px] font-semibold text-[#6B6455]">Chưa có dữ liệu từ node</p>
               ) : null}
             </Card>
           );
@@ -172,7 +174,7 @@ export function GardenClient() {
                 <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
                   Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD
                   tự nhảy sang trang IR 4 giây).
-                  {latest?.recorded_at ? ` Cập nhật lúc ${formatDate(latest.recorded_at).slice(-8)}.` : ''}
+                  {latest?.recorded_at ? ` Cập nhật lúc ${formatTime(latest.recorded_at)}.` : ''}
                 </p>
               </>
             ) : (
@@ -198,11 +200,11 @@ export function GardenClient() {
                 {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
               </Badge>
             </div>
-            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#8A8371]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
+            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#6B6455]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
               {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi
+              Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi{' '}
               <code className="mx-1 rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px] text-[#111111]">ir_detected = true</code>.
             </p>
           </CardContent>
@@ -248,7 +250,7 @@ export function GardenClient() {
             <div className="space-y-4">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
-                <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {zone.pump_state}</Badge>
+                <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {isPumpOn ? 'BẬT' : 'TẮT'}</Badge>
               </div>
               <div className="flex flex-wrap gap-2">
                 <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ auto_mode: true }, 'bật Auto')}>

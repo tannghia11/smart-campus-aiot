@@ -79,17 +79,64 @@ export function SectionTitle({ children, extra }: { children: ReactNode; extra?:
   );
 }
 
+const VN_TZ = 'Asia/Ho_Chi_Minh';
+
+/** Backend tra ISO naive (UTC) -> them 'Z' de JS hieu dung, hien thi theo gio Viet Nam. */
+function parseServerDate(value: string): Date {
+  let s = String(value).trim();
+  if (!/(Z|[+-]\d{2}:?\d{2})$/i.test(s)) s = s.replace(' ', 'T') + 'Z';
+  return new Date(s);
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) return '—';
-  const date = new Date(value);
+  const date = parseServerDate(value);
   if (Number.isNaN(date.getTime())) return value;
   return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VN_TZ,
     day: '2-digit',
     month: '2-digit',
+    year: 'numeric',
     hour: '2-digit',
     minute: '2-digit',
     second: '2-digit',
   }).format(date);
+}
+
+/** Gio:phut:giay (gio Viet Nam) */
+export function formatTime(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = parseServerDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VN_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+/** Gio:phut (gio Viet Nam) - dung cho nhan truc bieu do */
+export function formatTimeHM(value: string | null | undefined): string {
+  if (!value) return '—';
+  const date = parseServerDate(value);
+  if (Number.isNaN(date.getTime())) return value;
+  return new Intl.DateTimeFormat('vi-VN', {
+    timeZone: VN_TZ,
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+  }).format(date);
+}
+
+/** Dung luong byte -> B/KB/MB */
+export function formatBytes(bytes: number | null | undefined): string {
+  if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return '—';
+  const n = Number(bytes);
+  if (n < 1024) return `${Math.round(n)} B`;
+  if (n < 1024 * 1024) return `${(n / 1024).toFixed(0)} KB`;
+  return `${(n / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 export function StatCard({
@@ -125,12 +172,12 @@ export function StatCard({
       </div>
       <div className="mt-2.5 flex items-baseline justify-between gap-2">
         <p className="metric-value">{value}</p>
-        <span className="inline-flex shrink-0 items-center text-[11.5px] font-bold text-[#8A8371] transition-[color,opacity] duration-150 group-hover:text-[#111111]">
+        <span className="inline-flex shrink-0 items-center text-[11.5px] font-bold text-[#6B6455] transition-[color,opacity] duration-150 group-hover:text-[#111111]">
           Chi tiết <ArrowUpRight className="ml-0.5 h-3.5 w-3.5" />
         </span>
       </div>
       {subtitle && (
-        <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-[#8A8371]">{subtitle}</p>
+        <p className="mt-1.5 line-clamp-2 text-xs font-medium leading-snug text-[#6B6455]">{subtitle}</p>
       )}
       {pct !== undefined && (
         <div className="mt-3 h-1.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
