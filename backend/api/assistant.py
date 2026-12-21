@@ -2,8 +2,10 @@
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
+import os
 from typing import Any, Literal
 
 import httpx
@@ -26,6 +28,18 @@ router = APIRouter(prefix="/api/assistant", tags=["AI Assistant"])
 
 _CONTROLLER_ROLES = {"admin", "staff"}
 _MAX_HISTORY = 12
+
+# Gemini co the qua tai tam thoi (503 high demand / 429) -> retry roi doi model.
+_RETRYABLE_STATUS = {429, 500, 502, 503, 504}
+_OVERLOAD_HINTS = (
+    "high demand",
+    "overloaded",
+    "try again",
+    "temporarily",
+    "resource exhausted",
+    "unavailable",
+)
+_FALLBACK_MODELS = ("gemini-2.5-flash", "gemini-2.0-flash", "gemini-2.0-flash-lite")
 
 
 class ChatMessage(BaseModel):
@@ -238,8 +252,13 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
     api_key = (settings.gemini_api_key or "").strip()
     if not api_key:
         raise HTTPException(status_code=503, detail="Chua cau hinh GEMINI_API_KEY tren server")
-    model = (settings.gemini_model or "gemini-2.0-flash").strip()
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+
+    # Retry khi Gemini qua tai tam thoi + doi sang model du phong khi model chinh ban.
+    primary = (settings.gemini_model or "gemini-2.0-flash").strip()
+    extra = [x.strip() for x in os.getenv("GEMINI_FALLBACK_MODELS", "").split(",") if x.strip()]
+    fallbacks = extra or list(_FALLBACK_MODELS)
+    models = [primary] + [x for x in fallbacks if x != primary]
+
     body = {
         "systemInstruction": {"parts": [{"text": system_prompt}]},
         "contents": contents,
@@ -249,33 +268,109 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
             "responseMimeType": "application/json",
         },
     }
-    try:
-        async with httpx.AsyncClient(timeout=30.0) as client:
-            resp = await client.post(url, params={"key": api_key}, json=body)
-    except httpx.HTTPError as exc:
-        log.warning("Gemini request failed: %s", exc)
-        raise HTTPException(status_code=502, detail="Khong ket noi duoc Gemini API") from exc
 
-    if resp.status_code >= 400:
-        detail = "Gemini API loi"
-        try:
-            err = resp.json().get("error", {})
-            msg = err.get("message")
-            if isinstance(msg, str) and msg:
-                detail = f"Gemini API loi: {msg[:200]}"
-        except Exception:
-            pass
-        raise HTTPException(status_code=502, detail=detail)
+    last_status: int | None = None
+    last_msg = ""
+    overloaded = False
 
-    data = resp.json()
-    candidates = data.get("candidates") or []
-    if not candidates:
-        raise HTTPException(status_code=502, detail="Gemini khong tra ve ket qua")
-    parts = (((candidates[0] or {}).get("content") or {}).get("parts") or [])
-    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
-    if not text.strip():
-        raise HTTPException(status_code=502, detail="Gemini tra ve noi dung rong")
-    return text
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        for model in models:
+            url = f"https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+            for attempt in (1, 2):
+                try:
+                    resp = await client.post(url, params={"key": api_key}, json=body)
+                except httpx.HTTPError as exc:
+                    last_status, last_msg = 502, str(exc)
+                    log.warning("Gemini %s loi ket noi (lan %s): %s", model, attempt, exc)
+                    if attempt == 1:
+                        await asyncio.sleep(0.8)
+                        continue
+                    break
+
+                if resp.status_code < 400:
+                    data = resp.json()
+                    candidates = data.get("candidates") or []
+                    parts = (((candidates[0] or {}).get("content") or {}).get("parts") or []) if candidates else []
+                    text = "".join(p.get("text", "") for p in parts if isinstance(p, dict))
+                    if text.strip():
+                        if model != primary:
+                            log.info("Gemini tra loi bang model du phong %s", model)
+                        return text
+                    last_status, last_msg = 502, "Gemini tra ve noi dung rong"
+                    break
+
+                last_status = resp.status_code
+                try:
+                    last_msg = str((resp.json().get("error") or {}).get("message") or "")
+                except Exception:
+                    last_msg = ""
+                low = last_msg.lower()
+                transient = resp.status_code in _RETRYABLE_STATUS or any(h in low for h in _OVERLOAD_HINTS)
+                if transient:
+                    overloaded = True
+                log.warning(
+                    "Gemini %s loi HTTP %s (lan %s, tam thoi=%s): %s",
+                    model, resp.status_code, attempt, transient, (last_msg or "")[:180],
+                )
+                if transient and attempt == 1:
+                    await asyncio.sleep(1.0)
+                    continue
+                break  # thu model du phong tiep theo
+
+    if overloaded or last_status in _RETRYABLE_STATUS:
+        raise HTTPException(
+            status_code=503,
+            detail="Tro ly AI dang qua tai tam thoi (Gemini ban). Vui long thu lai sau it giay.",
+        )
+    detail = f"Gemini API loi: {last_msg[:200]}" if last_msg else "Gemini API loi"
+    raise HTTPException(status_code=502, detail=detail)
+
+
+def _offline_reply(context: dict[str, Any]) -> str:
+    """Cau tra loi tam tu du lieu he thong khi Gemini qua tai / loi."""
+    sysinfo = context.get("system") or {}
+    lines = [
+        "Tro ly AI tam thoi chua lien lac duoc Gemini (dich vu dang qua tai). "
+        "Day la tom tat tu du lieu he thong:",
+        f"- Thiet bi: {sysinfo.get('nodes_online', 0)}/{sysinfo.get('nodes_total', 0)} online; "
+        f"MQTT {'dang ket noi' if sysinfo.get('mqtt_connected') else 'mat ket noi'}.",
+    ]
+
+    zones = (context.get("garden") or {}).get("zones") or []
+    for z in zones[:2]:
+        lines.append(
+            f"- Vuon {z.get('zone_name') or z.get('node_id')}: "
+            f"dat {z.get('soil_moisture') if z.get('soil_moisture') is not None else '--'}%, "
+            f"nhiet do {z.get('temperature') if z.get('temperature') is not None else '--'}°C, "
+            f"nuoc {z.get('water_level') if z.get('water_level') is not None else '--'}%, "
+            f"bom {z.get('pump_state') or '--'} (che do {z.get('mode') or '--'})."
+        )
+
+    rooms = context.get("classrooms") or []
+    if rooms:
+        c = rooms[0]
+        lines.append(
+            f"- Phong {c.get('room_id')}: {c.get('status')}, den {'bat' if c.get('light_state') == 'on' else 'tat'}, "
+            f"quat {'bat' if c.get('fan_state') == 'on' else 'tat'}, cua {c.get('door_state') or '--'}."
+        )
+
+    parking = context.get("parking") or {}
+    lines.append(
+        f"- Bai xe: {parking.get('inside_now', 0)}/{parking.get('capacity', 0)} cho "
+        f"({parking.get('occupancy_pct', 0)}%)."
+    )
+
+    alerts = context.get("alerts_unacknowledged") or []
+    if alerts:
+        newest = alerts[0]
+        lines.append(
+            f"- Canh bao chua xu ly: {len(alerts)} (moi nhat: [{newest.get('level')}] {newest.get('message')})."
+        )
+    else:
+        lines.append("- Khong co canh bao chua xu ly.")
+
+    lines.append("Vui long thu lai cau hoi sau ~30 giay de Gemini xu ly chi tiet.")
+    return "\n".join(lines)
 
 
 def _execute_action(action: dict[str, Any], db: Session, ctx: AppContext, user: m.AuthAccount) -> ActionResult:
@@ -391,14 +486,26 @@ async def assistant_chat(
         contents.append({"role": role, "parts": [{"text": item.content}]})
     contents.append({"role": "user", "parts": [{"text": payload.message}]})
 
-    raw = await _call_gemini(ctx.settings, contents, system_prompt)
+    fallback_used = False
     try:
-        parsed = _extract_json_object(raw)
-    except Exception:
-        parsed = {"reply": raw.strip(), "actions": []}
+        raw = await _call_gemini(ctx.settings, contents, system_prompt)
+    except HTTPException as exc:
+        # Gemini qua tai / loi tam thoi -> tra loi tom tat tu du lieu he thong thay vi bao loi
+        if exc.status_code not in (502, 503):
+            raise
+        log.warning("Assistant dung tra loi tam (Gemini loi): %s", exc.detail)
+        parsed = {"reply": _offline_reply(context), "actions": []}
+        fallback_used = True
+    else:
+        try:
+            parsed = _extract_json_object(raw)
+        except Exception:
+            parsed = {"reply": raw.strip(), "actions": []}
 
     reply = str(parsed.get("reply") or "").strip() or "Xin loi, minh chua tao duoc phan hoi phu hop."
     actions = parsed.get("actions") if isinstance(parsed.get("actions"), list) else []
+    if fallback_used:
+        actions = []  # khong dieu khien thiet bi khi Gemini khong phan tich duoc
 
     results: list[ActionResult] = []
     if can_control:
@@ -412,5 +519,6 @@ async def assistant_chat(
         "reply": reply,
         "actions": [r.model_dump() for r in results],
         "can_control": can_control,
-        "model": ctx.settings.gemini_model,
+        "model": "local-fallback" if fallback_used else ctx.settings.gemini_model,
+        "fallback": fallback_used,
     }

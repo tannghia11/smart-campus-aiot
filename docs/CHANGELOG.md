@@ -5,6 +5,21 @@
 
 ---
 
+## [2026-12-21] - Tro ly AI: chiu duoc Gemini qua tai (retry + model du phong + tra loi tam)
+
+### [Sua]
+- `backend/api/assistant.py`: `_call_gemini` khi Gemini tra 429/5xx hoặc thông báo
+  "high demand/overloaded" → **thử lại 1 lần** (nghỉ 0.8-1s), nếu vẫn bận thì
+  **đổi sang model du phong** `gemini-2.5-flash` → `gemini-2.0-flash` →
+  `gemini-2.0-flash-lite` (ghi đè được bằng env `GEMINI_FALLBACK_MODELS`).
+- Nếu tất cả model đều bận: `/api/assistant/chat` **không trả lỗi 502/503 nữa**
+  mà trả lời tạm `_offline_reply(context)` — tóm tắt từ dữ liệu hệ thống thật
+  (thiết bị online, vườn, phòng học, bãi xe, cảnh báo) kèm hướng dẫn thử lại;
+  response có thêm `fallback: true`, `model: "local-fallback"`, actions rỗng
+  (an toàn: không điều khiển thiết bị khi Gemini không phân tích được).
+
+---
+
 ## [2026-12-21] - Dong bo 2 web theo firmware v1.2.1: bo the Anh sang, het 'undefined'
 
 ### [Sua]
