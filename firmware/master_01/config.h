@@ -77,7 +77,11 @@
 #ifndef PEER_COUNT
 #define PEER_COUNT         0
 #endif
-#ifndef PEERS
+
+// PEERS la MANG C++ (khong phai macro) nen KHONG the dung #ifndef PEERS.
+// Anh xa theo PEER_COUNT: khai PEER_COUNT >= 1 + PEERS trong config.local.h
+// thi khoi duoi day khong duoc bien dich.
+#if PEER_COUNT == 0
 #warning "master_01: chua khai PEERS trong config.local.h - che do offline se khong dieu khien duoc node nao"
 static const EspnowPeer PEERS[1] = { { "chua-cau-hinh", {0,0,0,0,0,0} } };
 #endif
