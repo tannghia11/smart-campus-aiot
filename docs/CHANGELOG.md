@@ -5,6 +5,44 @@
 
 ---
 
+## [2026-12-21] - Web Vercel: nang cap giao dien chuyen nghiep (theo PROMPT_UI_PRO_VERCEL.md)
+
+### [Sua]
+- **Design system (`globals.css`)**: thêm token `--dur-fast/--dur/--ease-pop`,
+  `--r-card/--r-ctl`; focus-visible toàn cục (viền đen 2px, input bỏ outline
+  mặc định); scrollbar mảnh màu ấm; `prefers-reduced-motion`; keyframes `shimmer`;
+  utility `.page-title/.page-desc/.section-title/.metric-value/.metric-label`.
+- **UI nguyên thuỷ**: `button` thêm variant `soft`, size `lg`, prop `loading`
+  (spinner), focus ring kem-đen, active nhấc 1px; `input/select/textarea` cao
+  44px, viền ấm, hover/focus theo token, `aria-invalid` viền gạch; `badge`
+  monochrome (ok = đen nền kem chữ, danger = gạch) + prop `dot`; `card` bo 16px,
+  viền + bóng nhẹ hover; `skeleton` shimmer kem.
+- **Layout**: Sidebar chia nhóm **Giám sát / Điều khiển / Hệ thống**, item active
+  nền đen + vạch dọc, MQTT chip phẳng có chấm ping; Header có search cao 40px
+  + gợi ý phím `/` (bấm `/` focus ô tìm), avatar chữ cái đen–kem, nút logout
+  tooltip; AppShell bọc `max-w-[1440px]`.
+- **PageHeader** viền dưới + `.page-title`; **StatCard** mới: icon trong ô vuông
+  kem, giá trị tabular 30px, hover nhấc nhẹ, progress 6px có animation; giá trị
+  rỗng hiển thị `—`.
+- **Feedback**: SuccessBanner nền đen chữ kem, ErrorBanner trắng viền gạch,
+  EmptyState có vòng icon; ModuleError/Loading skeleton theo bố cục thật.
+- **Trợ lý AI**: bubble chat (user đen–kem góc phải, bot trắng viền góc trái),
+  nút mic/gửi tròn 44px, chip **"Trả lời tạm — AI đang bận"** khi `fallback=true`.
+- **Cảnh báo**: 4 thẻ KPI mới (Tổng/Chưa xác nhận/Critical/Warning) + dòng đếm
+  "Hiển thị N cảnh báo khớp bộ lọc"; mỗi cảnh báo có viền trái 3px theo mức độ.
+- **Garden**: thẻ cảm biến style mới (icon ô vuông, giá trị 26px), cảnh báo
+  "chưa có dữ liệu từ node"; khung LCD mô phỏng nền đen chữ kem thuần; chart
+  tooltip/legend font 12; badge pump/mode có dot.
+- **Tổng quan**: thẻ ESP32 bỏ chuỗi broker thô, hiển thị "MQTT đang kết nối/mất
+  kết nối".
+
+### [Kiem thu]
+- `npx tsc --noEmit` + `npm run build` xanh; live Vercel: 1440px & 390px không
+  tràn ngang (`scrollWidth == innerWidth`), 0 lỗi console; ảnh `.freepi/ui-*.png`
+  (before/after overview, alerts, mobile).
+
+---
+
 ## [2026-12-21] - Prompt nang cap giao dien web Vercel chuyen nghiep
 
 ### [Them]

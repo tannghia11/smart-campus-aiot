@@ -109,7 +109,7 @@ export function DashboardClient({
           onOpen={() => onNavigate('master-control')}
           icon={Cpu}
           accent="#111111"
-          subtitle={`MQTT ${status?.mqtt.connected ? 'online' : 'offline'} • ${status?.mqtt.broker ?? '--'}`}
+          subtitle={`MQTT ${status?.mqtt.connected ? 'đang kết nối' : 'mất kết nối'}`}
           progress={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
         />
         <StatCard
