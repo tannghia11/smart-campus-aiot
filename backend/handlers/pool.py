@@ -159,8 +159,8 @@ def handle_pool_entry(ctx: AppContext, db: Session, data: dict) -> None:
             level="warning",
             code="POOL_DENIED_HEIGHT",
             message=(
-                f"Tu choi vao ho {pool_type}: chieu cao {float(height_cm):g} cm "
-                f"duoi {float(min_required):g} cm tai {node_id}"
+                f"Từ chối vào hồ {pool_type}: chiều cao {float(height_cm):g} cm "
+                f"dưới {float(min_required):g} cm tại {node_id}"
             ),
             node_id=node_id,
             payload={
@@ -255,7 +255,7 @@ def handle_pool_alert(ctx: AppContext, db: Session, data: dict) -> None:
         subsystem="pool",
         level=str(data.get("level") or "warning"),
         code=str(data.get("code") or "POOL_ALERT"),
-        message=str(data.get("message") or "Canh bao tu Smart Swimming Pool node"),
+        message=str(data.get("message") or "Cảnh báo từ Smart Swimming Pool node"),
         node_id=node_id,
         payload=data,
     )

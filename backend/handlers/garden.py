@@ -196,7 +196,7 @@ def handle_garden_alert(ctx: AppContext, db: Session, data: dict) -> None:
         subsystem="garden",
         level=str(data.get("level") or "warning"),
         code=str(data.get("code") or "GARDEN_ALERT"),
-        message=str(data.get("message") or "Canh bao tu Smart Garden node"),
+        message=str(data.get("message") or "Cảnh báo từ Smart Garden node"),
         node_id=node_id,
         payload=data,
     )

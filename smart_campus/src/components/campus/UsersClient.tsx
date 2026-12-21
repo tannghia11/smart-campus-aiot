@@ -104,29 +104,29 @@ export function UsersClient() {
           {query.data.items.length === 0 ? (
             <EmptyState title="Không tìm thấy hồ sơ" description="Thử thay đổi từ khóa hoặc thêm hồ sơ mới." />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-xs">
-                <thead className="text-slate-500 dark:text-slate-400">
-                  <tr className="border-b border-slate-200 dark:border-slate-800">
-                    <th className="py-2 pr-3">MSSV/Mã NV</th>
-                    <th className="py-2 pr-3">Họ tên</th>
-                    <th className="py-2 pr-3">Khoa/Bộ môn</th>
-                    <th className="py-2 pr-3">RFID</th>
-                    <th className="py-2 pr-3">Biển số</th>
-                    <th className="py-2 pr-3">Khuôn mặt</th>
-                    <th className="py-2">Trạng thái</th>
+            <div className="table-shell">
+              <table className="data-table w-full min-w-[900px] text-left">
+                <thead>
+                  <tr>
+                    <th>MSSV/Mã NV</th>
+                    <th>Họ tên</th>
+                    <th>Khoa/Bộ môn</th>
+                    <th>RFID</th>
+                    <th>Biển số</th>
+                    <th>Khuôn mặt</th>
+                    <th>Trạng thái</th>
                   </tr>
                 </thead>
                 <tbody>
                   {query.data.items.map((user) => (
-                    <tr key={user.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                      <td className="py-2 pr-3 font-medium">{user.user_code}</td>
-                      <td className="py-2 pr-3">{user.full_name}</td>
-                      <td className="py-2 pr-3">{user.department || '—'}</td>
-                      <td className="py-2 pr-3">{user.rfid_uid || '—'}</td>
-                      <td className="py-2 pr-3">{user.plate_number || '—'}</td>
-                      <td className="py-2 pr-3">{user.face_image ? 'Có' : 'Chưa có'}</td>
-                      <td className="py-2"><Badge tone={user.status === 'active' ? 'green' : 'red'}>{user.status}</Badge></td>
+                    <tr key={user.id}>
+                      <td className="font-medium">{user.user_code}</td>
+                      <td>{user.full_name}</td>
+                      <td>{user.department || '—'}</td>
+                      <td>{user.rfid_uid || '—'}</td>
+                      <td>{user.plate_number || '—'}</td>
+                      <td>{user.face_image ? 'Có' : 'Chưa có'}</td>
+                      <td><Badge tone={user.status === 'active' ? 'green' : 'red'}>{user.status}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

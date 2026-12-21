@@ -5,6 +5,33 @@
 
 ---
 
+## [2026-12-21] - Tiep giao dien (bang + Classroom) & canh bao co dau tieng Viet
+
+### [Them]
+- `globals.css`: `.table-shell` (khung bo tron + scroll) và `.data-table` (header
+  sticky nền kem, hàng 11px padding, hover hàng, không viền thừa).
+
+### [Sua]
+- Áp `.data-table` cho 6 bảng: Master & Thiết bị (node + lệnh), Parking, Pool (2),
+  Users — thống nhất style, không còn `py-2 pr-3` rời rạc.
+- **Classroom**: nhãn UI có dấu (Môn học, Giảng viên, Sĩ số, Có người, Báo cháy,
+  Cảm biến & thiết bị, Chế độ Auto/Manual, Đèn/Quạt/Cửa, Chuyển cảnh OLED…),
+  card cảm biến style mới (nền kem nhạt, giá trị 22–19px, `metric-label`), badge
+  có dot, khung OLED thuần đen–kem bo 14px.
+- **Cảnh báo có dấu tiếng Việt** (nguồn phát):
+  - `backend/rules.py`: toàn bộ message cảnh báo + reason tự động (nhiệt độ cao,
+    mực nước cao/thấp, độ ẩm đất, mất kết nối thiết bị, các lý do tưới).
+  - `backend/handlers/parking.py`, `pool.py`, `garden.py`, `system.py`: message
+    cảnh báo + message mặc định.
+  - `firmware/garden_01/garden_logic.cpp`: toàn bộ `publish_ack` / `publish_alert`
+    (tiếng Việt có dấu) + `ZONE_NAME = "Vườn trường"`.
+
+### [Kiem thu]
+- Đơn vị: gọi `build_environment_alerts()` → message có dấu đúng.
+- `npx tsc --noEmit` + `npm run build` xanh; `.md` cập nhật cùng commit.
+
+---
+
 ## [2026-12-21] - Web Vercel: nang cap giao dien chuyen nghiep (theo PROMPT_UI_PRO_VERCEL.md)
 
 ### [Sua]

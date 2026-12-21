@@ -186,25 +186,25 @@ export function SwimmingPoolClient() {
             {logs.entries.length === 0 ? (
               <EmptyState title="Chưa có lượt vào hồ" description="Dữ liệu đo chiều cao sẽ hiển thị tại đây." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[620px] text-left text-xs">
-                  <thead className="text-slate-500 dark:text-slate-400">
-                    <tr className="border-b border-slate-200 dark:border-slate-800">
-                      <th className="py-2 pr-3">Thời gian</th>
-                      <th className="py-2 pr-3">Họ tên</th>
-                      <th className="py-2 pr-3">Chiều cao</th>
-                      <th className="py-2 pr-3">Loại hồ</th>
-                      <th className="py-2">Kết quả</th>
+              <div className="table-shell">
+                <table className="data-table w-full min-w-[620px] text-left">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Họ tên</th>
+                      <th>Chiều cao</th>
+                      <th>Loại hồ</th>
+                      <th>Kết quả</th>
                     </tr>
                   </thead>
                   <tbody>
                     {logs.entries.map((entry) => (
-                      <tr key={entry.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                        <td className="py-2 pr-3 whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
-                        <td className="py-2 pr-3">{entry.full_name || entry.user_id || '—'}</td>
-                        <td className="py-2 pr-3">{formatValue(entry.height_cm, 1)} cm</td>
-                        <td className="py-2 pr-3">{entry.pool_type}</td>
-                        <td className="py-2">
+                      <tr key={entry.id}>
+                        <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
+                        <td>{entry.full_name || entry.user_id || '—'}</td>
+                        <td>{formatValue(entry.height_cm, 1)} cm</td>
+                        <td>{entry.pool_type}</td>
+                        <td>
                           <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>{entry.access_result}</Badge>
                         </td>
                       </tr>
@@ -222,23 +222,23 @@ export function SwimmingPoolClient() {
             {logs.showers.length === 0 ? (
               <EmptyState title="Chưa có dữ liệu tắm tráng" description="Trạng thái cảm biến và vòi phun sẽ hiển thị tại đây." />
             ) : (
-              <div className="overflow-x-auto">
-                <table className="w-full min-w-[520px] text-left text-xs">
-                  <thead className="text-slate-500 dark:text-slate-400">
-                    <tr className="border-b border-slate-200 dark:border-slate-800">
-                      <th className="py-2 pr-3">Thời gian</th>
-                      <th className="py-2 pr-3">Có người</th>
-                      <th className="py-2 pr-3">Vòi phun</th>
-                      <th className="py-2">Chế độ</th>
+              <div className="table-shell">
+                <table className="data-table w-full min-w-[520px] text-left">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Có người</th>
+                      <th>Vòi phun</th>
+                      <th>Chế độ</th>
                     </tr>
                   </thead>
                   <tbody>
                     {logs.showers.map((shower) => (
-                      <tr key={shower.id} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                        <td className="py-2 pr-3 whitespace-nowrap">{formatDate(shower.recorded_at)}</td>
-                        <td className="py-2 pr-3">{shower.person_detected ? 'Có' : 'Không'}</td>
-                        <td className="py-2 pr-3">{shower.sprayer_state}</td>
-                        <td className="py-2">{shower.trigger_mode}</td>
+                      <tr key={shower.id}>
+                        <td className="whitespace-nowrap">{formatDate(shower.recorded_at)}</td>
+                        <td>{shower.person_detected ? 'Có' : 'Không'}</td>
+                        <td>{shower.sprayer_state}</td>
+                        <td>{shower.trigger_mode}</td>
                       </tr>
                     ))}
                   </tbody>

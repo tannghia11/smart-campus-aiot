@@ -156,7 +156,7 @@ def handle_system_alert(ctx: AppContext, db: Session, data: dict) -> None:
         subsystem=str(data.get("subsystem") or "system"),
         level=str(data.get("level") or "info"),
         code=str(data.get("code") or "SYSTEM_ALERT"),
-        message=str(data.get("message") or "Canh bao he thong"),
+        message=str(data.get("message") or "Cảnh báo hệ thống"),
         node_id=data.get("node_id"),
         payload=data,
     )

@@ -23,7 +23,7 @@
 // ----------------------- Danh tinh node -----------------------
 #define NODE_ID            "garden-01"
 #define NODE_NAME          "Smart Garden Node"
-#define ZONE_NAME          "Vuon truong"
+#define ZONE_NAME          "Vườn trường"
 #define FIRMWARE_VERSION   "1.2.1"
 
 // ----------------------- WiFi -----------------------

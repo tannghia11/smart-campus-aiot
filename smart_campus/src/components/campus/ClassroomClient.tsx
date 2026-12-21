@@ -279,7 +279,7 @@ export function ClassroomClient() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            <div className="rounded-xl border border-[#3A372F] bg-[#111111] p-5 text-[#D8D0BC]">
+            <div className="rounded-[14px] border border-[#111111] bg-[#111111] p-5 text-[#D8D0BC]">
               <div className="flex items-center justify-between gap-2">
                 <span className="text-[11px] uppercase tracking-widest text-slate-400">ESP32 SSD1306</span>
                 <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
@@ -291,25 +291,25 @@ export function ClassroomClient() {
                 <p className="text-xl font-bold">{text(state.status)}</p>
                 <Badge tone={statusTone(text(state.status))}>{text(state.status)}</Badge>
               </div>
-              <dl className="mt-4 space-y-2 font-mono text-xs leading-6 text-slate-300">
+              <dl className="mt-4 space-y-2.5 font-mono text-xs leading-6 text-[#D8D0BC]">
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Mon hoc</dt>
+                  <dt className="text-slate-500">Môn học</dt>
                   <dd className="text-right">{text(state.subject)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Giang vien</dt>
+                  <dt className="text-slate-500">Giảng viên</dt>
                   <dd className="text-right">{text(state.teacher)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Si so</dt>
+                  <dt className="text-slate-500">Sĩ số</dt>
                   <dd className="text-right">{text(state.students)}</dd>
                 </div>
                 <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-slate-500">Co nguoi</dt>
+                  <dt className="text-slate-500">Có người</dt>
                   <dd className="text-right">{hasPerson ? 'Co nguoi' : 'Khong'}</dd>
                 </div>
                 <div className="flex justify-between gap-4">
-                  <dt className="text-slate-500">Bao chay</dt>
+                  <dt className="text-slate-500">Báo cháy</dt>
                   <dd className={hasFlame ? 'text-right font-bold text-[#8A2B1B]' : 'text-right'}>
                     {hasFlame ? 'CO CHAY!' : 'An toan'}
                   </dd>
@@ -324,63 +324,63 @@ export function ClassroomClient() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[#111111]" />
-              Cam bien & thiet bi
+              Cảm biến & thiết bị
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-              <div className={`rounded-lg border p-3 ${hasPerson ? 'border-[#111111]/50 bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'}`}>
-                <p className="flex items-center gap-1 text-xs text-slate-500">
+              <div className={`rounded-[12px] border p-3.5 ${hasPerson ? 'border-[#111111] bg-[#111111]/5' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'}`}>
+                <p className="metric-label flex items-center gap-1.5">
                   <UserCheck className="h-3.5 w-3.5 text-[#111111]" />
                   Phát hiện có người
                 </p>
-                <p className={`mt-1 text-lg font-bold ${hasPerson ? 'text-[#111111]' : ''}`}>
+                <p className={`mt-2 text-[19px] font-extrabold ${hasPerson ? 'text-[#111111]' : 'text-[#8A8371]'}`}>
                   {hasPerson ? 'Có người' : 'Không'}
                 </p>
               </div>
-              <div className={`rounded-lg border p-3 ${hasFlame ? 'border-[#8A2B1B] bg-[#8A2B1B]/15' : 'border-slate-200 dark:border-slate-800'}`}>
-                <p className="flex items-center gap-1 text-xs text-slate-500">
+              <div className={`rounded-[12px] border p-3.5 ${hasFlame ? 'border-[#8A2B1B] bg-[#8A2B1B]/10' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'}`}>
+                <p className="metric-label flex items-center gap-1.5">
                   <Flame className="h-3.5 w-3.5 text-[#8A2B1B]" />
                   Phát hiện cháy
                 </p>
-                <p className={`mt-1 text-lg font-bold ${hasFlame ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
+                <p className={`mt-2 text-[19px] font-extrabold ${hasFlame ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
                   {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
                 </p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Chất lượng không khí</p>
-                <p className="mt-1 text-xl font-bold">{formatValue(state.air_quality, 0)}</p>
+              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
+                <p className="metric-label">Chất lượng không khí</p>
+                <p className="metric-value mt-2 text-[22px]">{formatValue(state.air_quality, 0)}</p>
               </div>
-              <div className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                <p className="text-xs text-slate-500">Khoảng cách trước cửa</p>
-                <p className="mt-1 text-xl font-bold">{formatValue(state.distance_cm, 0)} cm</p>
+              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
+                <p className="metric-label">Khoảng cách trước cửa</p>
+                <p className="metric-value mt-2 text-[22px]">{formatValue(state.distance_cm, 0)} <span className="text-sm font-bold text-[#8A8371]">cm</span></p>
               </div>
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <Badge tone={isAuto ? 'indigo' : 'amber'}>{isAuto ? 'Che do Auto' : 'Che do Manual'}</Badge>
-              <Badge tone={isLightOn ? 'green' : 'slate'}>Den: {text(state.light_state)}</Badge>
-              <Badge tone={isFanOn ? 'green' : 'slate'}>Quat: {text(state.fan_state)}</Badge>
-              <Badge tone={isDoorOpen ? 'amber' : 'slate'}>Cua: {text(state.door_state)}</Badge>
-              {state.person_near ? <Badge tone="green">Co nguoi o cua</Badge> : null}
+              <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
+              <Badge tone={isLightOn ? 'green' : 'slate'} dot>Đèn: {text(state.light_state)}</Badge>
+              <Badge tone={isFanOn ? 'green' : 'slate'} dot>Quạt: {text(state.fan_state)}</Badge>
+              <Badge tone={isDoorOpen ? 'amber' : 'slate'} dot>Cửa: {text(state.door_state)}</Badge>
+              {state.person_near ? <Badge tone="green">Có người ở cửa</Badge> : null}
             </div>
 
             <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'auto' }, 'bat Auto', () => setModeOverride('auto'))}>
+              <Button size="sm" variant={isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'auto' }, 'bật Auto', () => setModeOverride('auto'))}>
                 Auto
               </Button>
-              <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'manual' }, 'chuyen Manual', () => setModeOverride('manual'))}>
+              <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'mode', state: 'manual' }, 'chuyển Manual', () => setModeOverride('manual'))}>
                 Manual
               </Button>
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'light', state: isLightOn ? 'off' : 'on' }, isLightOn ? 'tat den' : 'bat den')}>
+              <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'light', state: isLightOn ? 'off' : 'on' }, isLightOn ? 'tắt đèn' : 'bật đèn')}>
                 <Lightbulb className="h-3.5 w-3.5" />
                 {isLightOn ? 'Tắt đèn' : 'Bật đèn'}
               </Button>
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'fan', state: isFanOn ? 'off' : 'on' }, isFanOn ? 'tat quat' : 'bat quat')}>
+              <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'fan', state: isFanOn ? 'off' : 'on' }, isFanOn ? 'tắt quạt' : 'bật quạt')}>
                 <Fan className="h-3.5 w-3.5" />
                 {isFanOn ? 'Tắt quạt' : 'Bật quạt'}
               </Button>
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'door', state: isDoorOpen ? 'close' : 'open' }, isDoorOpen ? 'dong cua' : 'mo cua')}>
+              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'door', state: isDoorOpen ? 'close' : 'open' }, isDoorOpen ? 'đóng cửa' : 'mở cửa')}>
                 <DoorOpen className="h-3.5 w-3.5" />
                 {isDoorOpen ? 'Đóng cửa' : 'Mở cửa'}
               </Button>
@@ -410,21 +410,21 @@ export function ClassroomClient() {
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-[#4A4638]" />
-            Cap nhat noi dung bai hoc
+            Cập nhật nội dung bài học
           </CardTitle>
         </CardHeader>
         <CardContent>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
             <div className="space-y-1.5">
-              <Label htmlFor="class-subject">Mon hoc</Label>
+              <Label htmlFor="class-subject">Môn học</Label>
               <Input id="class-subject" value={effectiveSubject} onChange={(event) => setSubject(event.target.value)} disabled={!canControl} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="class-teacher">Giang vien</Label>
+              <Label htmlFor="class-teacher">Giảng viên</Label>
               <Input id="class-teacher" value={effectiveTeacher} onChange={(event) => setTeacher(event.target.value)} disabled={!canControl} />
             </div>
             <div className="space-y-1.5">
-              <Label htmlFor="class-students">Si so</Label>
+              <Label htmlFor="class-students">Sĩ số</Label>
               <Input id="class-students" value={effectiveStudents} onChange={(event) => setStudents(event.target.value)} disabled={!canControl} />
             </div>
           </div>

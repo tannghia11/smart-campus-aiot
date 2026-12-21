@@ -187,33 +187,33 @@ export function ParkingClient() {
           {logs.items.length === 0 ? (
             <EmptyState title="Chưa có lịch sử" description="Các lượt ra vào sẽ xuất hiện tại đây." />
           ) : (
-            <div className="overflow-x-auto">
-              <table className="w-full min-w-[900px] text-left text-xs">
-                <thead className="text-slate-500 dark:text-slate-400">
-                  <tr className="border-b border-slate-200 dark:border-slate-800">
-                    <th className="py-2 pr-3">Thời gian</th>
-                    <th className="py-2 pr-3">Biển số</th>
-                    <th className="py-2 pr-3">Họ tên</th>
-                    <th className="py-2 pr-3">MSSV/Mã NV</th>
-                    <th className="py-2 pr-3">Khoa/Bộ môn</th>
-                    <th className="py-2 pr-3">RFID</th>
-                    <th className="py-2 pr-3">Khuôn mặt</th>
-                    <th className="py-2">Kết quả</th>
+            <div className="table-shell">
+              <table className="data-table w-full min-w-[900px] text-left">
+                <thead>
+                  <tr>
+                    <th>Thời gian</th>
+                    <th>Biển số</th>
+                    <th>Họ tên</th>
+                    <th>MSSV/Mã NV</th>
+                    <th>Khoa/Bộ môn</th>
+                    <th>RFID</th>
+                    <th>Khuôn mặt</th>
+                    <th>Kết quả</th>
                   </tr>
                 </thead>
                 <tbody>
                   {logs.items.map((item, index) => (
-                    <tr key={item.id ?? index} className="border-b border-slate-100 last:border-0 dark:border-slate-800/60">
-                      <td className="py-2 pr-3 whitespace-nowrap">{formatDate(item.recorded_at)}</td>
-                      <td className="py-2 pr-3 font-medium">{item.plate_number || '—'}</td>
-                      <td className="py-2 pr-3">{item.full_name || '—'}</td>
-                      <td className="py-2 pr-3">{item.user_code || '—'}</td>
-                      <td className="py-2 pr-3">{item.department || '—'}</td>
-                      <td className="py-2 pr-3">{item.rfid_uid || '—'}</td>
-                      <td className="py-2 pr-3">
+                    <tr key={item.id ?? index}>
+                      <td className="whitespace-nowrap">{formatDate(item.recorded_at)}</td>
+                      <td className="font-medium">{item.plate_number || '—'}</td>
+                      <td>{item.full_name || '—'}</td>
+                      <td>{item.user_code || '—'}</td>
+                      <td>{item.department || '—'}</td>
+                      <td>{item.rfid_uid || '—'}</td>
+                      <td>
                         {item.face_recognized === true || item.face_recognized === 'true' ? 'Có' : 'Không'}
                       </td>
-                      <td className="py-2"><Badge tone={authTone(item.auth_result)}>{item.auth_result || '—'}</Badge></td>
+                      <td><Badge tone={authTone(item.auth_result)}>{item.auth_result || '—'}</Badge></td>
                     </tr>
                   ))}
                 </tbody>

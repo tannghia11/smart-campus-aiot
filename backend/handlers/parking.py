@@ -171,8 +171,8 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
                 level="warning",
                 code="PARKING_DENIED",
                 message=(
-                    f"Xe khong hop le - RFID: {rfid_uid or 'N/A'} | "
-                    f"Bien so: {plate or 'N/A'} tai {node_id}"
+                    f"Xe không hợp lệ - RFID: {rfid_uid or 'N/A'} | "
+                    f"Biển số: {plate or 'N/A'} tại {node_id}"
                 ),
                 node_id=node_id,
                 payload={"rfid_uid": rfid_uid, "plate_number": plate, "log_id": log_row.id},
@@ -188,7 +188,7 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
                 subsystem="parking",
                 level="info",
                 code="PARKING_UNKNOWN_RFID",
-                message=f"RFID {rfid_uid or 'N/A'} chua duoc dang ky trong he thong",
+                message=f"RFID {rfid_uid or 'N/A'} chưa được đăng ký trong hệ thống",
                 node_id=node_id,
                 payload={"rfid_uid": rfid_uid, "plate_number": plate},
             )
@@ -205,7 +205,7 @@ def handle_parking_event(ctx: AppContext, db: Session, data: dict, event: str) -
                 subsystem="parking",
                 level="warning",
                 code="PARKING_NEARLY_FULL",
-                message=f"Bai xe sap day: {inside}/{capacity} cho ({pct}%)",
+                message=f"Bãi xe sắp đầy: {inside}/{capacity} chỗ ({pct}%)",
                 node_id=node_id,
                 payload={"inside": inside, "capacity": capacity, "occupancy_pct": pct},
             )
@@ -248,7 +248,7 @@ def handle_parking_alert(ctx: AppContext, db: Session, data: dict) -> None:
         subsystem="parking",
         level=str(data.get("level") or "warning"),
         code=str(data.get("code") or "PARKING_ALERT"),
-        message=str(data.get("message") or "Canh bao tu Smart Parking node"),
+        message=str(data.get("message") or "Cảnh báo từ Smart Parking node"),
         node_id=node_id,
         payload=data,
     )

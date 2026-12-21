@@ -202,7 +202,7 @@ static void handle_control(DynamicJsonDocument& doc) {
     String state = doc["state"] | "";
     state.toLowerCase();
     if (state != "on" && state != "off") {
-      publish_ack("TRANG THAI BOM KHONG HOP LE");
+      publish_ack("TRẠNG THÁI BƠM KHÔNG HỢP LỆ");
       return;
     }
 
@@ -217,20 +217,20 @@ static void handle_control(DynamicJsonDocument& doc) {
       if (s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
         pump_off();
         syncPumpState();
-        publish_ack("TU CHOI: muc nuoc qua thap (" + String(s.waterLevel, 1) + "%)");
+        publish_ack("TỪ CHỐI: mực nước quá thấp (" + String(s.waterLevel, 1) + "%)");
         publish_alert("critical", "GARDEN_LOW_WATER",
-                      String(ZONE_NAME) + ": muc nuoc thap - khong bat bom");
+                      String(ZONE_NAME) + ": mực nước thấp - không bật bơm");
         publish_data();
         return;
       }
       uint32_t duration = doc["duration"] | (uint32_t)PUMP_MAX_SECONDS;
       pump_on_for(duration);
       syncPumpState();
-      publish_ack("Da bat bom " + String(pump_remaining_seconds()) + "s (mode " + pumpMode + ")");
+      publish_ack("Đã bật bơm " + String(pump_remaining_seconds()) + "s (mode " + pumpMode + ")");
     } else {
       pump_off();
       syncPumpState();
-      publish_ack("Da tat bom");
+      publish_ack("Đã tắt bơm");
     }
 
     publish_data();
@@ -246,8 +246,8 @@ static void handle_control(DynamicJsonDocument& doc) {
     if (!doc["soil_threshold"].isNull()) {
       soilThreshold = clampPercent(doc["soil_threshold"].as<float>());
     }
-    publish_ack("Da cap nhat cau hinh (mode " + pumpMode +
-                ", nguong " + String(soilThreshold, 1) + "%)");
+    publish_ack("Đã cập nhật cấu hình (mode " + pumpMode +
+                ", ngưỡng " + String(soilThreshold, 1) + "%)");
     publish_data();
     return;
   }
@@ -256,7 +256,7 @@ static void handle_control(DynamicJsonDocument& doc) {
     String state = doc["state"] | "";
     state.toLowerCase();
     if (state != "on" && state != "off") {
-      publish_ack("TRANG THAI QUAT KHONG HOP LE");
+      publish_ack("TRẠNG THÁI QUẠT KHÔNG HỢP LỆ");
       return;
     }
     if (state == "on") {
@@ -264,13 +264,13 @@ static void handle_control(DynamicJsonDocument& doc) {
       fan_on_for(duration);
       fanManualUntil = millis() + (unsigned long)duration * 1000UL;
       syncFanState();
-      publish_ack("Da bat quat " + String(fan_remaining_seconds()) + "s (thu cong)");
+      publish_ack("Đã bật quạt " + String(fan_remaining_seconds()) + "s (thủ công)");
     } else {
       fan_off();
       // cam auto bat lai ngay trong FAN_MIN_TOGGLE_MS sau khi nguoi tat tay
       fanManualUntil = millis() + FAN_MIN_TOGGLE_MS;
       syncFanState();
-      publish_ack("Da tat quat (thu cong)");
+      publish_ack("Đã tắt quạt (thủ công)");
     }
     publish_data();
     return;
@@ -280,23 +280,23 @@ static void handle_control(DynamicJsonDocument& doc) {
     String m = doc["mode"] | "";
     m.toLowerCase();
     if (m != "auto" && m != "manual") {
-      publish_ack("CHE DO KHONG HOP LE");
+      publish_ack("CHẾ ĐỘ KHÔNG HỢP LỆ");
       return;
     }
     pumpMode = m;
-    publish_ack("Da chuyen che do " + pumpMode);
+    publish_ack("Đã chuyển chế độ " + pumpMode);
     publish_data();
     return;
   }
 
   if (cmd == "reboot") {
-    publish_ack("Node se khoi dong lai");
+    publish_ack("Node sẽ khởi động lại");
     delay(300);
     ESP.restart();
     return;
   }
 
-  publish_ack("LENH KHONG HOP LE: " + cmd);
+  publish_ack("LỆNH KHÔNG HỢP LỆ: " + cmd);
 }
 
 // ===================== An toan bom tuoi =====================
@@ -312,10 +312,10 @@ static void check_safety() {
     if (now - lastLowWaterAlert >= ALERT_DEDUP_MS) {
       lastLowWaterAlert = now;
       publish_alert("critical", "GARDEN_LOW_WATER",
-                    String(ZONE_NAME) + ": muc nuoc " + String(s.waterLevel, 1) +
-                    "% - da ngat bom");
+                    String(ZONE_NAME) + ": mực nước " + String(s.waterLevel, 1) +
+                    "% - đã ngắt bơm");
     }
-    publish_ack("Da ngat bom do muc nuoc thap");
+    publish_ack("Đã ngắt bơm do mực nước thấp");
     publish_data();
   }
 
@@ -323,14 +323,14 @@ static void check_safety() {
   if (s.waterLevel >= WATER_FULL_PERCENT && now - lastOverflowAlert >= ALERT_DEDUP_MS) {
     lastOverflowAlert = now;
     publish_alert("info", "GARDEN_WATER_OVERFLOW",
-                  String(ZONE_NAME) + ": muc nuoc cao " + String(s.waterLevel, 1) + "%");
+                  String(ZONE_NAME) + ": mực nước cao " + String(s.waterLevel, 1) + "%");
   }
 
   // DHT22 loi keo dai -> canh bao (khong chan hoat dong)
   if (!s.dhtOk && now - lastDhtAlert >= ALERT_DEDUP_MS) {
     lastDhtAlert = now;
     publish_alert("warning", "GARDEN_SENSOR_FAULT",
-                  String(ZONE_NAME) + ": khong doc duoc DHT22");
+                  String(ZONE_NAME) + ": không đọc được cảm biến DHT");
   }
 }
 
@@ -349,13 +349,13 @@ static void local_auto_control() {
     pump_on_for(PUMP_MAX_SECONDS);
     lastLocalWatered = now;
     syncPumpState();
-    publish_ack("Auto local: bat bom (dat " + String(s.soilMoisture, 1) + "%)");
+    publish_ack("Tự động cục bộ: bật bơm (đất " + String(s.soilMoisture, 1) + "%)");
     publish_data();
   } else if (pump_is_on() && s.soilMoisture >= SOIL_STOP_PERCENT) {
     pump_off();
     lastLocalWatered = now;
     syncPumpState();
-    publish_ack("Auto local: tat bom (dat da am)");
+    publish_ack("Tự động cục bộ: tắt bơm (đất đã ẩm)");
     publish_data();
   }
 #endif
@@ -384,11 +384,11 @@ static void fan_auto_control() {
   syncFanState();
   if (wantOn) {
     buzzer_double(120);   // coi 2 tieng: quat tu bat do nong/do am cao
-    publish_ack("Tu dong: bat quat (T=" + String(s.temperature, 1) +
-                "C H=" + String(s.humidity, 1) + "%)");
+    publish_ack("Tự động: bật quạt (T=" + String(s.temperature, 1) +
+                "°C H=" + String(s.humidity, 1) + "%)");
   } else {
-    publish_ack("Tu dong: tat quat (T=" + String(s.temperature, 1) +
-                "C H=" + String(s.humidity, 1) + "%)");
+    publish_ack("Tự động: tắt quạt (T=" + String(s.temperature, 1) +
+                "°C H=" + String(s.humidity, 1) + "%)");
   }
   publish_data();
 }
@@ -404,8 +404,8 @@ static void check_heat() {
       now - lastHeatAlert >= ALERT_DEDUP_MS) {
     lastHeatAlert = now;
     publish_alert("warning", "GARDEN_HIGH_TEMP",
-                  String(ZONE_NAME) + ": nhiet do cao " + String(s.temperature, 1) +
-                  "C - da bat quat thong gio");
+                  String(ZONE_NAME) + ": nhiệt độ cao " + String(s.temperature, 1) +
+                  "°C - đã bật quạt thông gió");
   }
 }
 
@@ -426,19 +426,19 @@ static void update_button() {
     if (pump_is_on()) {
       pump_off();
       syncPumpState();
-      publish_ack("Nut nhan: tat bom (manual)");
+      publish_ack("Nút nhấn: tắt bơm (thủ công)");
     } else {
       GardenData s = sensors_get();
       if (s.waterLevel >= 0 && s.waterLevel <= WATER_CUTOFF_PERCENT) {
-        publish_ack("Nut nhan: khong bat bom (het nuoc)");
+        publish_ack("Nút nhấn: không bật bơm (hết nước)");
         publish_alert("critical", "GARDEN_LOW_WATER",
-                      String(ZONE_NAME) + ": muc nuoc thap - khong bat bom");
+                      String(ZONE_NAME) + ": mực nước thấp - không bật bơm");
         btnPrevPressed = pressed;
         return;
       }
       pump_on_for(PUMP_MAX_SECONDS);
       syncPumpState();
-      publish_ack("Nut nhan: bat bom (manual)");
+      publish_ack("Nút nhấn: bật bơm (thủ công)");
     }
     publish_data();
   }
@@ -508,7 +508,7 @@ void logic_update() {
   if (fan_is_on() != lastFanState) {
     syncFanState();
     if (!fan_is_on()) {
-      publish_ack("Quat tu tat (het gio thu cong)");
+      publish_ack("Quạt tự tắt (hết giờ thủ công)");
       publish_data();
     }
   }
@@ -518,7 +518,7 @@ void logic_update() {
   if (nowPump != lastPumpState) {
     lastPumpState = nowPump;
     if (!nowPump) {
-      publish_ack("Bom da tu tat");
+      publish_ack("Bơm đã tự tắt");
       publish_data();
     }
   }

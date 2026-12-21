@@ -92,16 +92,16 @@ def decide_irrigation(
         if cfg.pump_state == "on":
             decision.action = "off"
             decision.pump_state = "off"
-            decision.reason = f"Muc nuoc thap ({water}%) -> dung bom"
+            decision.reason = f"Mực nước thấp ({water}%) → dừng bơm"
             decision.command = {"cmd": "pump", "state": "off", "reason": decision.reason}
         else:
-            decision.reason = f"Muc nuoc thap ({water}%) -> khong toi"
+            decision.reason = f"Mực nước thấp ({water}%) → không tưới"
             decision.action = "hold"
         decision.alerts.append(
             {
                 "level": "critical",
                 "code": "GARDEN_LOW_WATER",
-                "message": f"{cfg.zone_name}: muc nuoc {water}% - can bo sung nuoc",
+                "message": f"{cfg.zone_name}: mực nước {water}% - cần bổ sung nước",
                 "payload": {"node_id": node_id, "water_level": water},
             }
         )
@@ -115,17 +115,17 @@ def decide_irrigation(
         if soil >= s.garden_soil_max:
             decision.action = "off"
             decision.pump_state = "off"
-            decision.reason = f"Do am dat da dat nguong toi da ({soil}%)"
+            decision.reason = f"Độ ẩm đất đã đạt ngưỡng tối đa ({soil}%)"
             decision.command = {"cmd": "pump", "state": "off", "reason": decision.reason}
         elif elapsed >= s.garden_pump_max_seconds:
             decision.action = "off"
             decision.pump_state = "off"
-            decision.reason = f"Da toi da {int(elapsed)}s (gioi han {s.garden_pump_max_seconds}s)"
+            decision.reason = f"Đã tưới đủ {int(elapsed)}s (giới hạn {s.garden_pump_max_seconds}s)"
             decision.command = {"cmd": "pump", "state": "off", "reason": decision.reason}
         else:
             decision.action = "hold"
             decision.pump_state = "on"
-            decision.reason = f"Bom dang chay ({int(elapsed)}s/{s.garden_pump_max_seconds}s)"
+            decision.reason = f"Bơm đang chạy ({int(elapsed)}s/{s.garden_pump_max_seconds}s)"
         return decision
 
     # --- 3. Bom dang tat: kiem tra dieu kien bat ---
@@ -137,12 +137,12 @@ def decide_irrigation(
         if cooling:
             remain = int(s.garden_pump_cooldown - (decision_now - last).total_seconds())
             decision.action = "hold"
-            decision.reason = f"Cho nghi {remain}s de dam bao tuoi xong"
+            decision.reason = f"Chờ nghỉ {remain}s để đảm bảo tưới xong"
         else:
             decision.action = "on"
             decision.pump_state = "on"
             decision.reason = (
-                f"Do am dat thap ({soil}% < {soil_threshold}%) -> bat bom tuoi"
+                f"Độ ẩm đất thấp ({soil}% < {soil_threshold}%) → bật bơm tưới"
             )
             decision.command = {
                 "cmd": "pump",
@@ -153,7 +153,7 @@ def decide_irrigation(
     else:
         decision.action = "hold"
         decision.pump_state = "off"
-        decision.reason = f"Do am dat {soil}% dat nguong ({soil_threshold}%)"
+        decision.reason = f"Độ ẩm đất {soil}% đạt ngưỡng ({soil_threshold}%)"
     return decision
 
 
@@ -174,7 +174,7 @@ def build_environment_alerts(
             {
                 "level": "warning",
                 "code": "GARDEN_TEMP_HIGH",
-                "message": f"{zone}: nhiet do cao {temp} C",
+                "message": f"{zone}: nhiệt độ cao {temp}°C",
                 "payload": {"node_id": node_id, "temperature": temp},
             }
         )
@@ -183,7 +183,7 @@ def build_environment_alerts(
             {
                 "level": "info",
                 "code": "GARDEN_WATER_OVERFLOW",
-                "message": f"{zone}: muc nuoc cao {water}% - nguy co tran",
+                "message": f"{zone}: mực nước cao {water}% - nguy cơ tràn",
                 "payload": {"node_id": node_id, "water_level": water},
             }
         )
@@ -192,7 +192,7 @@ def build_environment_alerts(
             {
                 "level": "critical",
                 "code": "GARDEN_SOIL_CRITICAL",
-                "message": f"{zone}: do am dat {soil}% - cay co the chet",
+                "message": f"{zone}: độ ẩm đất {soil}% - cây có thể chết",
                 "payload": {"node_id": node_id, "soil_moisture": soil},
             }
         )
@@ -224,8 +224,8 @@ def check_offline_nodes(ctx: AppContext, db: Session) -> list[str]:
                     level="critical",
                     code="SYSTEM_NODE_OFFLINE",
                     message=(
-                        f"Mat ket noi thiet bi {node.node_id} ({node.name}) - "
-                        f"khong phan hoi {s.node_offline_seconds}s"
+                        f"Mất kết nối thiết bị {node.node_id} ({node.name}) - "
+                        f"không phản hồi {s.node_offline_seconds}s"
                     ),
                     node_id=node.node_id,
                     payload={"node_id": node.node_id, "last_seen": str(last)},
