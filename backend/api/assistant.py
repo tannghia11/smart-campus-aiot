@@ -318,9 +318,10 @@ async def _call_gemini(settings: Any, contents: list[dict[str, Any]], system_pro
                 break  # thu model du phong tiep theo
 
     if overloaded or last_status in _RETRYABLE_STATUS:
+        reason = f"HTTP {last_status}: {last_msg[:160]}" if last_msg else f"HTTP {last_status}"
         raise HTTPException(
             status_code=503,
-            detail="Tro ly AI dang qua tai tam thoi (Gemini ban). Vui long thu lai sau it giay.",
+            detail=f"Gemini qua tai / het han muc ({reason}).",
         )
     detail = f"Gemini API loi: {last_msg[:200]}" if last_msg else "Gemini API loi"
     raise HTTPException(status_code=502, detail=detail)
