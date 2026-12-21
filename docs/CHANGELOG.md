@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-21] - Prompt nang cap giao dien web Vercel chuyen nghiep
+
+### [Them]
+- `PROMPT_UI_PRO_VERCEL.md`: prompt chuẩn **9 bước** (B0 audit → B1 design system
+  `globals.css` → B2 UI nguyên thuỷ → B3 Sidebar/Header/AppShell → B4 StatCard/KPI
+  → B5 bảng/form/empty/skeleton → B6 9 module → B7 responsive & a11y → B8
+  test/build/push/docs), kèm "luật bất biến" (palette đen-trắng-kem + 1 màu gạch,
+  font Nunito, dark mode tắt, giữ hiệu ứng nhấn, không đổi API) và bảng tiêu chí
+  thẩm mỹ tự chấm.
+
+---
+
 ## [2026-12-21] - Trang Tong quan web Vercel: them o "Vườn thông minh"
 
 ### [Sua]
