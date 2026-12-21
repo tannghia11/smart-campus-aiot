@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-21] - Danh gia toan dien web Vercel (tai lieu)
+
+### [Them]
+- `docs/DANH_GIA_WEB_VERCEL.md`: rà soát 9 module (1440px + 390px, console/network),
+  liệt kê tất cả chỗ cần chỉnh sửa theo P0/P1/P2: lộ DB credential trên UI, nút demo
+  credentials, cảnh báo spam 661 + phân trang, trộn Việt–Anh/enum thô (Pool/Users/
+  Master/Classroom/Settings), lỗi format thời gian (`22 21-12`, `1.104 s`), chuỗi
+  thiếu dấu ("Day len OLED", "Lan cuoi", "Da ket noi"), lỗi "gửiir_detected", tương
+  phản chữ phụ thấp, favicon 404, search chỉ tìm module, thiếu quạt Garden trên web,
+  thiếu lọc/sort/CSV/toast, trang chi tiết node, nhãn dữ liệu mẫu… kèm thứ tự ưu tiên.
+
+---
+
 ## [2026-12-21] - Web Vercel: them bong bong tro ly AI noi (moi trang)
 
 ### [Them]
