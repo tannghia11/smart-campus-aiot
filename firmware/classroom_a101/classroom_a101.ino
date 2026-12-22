@@ -36,6 +36,7 @@
 #include "relay_manager.h"
 #include "door_manager.h"
 #include "classroom_logic.h"
+#include "espnow_link.h"
 
 static void on_message(const String& topic, const String& payload) {
   logic_handle_message(topic, payload);
@@ -73,6 +74,7 @@ void setup() {
   mqtt_init();
   mqtt_set_handler(on_message);
   mqtt_set_on_connect(on_connected);
+  espnow_link_init();   // kênh dự phòng ESP-NOW (master đọc state + bật/tắt đèn/quạt khi mất mạng)
 
   logic_init();
 
@@ -85,6 +87,7 @@ void loop() {
   wifi_ensure();
   mqtt_ensure();
   mqtt_loop();
+  espnow_link_update();
 
   sensors_update();
   buttons_update();

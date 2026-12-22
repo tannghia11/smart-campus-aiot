@@ -28,6 +28,7 @@
 #include <time.h>
 #include <sys/time.h>
 #include "config.h"
+#include "espnow_link.h"
 
 // --- CẤU HÌNH (WiFi/MQTT EMQX Cloud nam trong config.local.h - khong hardcode) ---
 #define NODE_ID         "parking-01"
@@ -316,6 +317,30 @@ bool guiMQTT(const char* topic, const String& p) {
   return ok;
 }
 
+// ---- Hang doi gui bu khi mat mang (toi da 16 su kien, giu trong RAM) ----
+// 0 = entry, 1 = exit, 2 = alert
+String pendQ[16];
+uint8_t pendKind[16];
+uint8_t pendN = 0;
+
+void publishOrQueue(const char* topic, const String& payload) {
+  if (mqtt.connected()) { guiMQTT(topic, payload); return; }
+  if (pendN >= 16) return;
+  pendKind[pendN] = (strcmp(topic, TOPIC_ENTRY) == 0) ? 0 : ((strcmp(topic, TOPIC_EXIT) == 0) ? 1 : 2);
+  pendQ[pendN] = payload;
+  pendN++;
+  Serial.println("[OFFLINE] Da luu su kien cho gui bu (" + String(pendN) + "/16)");
+}
+
+void flushPendingQueue() {
+  while (pendN > 0 && mqtt.connected()) {
+    const char* tp = pendKind[0] == 0 ? TOPIC_ENTRY : (pendKind[0] == 1 ? TOPIC_EXIT : TOPIC_ALERT);
+    guiMQTT(tp, pendQ[0]);
+    for (uint8_t i = 1; i < pendN; i++) { pendQ[i - 1] = pendQ[i]; pendKind[i - 1] = pendKind[i]; }
+    pendN--;
+  }
+}
+
 // ---------------- Smart Campus: publish helpers ----------------
 void publishRegister() {
   if (!mqtt.connected()) return;
@@ -348,7 +373,7 @@ void publishAlert(const char* level, const char* code, const String& msg) {
   d["ip"] = WiFi.localIP().toString(); d["mac"] = WiFi.macAddress();
   d["rssi"] = WiFi.RSSI(); d["uptime"] = millis() / 1000UL;
   String p; serializeJson(d, p);
-  guiMQTT(TOPIC_ALERT, p);
+  publishOrQueue(TOPIC_ALERT, p);
   Serial.print("[MQTT] alert -> "); Serial.println(msg);
 }
 
@@ -369,7 +394,7 @@ void publishEntryExit(bool isEntry, const String& uid, const String& plate, cons
   d["mac"] = WiFi.macAddress(); d["rssi"] = WiFi.RSSI();
   d["uptime"] = millis() / 1000UL; d["free_heap"] = ESP.getFreeHeap();
   String p; serializeJson(d, p);
-  guiMQTT(isEntry ? TOPIC_ENTRY : TOPIC_EXIT, p);
+  publishOrQueue(isEntry ? TOPIC_ENTRY : TOPIC_EXIT, p);
   Serial.printf("[MQTT] %s uid=%s plate=%s\n", isEntry ? "entry" : "exit", uid.c_str(), plate.c_str());
 }
 
@@ -685,6 +710,24 @@ void onMqttMessage(char* topic, byte* payload, unsigned int len) {
   }
 }
 
+// ---- Helper cho espnow_link (master dieu khien qua ESP-NOW) ----
+bool baiDayNow() { return soTrongBai() >= MAX_SLOTS; }
+bool coVaoNow() { return digitalRead(IR_VAO_PIN) == LOW || digitalRead(IR_RA_PIN) == LOW; }
+
+void espnow_apply_gate(bool open) {
+  gateFlashOpen = open;
+  gateFlashUntil = millis() + 3000;
+  beep(open ? 2000 : 1000, open ? 150 : 300);
+  Serial.printf("[ESPNOW] Barie %s\n", open ? "MO" : "DONG");
+}
+
+void espnow_apply_buzzer() {
+  gateFlashOpen = false;
+  gateFlashUntil = millis() + 3000;
+  beep(1000, 500);
+  Serial.println("[ESPNOW] Bao dong tai cho (coi + LED do)");
+}
+
 void reconnectMQTT() {
   static unsigned long choLai = 0;                // lần đầu thử ngay, lỗi thì 5 s rồi 15 s mới thử lại
   if (mqtt.connected() || millis() - lastReconnect < choLai) return;
@@ -703,6 +746,7 @@ void reconnectMQTT() {
     publishRegister();
     publishHeartbeat();
     lastHbAt = millis();
+    flushPendingQueue();                     // gửi bù sự kiện đã lưu khi mất mạng
   } else {
     Serial.println("Loi, state = " + String(mqtt.state()));   // -2: không tới server, 4/5: sai user/pass
   }
@@ -820,6 +864,7 @@ void setup() {
   mqtt.setBufferSize(2048);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(3);
+  espnow_link_init();                        // kênh dự phòng ESP-NOW
 
   lcdLine(0, "Campus MQTT Ready!");
   lcdLine(1, "IP: " + WiFi.localIP().toString());
@@ -836,6 +881,8 @@ void loop() {
   docNut();                                        // đọc nút trước tiên cho nhạy
   reconnectMQTT();
   mqtt.loop();
+  espnow_link_update();
+  if (mqtt.connected()) flushPendingQueue();
   if (mqtt.connected() && millis() - lastHbAt >= HEARTBEAT_MS) {
     lastHbAt = millis();
     publishHeartbeat();

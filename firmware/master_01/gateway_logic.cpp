@@ -3,6 +3,7 @@
 #include <esp_now.h>
 #include <esp_system.h>
 #include <ArduinoJson.h>
+#include <time.h>
 #include "config.h"
 #include "log_port.h"
 #include "gateway_logic.h"
@@ -34,15 +35,75 @@ static unsigned long lastIrrigation = 0;
 static int onlinePeers = 0;
 static char lastAction[48] = "boot";
 
+// ===================== Hang doi alert nhan qua ESP-NOW (gui bu khi MQTT tro lai) =====================
+struct PendingAlert {
+  int peerIdx;        // -1 = khong ro node
+  uint8_t level;      // 0 critical, 1 warning, 2 info
+  char code[16];
+  char message[64];
+};
+static PendingAlert pendAlerts[10];
+static uint8_t pendAlertN = 0;
+
+static bool sendCmd(const EspnowPeer& p, uint8_t cmd, uint8_t state, uint16_t dur);
+
+static const char* levelText(uint8_t lv) {
+  return lv == 0 ? "critical" : (lv == 1 ? "warning" : "info");
+}
+
+static int peerIndexByMac(const uint8_t* mac) {
+  for (int i = 0; i < PEER_COUNT; i++) {
+    if (memcmp(mac, PEERS[i].mac, 6) == 0) return i;
+  }
+  return -1;
+}
+
+static int peerIndexById(const char* nodeId) {
+  for (int i = 0; i < PEER_COUNT; i++) {
+    if (strcmp(PEERS[i].node_id, nodeId) == 0) return i;
+  }
+  return -1;
+}
+
 // ===================== ESP-NOW =====================
 static volatile bool replyReady = false;
 
 static espnow_state_t lastReply;
 
 static void onEspnowRecv(const esp_now_recv_info_t* info, const uint8_t* data, int len) {
-  if (len != (int)sizeof(espnow_state_t) || data == nullptr) return;
+  if (data == nullptr) return;
+
+  // --- Goi canh bao tu node (type 0x82, vd. parking-02 bao chay/khi khi mat MQTT) ---
+  if (len == (int)sizeof(espnow_alert_t)) {
+    const espnow_alert_t* al = (const espnow_alert_t*)data;
+    if (al->magic != ESPNOW_MAGIC || al->ver != ESPNOW_VER || al->type != ESPNOW_TYPE_ALERT) return;
+    int idx = peerIndexByMac(info->src_addr);
+    const char* who = idx >= 0 ? PEERS[idx].node_id : "?";
+    Log.print(F("[GW-OFFLINE] ALERT "));
+    Log.print(who);
+    Log.print(F(" ["));
+    Log.print(al->code);
+    Log.print(F("]: "));
+    Log.println(al->message);
+    if (pendAlertN < 10) {
+      pendAlerts[pendAlertN].peerIdx = idx;
+      pendAlerts[pendAlertN].level = al->level;
+      strncpy(pendAlerts[pendAlertN].code, al->code, sizeof(pendAlerts[pendAlertN].code) - 1);
+      strncpy(pendAlerts[pendAlertN].message, al->message, sizeof(pendAlerts[pendAlertN].message) - 1);
+      pendAlertN++;
+    }
+    // Mirror bao dong: kich hoat coi/LED tai parking-01 neu co trong bang PEERS
+    int p1 = peerIndexById("parking-01");
+    if (p1 >= 0 && strstr(al->code, "FLAME") != nullptr) {
+      sendCmd(PEERS[p1], ECMD_BUZZER, 1, 2);
+    }
+    return;
+  }
+
+  // --- Goi trang thai tra loi GET_STATE / lenh (type 0x81) ---
+  if (len != (int)sizeof(espnow_state_t)) return;
   const espnow_state_t* st = (const espnow_state_t*)data;
-  if (st->magic != ESPNOW_MAGIC || st->ver != ESPNOW_VER || st->type != 0x81) return;
+  if (st->magic != ESPNOW_MAGIC || st->ver != ESPNOW_VER || st->type != ESPNOW_TYPE_STATE) return;
 
   // Tim node theo MAC nguoi gui
   for (int i = 0; i < PEER_COUNT; i++) {
@@ -117,6 +178,8 @@ static void offline_rules() {
   for (int i = 0; i < PEER_COUNT; i++) {
     NodeState& n = nodes[i];
     if (!n.alive) continue;
+    // Chi ap dung rules tuoi cho node vuon (cac node parking/pool/classroom chi doc state)
+    if (strncmp(PEERS[i].node_id, "garden", 6) != 0) continue;
     if (n.soil < 0 || n.water < 0) continue;   // node chua co du lieu
 
     // Het nuoc -> khong tuoi, in canh bao
@@ -179,6 +242,26 @@ static void poll_nodes() {
   onlinePeers = alive;
 }
 
+// Gui bu cac alert da nhan qua ESP-NOW khi con offline (goi khi MQTT da ket noi)
+static void flushPendingAlerts() {
+  if (!mqtt_connected()) return;
+  while (pendAlertN > 0) {
+    PendingAlert& a = pendAlerts[0];
+    DynamicJsonDocument doc(512);
+    doc["node_id"] = (a.peerIdx >= 0) ? PEERS[a.peerIdx].node_id : "unknown";
+    doc["level"] = levelText(a.level);
+    doc["code"] = a.code;
+    doc["message"] = a.message;
+    doc["source"] = "espnow-gateway";
+    doc["timestamp"] = (uint32_t)time(nullptr);
+    String out;
+    serializeJson(doc, out);
+    mqtt_publish("campus/parking/alert", out, false);
+    for (uint8_t i = 1; i < pendAlertN; i++) pendAlerts[i - 1] = pendAlerts[i];
+    pendAlertN--;
+  }
+}
+
 static void publish_heartbeat() {
   unsigned long now = millis();
   if (lastHeartbeat != 0 && now - lastHeartbeat < HEARTBEAT_MS) return;
@@ -236,6 +319,7 @@ void gateway_update() {
       Log.println(F("[GW] MQTT tro lai -> TRA QUYEN dieu phoi cho backend"));
       noteAction("online: tra quyen backend");
     }
+    flushPendingAlerts();
     publish_heartbeat();
   } else {
     if (mqttLostAt == 0) mqttLostAt = now;

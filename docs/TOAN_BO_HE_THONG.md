@@ -199,7 +199,17 @@ Frontend nhận → invalidate query liên quan (gộp 1.5s) + toast cảnh báo
 | AI | `POST /api/assistant/chat` → `{reply, actions[], can_control, model, fallback, fallback_reason}` |
 | WS | `GET /ws` (WebSocket, token qua query) · Static: `/` (dashboard), `/assets/*`, `/fonts/*`, `/docs` (Swagger) |
 
-### 4.4 Kiến trúc lai — ESP-NOW fallback (khi mất Internet)
+### 4.4 Kiến trúc lai — ESP-NOW fallback (khi mất Internet) — **đã đồng bộ cả 6 board**
+
+| Board | Local khi mất mạng | Gateway ESP-NOW | Gửi bù khi có mạng lại |
+|---|---|---|---|
+| garden-01 | bom/quat an toàn + tuới nếu bật LOCAL_AUTO | ✅ GET_STATE + bơm/quạt (rules tưới) | — (telemetry định kỳ) |
+| master_01 | vào OFFLINE (30s) poll 5 peer | — | ✅ alert nhận qua ESP-NOW → `campus/parking/alert` |
+| parking-01 | RFID/LCD 3 màn/LDR/NVS chạy bình thường | ✅ GET_STATE + barie (PUMP) + BUZZER | ✅ entry/exit/alert lưu RAM 16, flush khi online |
+| parking-02 | TFT + còi báo cháy chạy bình thường | ✅ GET_STATE; **broadcast alert** khi offline | ✅ alert lưu RAM 8 + broadcast → gateway bù |
+| pool-01 | PID/setpoint/4 nút/OLED/servo/vòi sen | ✅ GET_STATE + cửa hồ (PUMP) + vòi sen (FAN) | ✅ pool/entry lưu RAM 6, flush khi online |
+| classroom_a101 | local như cũ | ✅ GET_STATE + đèn (PUMP) + quạt (FAN) | — |
+
 
 - Mất MQTT ≥ 30s **nhưng router còn sống**: gateway `master_01` chuyển OFFLINE → poll ESP-NOW
   theo MAC trong `PEERS`, rules tưới tự động, log Serial; **quạt + an toàn bơm luôn do node tự lo**.

@@ -5,6 +5,29 @@
 
 ---
 
+## [2026-12-22] - Dong bo kich ban mat Internet cho ca 6 board (ESP-NOW v2 + gui bu)
+
+### [Them]
+- `PROMPT_DONG_BO_OFFLINE_6_BOARD.md`: prompt + biên bản 6 bước đồng bộ offline.
+- `espnow_protocol.h` **v2** (copy 6 firmware): thêm `ECMD_BUZZER (0x06)` và
+  `espnow_alert_t` (86 byte, type `0x82`, broadcast) + static_assert.
+- `espnow_link.cpp/.h` cho **parking-01, parking-02, pool-01, classroom_a101**
+  (state mapping riêng từng board theo bảng trong prompt; nhận PUMP/FAN/BUZZER/REBOOT).
+- **Hàng đợi gửi bù (RAM)** khi mất MQTT: parking-01 (entry/exit/alert, 16), parking-02
+  (alert 8 + broadcast ESP-NOW), pool-01 (pool/entry 6); tự flush khi MQTT kết nối lại.
+- `master_01`: `PEERS` 5 node (garden, classroom, parking-01/02, pool-01); nhận cả gói
+  state `0x81` & alert `0x82`; mirror còi báo cháy → parking-01 khi nhận PARKING_FLAME;
+  lưu alert nhận qua ESP-NOW (10) và đẩy lùi lên `campus/parking/alert` (source
+  `espnow-gateway`) khi mạng trở lại; rules tưới chỉ áp cho node `garden*`.
+
+### [Sua]
+- `garden_01/espnow_link.cpp`: **ensurePeer trước khi trả state** (bug: trước chưa
+  esp_now_add_peer → node không trả lời được gateway) + nhánh ECMD_BUZZER.
+- `docs/MQTT_TOPICS.md` mục 11.0 (v2), `docs/TOAN_BO_HE_THONG.md` mục 4.4 (ma trận
+  offline 6 board), `PROGRESS.md`, README các firmware mới.
+
+---
+
 ## [2026-12-22] - Tich hop firmware team: parking-01 (RFID), parking-02 (chay/khi), pool-01 (PID)
 
 ### [Them]

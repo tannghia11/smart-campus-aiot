@@ -8,6 +8,7 @@
 #include <Adafruit_SSD1306.h>
 #include <ArduinoJson.h>
 #include "config.h"
+#include "espnow_link.h"
 
 // ---- Smart Campus MQTT contract ----
 #define NODE_ID         "pool-01"
@@ -449,9 +450,44 @@ void publishHeartbeat() {
   mqttClient.publish(TOPIC_STATUS, p.c_str(), true);
 }
 
+// Hang doi entry gui bu khi mat mang (toi da 6, giu trong RAM)
+String pendQ[6];
+uint8_t pendN = 0;
+
+void flushPendingQueue() {
+  while (pendN > 0 && mqttClient.connected()) {
+    mqttClient.publish(TOPIC_ENTRY, pendQ[0].c_str(), false);
+    for (uint8_t i = 1; i < pendN; i++) pendQ[i - 1] = pendQ[i];
+    pendN--;
+  }
+}
+
+// Helper cho espnow_link (master dieu khien qua ESP-NOW - giong web)
+bool manualModePublic() { return manualMode; }
+
+void espnow_apply_gate(bool open) {
+  manualMode = true; resetPidState(); stopBothPumpsNow();
+  currentServoAngle = open ? ANGLE_OPEN : ANGLE_CLOSE;
+  servoGate.write(currentServoAngle);
+  needOledRefresh = true;
+  Serial.printf("[ESPNOW] Cua ho %s (MANUAL)\n", open ? "MO" : "DONG");
+}
+
+void espnow_apply_sprayer(bool on) {
+  manualMode = true; resetPidState();
+  currentMotor1 = on ? 1 : 0;
+  digitalWrite(pin_Relay_Pump, currentMotor1 ? RELAY_ON : RELAY_OFF);
+  lastShowerSent = -1;
+  needOledRefresh = true;
+  Serial.printf("[ESPNOW] Voi sen %s (MANUAL)\n", on ? "BAT" : "TAT");
+}
+
 // "Chieu cao" gui web = muc nuoc binh (cm) x POOL_HEIGHT_SCALE (quy uoc trong config.local.h)
 void publishPoolEntry() {
-  if (!mqttClient.connected()) return;
+  if (!mqttClient.connected()) {
+    // offline: khong gui duoc -> luu lai de gui bu khi co mang
+    // (van tao payload o duoi roi day vao hang doi)
+  }
   StaticJsonDocument<512> d;
   float height = lastWaterLevel * POOL_HEIGHT_SCALE;
   char note[96];
@@ -465,8 +501,13 @@ void publishPoolEntry() {
   d["mac"] = WiFi.macAddress(); d["rssi"] = WiFi.RSSI();
   d["uptime"] = millis() / 1000UL; d["free_heap"] = ESP.getFreeHeap();
   String p; serializeJson(d, p);
-  mqttClient.publish(TOPIC_ENTRY, p.c_str(), false);
-  Serial.printf("[MQTT] pool/entry height=%.1f cm (%s)\n", height, note);
+  if (mqttClient.connected()) {
+    mqttClient.publish(TOPIC_ENTRY, p.c_str(), false);
+    Serial.printf("[MQTT] pool/entry height=%.1f cm (%s)\n", height, note);
+  } else if (pendN < 6) {
+    pendQ[pendN++] = p;
+    Serial.println("[OFFLINE] Da luu pool/entry cho gui bu");
+  }
 }
 
 void publishShower(bool force) {
@@ -515,6 +556,7 @@ void maintainNetwork(unsigned long now) {
         publishHeartbeat();
         lastHbAt = now;
         lastShowerSent = -1;
+        flushPendingQueue();                 // gui bu entry da luu khi mat mang
         needImmediatePublish = true;
         needOledRefresh = true;
       } else {
@@ -589,6 +631,7 @@ void setup() {
   mqttClient.setBufferSize(1024);
   mqttClient.setKeepAlive(15);
   mqttClient.setSocketTimeout(3);
+  espnow_link_init();                        // kênh dự phòng ESP-NOW
 
   Serial.println("=== KHOI DONG THANH CONG ===");
 }
@@ -598,6 +641,7 @@ void loop() {
 
   // 1. Đọc 4 nút nhấn vật lý (ưu tiên phản hồi tức thì)
   handleButtons(now);
+  espnow_link_update();
 
   // 2. Kiểm tra hết thời gian tạm dừng 3 giây sau khi chỉnh Setpoint
   if (setpointPaused && (now - setpointPauseStart >= SETPOINT_PAUSE_MS)) {

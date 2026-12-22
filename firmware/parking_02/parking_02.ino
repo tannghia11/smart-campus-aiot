@@ -9,6 +9,17 @@
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include "config.h"
+#include "espnow_link.h"
+
+// Bien trang thai dung chung voi espnow_link.cpp (tra state cho gateway)
+float g_temp = NAN;
+float g_hum = NAN;
+int   g_gasValue = 0;
+bool  g_alarm = false;
+
+// Hang doi canh bao khi mat MQTT (gui bu khi co mang tro lai, toi da 8)
+String qLevel[8], qCode[8], qMsg[8];
+uint8_t qN = 0;
 
 #define NODE_ID         "parking-02"
 #define NODE_NAME       "Parking Fire Warning Node"
@@ -128,6 +139,13 @@ void drawScreen(float temp, float hum, int gasValue,
   }
 }
 
+// Helper cho espnow_link (beep ngan khi gateway gui lenh BUZZER)
+void espnow_beep_local(int ms) {
+  digitalWrite(BUZZER, BUZZER_ON);
+  delay(ms);
+  digitalWrite(BUZZER, BUZZER_OFF);
+}
+
 // ---------------- Smart Campus MQTT ----------------
 void publishRegister() {
   if (!mqtt.connected()) return;
@@ -153,7 +171,7 @@ void publishHeartbeat() {
   mqtt.publish(TOPIC_STATUS, buf, true);
 }
 
-void publishAlert(const char* level, const char* code, const char* message) {
+void publishAlertNow(const char* level, const char* code, const char* message) {
   if (!mqtt.connected()) return;
   char buf[520];
   snprintf(buf, sizeof(buf),
@@ -165,6 +183,31 @@ void publishAlert(const char* level, const char* code, const char* message) {
   mqtt.publish(TOPIC_ALERT, buf, false);
   Serial.print("[MQTT] alert -> ");
   Serial.println(message);
+}
+
+// Mất MQTT -> phat ESP-NOW den gateway + luu hang doi de gui bu khi co mang
+void publishAlert(const char* level, const char* code, const char* message) {
+  if (mqtt.connected()) {
+    publishAlertNow(level, code, message);
+    return;
+  }
+  uint8_t lv = (strcmp(level, "critical") == 0) ? 0 : (strcmp(level, "warning") == 0 ? 1 : 2);
+  espnow_send_alert(lv, code, message);
+  if (qN < 8) {
+    qLevel[qN] = level; qCode[qN] = code; qMsg[qN] = message; qN++;
+  }
+  Serial.print("[OFFLINE] ESP-NOW + hang doi alert: ");
+  Serial.println(message);
+}
+
+void flushAlertQueue() {
+  while (qN > 0 && mqtt.connected()) {
+    publishAlertNow(qLevel[0].c_str(), qCode[0].c_str(), qMsg[0].c_str());
+    for (uint8_t i = 1; i < qN; i++) {
+      qLevel[i - 1] = qLevel[i]; qCode[i - 1] = qCode[i]; qMsg[i - 1] = qMsg[i];
+    }
+    qN--;
+  }
 }
 
 void mqttEnsure() {
@@ -229,14 +272,17 @@ void setup() {
   mqtt.setBufferSize(1024);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(3);
+  espnow_link_init();                    // kênh dự phòng khi mất Internet
 }
 
 // ---------------- Main Loop ----------------
 void loop() {
   // Smart Campus: duy tri ket noi + heartbeat 10s
   mqttEnsure();
+  espnow_link_update();
   if (mqtt.connected()) {
     mqtt.loop();
+    flushAlertQueue();
     if (millis() - lastHbAt >= HEARTBEAT_MS) {
       lastHbAt = millis();
       publishHeartbeat();
@@ -262,6 +308,10 @@ void loop() {
     bool gasDetected = (gasValue > GAS_THRESHOLD);
 
     bool flameDetected = (flame == FLAME_ACTIVE_LEVEL);
+
+    // chia se trang thai cho espnow_link (master doc duoc khi offline)
+    g_temp = temp; g_hum = hum; g_gasValue = gasValue;
+    g_alarm = gasDetected || flameDetected;
 
     // ---------------- Buzzer control ----------------
     if (gasDetected || flameDetected) {

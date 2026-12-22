@@ -692,6 +692,20 @@ ESP (`firmware/master_01/`) và các node. Kích hoạt khi **mất MQTT ≥ 30s
 WiFi/router còn sống** (broker chết, WAN đứt): gateway tự điều phối node, khi
 MQTT quay lại thì trả quyền ngay cho backend.
 
+### 11.0 Cập nhật v2 (2026-12-22) — đồng bộ offline cho cả 6 board
+
+- `espnow_protocol.h` **ver 2**: thêm `ECMD_BUZZER (0x06)` và gói **`espnow_alert_t`**
+  (86 byte, type `0x82`, node **broadcast** khi mất MQTT: `level, code[16], message[64]`).
+- Ý nghĩa `espnow_state_t` theo từng board: garden (bơm/quạt/đất/nước), parking-01
+  (bãi đầy, số xe, IR cổng), parking-02 (khí, alarm), pool-01 (vòi sen, bơm PWM, mực nước),
+  classroom (đèn, quạt, chỉ số KK, khoảng cách).
+- 5 node đăng ký trong `PEERS` của master (`garden-01 · classroom_a101 · parking-01 ·
+  parking-02 · pool-01`). Node trả lời về MAC người gửi — nhớ `esp_now_add_peer` trước khi gửi.
+- Sự kiện quan trọng (parking entry/exit/alert, pool entry, alert parking-02) được node
+  lưu hàng đợi RAM khi mất mạng và gửi bù khi MQTT trở lại; alert parking-02 còn phát
+  ESP-NOW cho gateway nhận (và gateway mirror còi cháy tới parking-01, bù alert lên
+  `campus/parking/alert` khi có mạng). Chi tiết: `PROMPT_DONG_BO_OFFLINE_6_BOARD.md`.
+
 ### 11.1 Định danh và giới hạn
 
 | Đặc tính | Giá trị |

@@ -4,8 +4,8 @@
 #ifndef MASTER_CONFIG_LOCAL_H
 #define MASTER_CONFIG_LOCAL_H
 
-#define WIFI_SSID          "HCMUS-E306"
-#define WIFI_PASSWORD      "phvlth@e306"
+#define WIFI_SSID          "HCMUS-STUDENT"
+#define WIFI_PASSWORD      "ilovehcmus"
 
 #define MQTT_HOST "o0057f6f.ala.us-east-1.emqxsl.com"
 #define MQTT_PORT 8883
@@ -14,12 +14,19 @@
 #define MQTT_PASS "123456"
 #define MQTT_ROOT_CA ""
 
-// Bang node ESP-NOW: master dieu khien truc tiep theo MAC khi mat MQTT
-// VI DU (thay bang MAC that cua board garden-01):
-//   #define PEER_COUNT 1
-//   static const EspnowPeer PEERS[PEER_COUNT] = {
-//     { "garden-01", {0x30,0xAE,0xA4,0x07,0x9B,0x1C} },
-//   };
-#define PEER_COUNT 0
+// Bang node ESP-NOW (dien MAC that cua tung board — giu dung thu tu node_id):
+//   garden-01      : xem Serial [SYS] ... mac=...
+//   classroom_a101 : xem Serial log classroom
+//   parking-01     : 30:76:f5:90:c9:4c (comment dau firmware/parking_01)
+//   parking-02     : 30:76:f5:92:7e:00 (comment dau firmware/parking_02)
+//   pool-01        : 68:9D:D2:C1:58:4C (comment dau firmware/pool_01)
+#define PEER_COUNT 5
+static const EspnowPeer PEERS[PEER_COUNT] = {
+  { "garden-01",      {0x14, 0xC1, 0x9F, 0x2B, 0x38, 0xE8} },
+  { "classroom_a101", {0x30, 0x76, 0xF5, 0x91, 0x06, 0x44} },
+  { "parking-01",     {0x30, 0x76, 0xF5, 0x90, 0xC9, 0x4C} },
+  { "parking-02",     {0x30, 0x76, 0xF5, 0x92, 0x7E, 0x00} },
+  { "pool-01",        {0x68, 0x9D, 0xD2, 0xC1, 0x58, 0x4C} },
+};
 
 #endif  // MASTER_CONFIG_LOCAL_H

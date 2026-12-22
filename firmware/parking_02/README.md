@@ -39,3 +39,10 @@ PubSubClient · WiFi/WiFiClientSecure (core).
    Nạp, Serial 115200: `ESP32 FIRE WARNING SYSTEM STARTED`, `[MQTT] Da ket noi EMQX broker`.
 3. Web: Master thấy `parking-02` online; đưa lửa/khí gần cảm biến → TFT ALERT + còi kêu +
    Trung tâm Cảnh báo có alert `PARKING_FLAME`/`PARKING_GAS_LEAK`; hết → `PARKING_SAFE`.
+
+## Kênh dự phòng ESP-NOW (khi mất Internet, router còn sống)
+
+Node nhận lệnh từ gateway `master_01` theo MAC (GET_STATE/PING/PUMP/FAN/BUZZER/REBOOT)
+và trả trạng thái về MAC người gửi; hàng đợi RAM tự gửi bù sự kiện khi MQTT trở lại.
+Chi tiết giao thức + bảng ý nghĩa state: `docs/MQTT_TOPICS.md` mục 11 và
+`PROMPT_DONG_BO_OFFLINE_6_BOARD.md`.

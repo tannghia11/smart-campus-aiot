@@ -6,6 +6,7 @@
 #include "sensor_manager.h"
 #include "pump_manager.h"
 #include "fan_manager.h"
+#include "buzzer.h"
 #include "espnow_protocol.h"
 #include "espnow_link.h"
 
@@ -18,6 +19,18 @@ static uint8_t lastSeqSeen = 0;   // bo qua goi gui lai trung seq
 static uint32_t cmdCount = 0;
 
 static float safeTemp(float t) { return isnan(t) ? -1000.0f : t; }
+
+// ESP-NOW yeu cau phai dang ky peer (MAC nguoi nhan) truoc khi gui -> them roi gui
+static void ensurePeer(const uint8_t* mac) {
+  if (!esp_now_is_peer_exist(mac)) {
+    esp_now_peer_info_t peer = {};
+    memcpy(peer.peer_addr, mac, 6);
+    peer.channel = 0;
+    peer.ifidx = WIFI_IF_STA;
+    peer.encrypt = false;
+    esp_now_add_peer(&peer);
+  }
+}
 
 static bool sendState(const uint8_t* peerMac, uint8_t seq) {
   espnow_state_t st = {};
@@ -33,6 +46,7 @@ static bool sendState(const uint8_t* peerMac, uint8_t seq) {
   st.temp = safeTemp(s.temperature);
   st.hum = s.humidity >= 0 ? s.humidity : -1.0f;
   st.water = s.waterLevel;
+  ensurePeer(peerMac);
   esp_now_send(peerMac, (const uint8_t*)&st, sizeof(st));
   return true;
 }
@@ -99,6 +113,14 @@ static void onEspnowRecv(const esp_now_recv_info_t* info, const uint8_t* data, i
         Log.println(F(" -> tat quat (espnow)"));
       }
       sendState(peer, cmd->seq);
+      return;
+    }
+
+    case ECMD_BUZZER: {
+      // master coi bao dong tu xa (vd. mirror kich hoat tu board khac)
+      if (cmd->state) buzzer_double(120);
+      sendState(peer, cmd->seq);
+      Log.println(F(" -> buzzer (espnow)"));
       return;
     }
 

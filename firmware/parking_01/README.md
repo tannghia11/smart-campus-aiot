@@ -45,3 +45,10 @@ MFRC522 · LiquidCrystal · PubSubClient · ArduinoJson (v6/v7) · WiFi/WiFiClie
 2. Board **ESP32 Dev Module**. Nạp, mở Serial **9600** → `WiFi OK`, `Ket noi EMQX... OK`.
 3. Web: Master thấy `parking-01` online; quẹt thẻ đã đăng ký (web Hồ sơ có RFID trùng UID
    in hoa) → Parking có lịch sử; thẻ lạ → Cảnh báo; web bấm Mở/Đóng barie → LED/còi đổi.
+
+## Kênh dự phòng ESP-NOW (khi mất Internet, router còn sống)
+
+Node nhận lệnh từ gateway `master_01` theo MAC (GET_STATE/PING/PUMP/FAN/BUZZER/REBOOT)
+và trả trạng thái về MAC người gửi; hàng đợi RAM tự gửi bù sự kiện khi MQTT trở lại.
+Chi tiết giao thức + bảng ý nghĩa state: `docs/MQTT_TOPICS.md` mục 11 và
+`PROMPT_DONG_BO_OFFLINE_6_BOARD.md`.
