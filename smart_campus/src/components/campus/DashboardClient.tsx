@@ -36,7 +36,7 @@ interface DashboardData {
   alerts: AlertsResponse;
 }
 
-const NODE_IDS = ['master', 'parking-01', 'pool-01', 'garden-01', 'classroom_a101'] as const;
+const NODE_IDS = ['master', 'classroom_a101', 'garden-01', 'parking-01', 'parking-02', 'pool-01'] as const;
 
 /** Khoi loi cua 1 vung khi backend khong tra ve duoc. */
 type DashboardBlockError = { error: string };
@@ -162,7 +162,7 @@ export function DashboardClient({
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Activity className="h-4 w-4 text-[#111111]" />
-              Trạng thái 5 thiết bị ESP32
+              Trạng thái {NODE_IDS.length} thiết bị ESP32
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2">

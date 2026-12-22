@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-22] - Tong quan: dung 6 thiet bi ESP32 (bo node placeholder garden-02/expansion-01)
+
+### [Sua]
+- `db/seed.sql`: bỏ 2 node placeholder `garden-02`, `expansion-01` (cùng garden_nodes/alerts mẫu của chúng) → seed chỉ còn đúng **6 node thật**: master, classroom_a101, garden-01, parking-01, parking-02, pool-01.
+- `POST /api/system/migrate`: thêm 4 bước dọn placeholder trên DB đang chạy (alerts, garden_logs, garden_nodes, nodes).
+- `DashboardClient`: `NODE_IDS` thêm **parking-02** (đủ 6) + tiêu đề tự động **"Trạng thái 6 thiết bị ESP32"**; thẻ KPI "ESP32 Online" dùng `nodes_total` từ DB nên hiện **x/6** sau khi dọn.
+
+---
+
 ## [2026-12-22] - Web Vercel: Parking hien du 2 node (giu xe + bao chay), Pool hien trang thai node
 
 ### [Them]

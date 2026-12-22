@@ -178,6 +178,11 @@ def system_migrate(
         "UPDATE garden_nodes SET zone_name = 'Vườn sau trường' "
         "WHERE node_id = 'garden-02' AND zone_name LIKE 'Vuon sau truong%'",
     )
+    # Don 2 node placeholder (seed cu) -> he thong chi con dung 6 thiet bi that
+    try_exec("xoa placeholder alerts", "DELETE FROM alerts WHERE node_id IN ('garden-02','expansion-01')")
+    try_exec("xoa placeholder garden_logs", "DELETE FROM garden_logs WHERE node_id = 'garden-02'")
+    try_exec("xoa placeholder garden_nodes", "DELETE FROM garden_nodes WHERE node_id = 'garden-02'")
+    try_exec("xoa placeholder nodes", "DELETE FROM nodes WHERE node_id IN ('garden-02','expansion-01')")
     log.warning("Migration chay boi %s: %s", user.email, "; ".join(steps))
     return {"steps": steps}
 

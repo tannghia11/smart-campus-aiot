@@ -43,17 +43,14 @@ INSERT INTO nodes (node_id, name, role, location, firmware, ip_address, status) 
 ('parking-02',  'Smart Parking Node 2',   'parking',  'Cong nha xe phu','1.0.0',  '192.168.1.16',  'offline'),
 ('pool-01',     'Smart Swimming Pool Node','pool',    'Ho boi',         '1.0.0',  '192.168.1.12',  'offline'),
 ('garden-01',   'Smart Garden Node',      'garden',   'Vuon truong',    '1.0.0',  '192.168.1.13',  'offline'),
-('garden-02',   'Smart Garden Node 2',    'garden',   'Vuon sau truong','1.0.0',  '192.168.1.14',  'offline'),
-('classroom_a101','Classroom A101 Node', 'expansion','Phong hoc A101', '2.2.0',  '192.168.1.15',  'offline'),
-('expansion-01','Future Expansion Node',  'expansion','Khu thi nghiem','0.1.0',  '192.168.1.20',  'offline')
+('classroom_a101','Classroom A101 Node', 'expansion','Phong hoc A101', '2.2.0',  '192.168.1.15',  'offline')
 ON DUPLICATE KEY UPDATE name = VALUES(name), role = VALUES(role), location = VALUES(location);
 
 -- ---------------------------------------------------------------------
 -- 4. CAU HINH TUOI TUONG
 -- ---------------------------------------------------------------------
 INSERT INTO garden_nodes (node_id, zone_name, mode, soil_threshold) VALUES
-('garden-01', 'Vuon truong',  'auto', 30.00),
-('garden-02', 'Vuon sau truong', 'auto', 32.00)
+('garden-01', 'Vuon truong',  'auto', 30.00)
 ON DUPLICATE KEY UPDATE zone_name = VALUES(zone_name);
 
 -- ---------------------------------------------------------------------
@@ -139,9 +136,6 @@ FROM (
 
 INSERT INTO alerts (node_id, subsystem, level, code, message, payload, acknowledged)
 VALUES
-('garden-02', 'garden', 'warning', 'GARDEN_LOW_WATER',
- 'Vuon sau truong: muc nuoc 22% - can bo sung nuoc',
- JSON_OBJECT('node_id', 'garden-02', 'water_level', 22), 0),
 ('pool-01', 'pool', 'warning', 'POOL_DENIED_HEIGHT',
  'Ho boi: nguoi dung 159 cm khong du dieu kien ho lon (160 cm)',
  JSON_OBJECT('node_id', 'pool-01', 'height_cm', 159, 'pool_type', 'large'), 0);
