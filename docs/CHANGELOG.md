@@ -5,6 +5,30 @@
 
 ---
 
+## [2026-12-22] - Het nhay loan online/offline: bo retained replay + dung gio backend nhan
+
+### [Sua] (goc re cua "online nhay ngau nhien")
+- `mqtt_bus._on_message`: đánh dấu `_retained=True` cho message retained mà broker phát
+  lại lúc backend subscribe lại (restart/deploy) trên `campus/nodes/*/status` và
+  `campus/system/status`.
+- `handle_node_status` + `handle_master_status`: **bỏ qua** bản retained replay (trước đây
+  chúng ghi đè last_seen bằng timestamp cũ → node vừa live thành offline, hoặc ngược lại
+  → trạng thái nhảy loạn mỗi lần backend restart / broker gửi lại retained).
+- `handle_node_status`: online/offline tính theo **giờ backend nhận được heartbeat**
+  (`now()`), không tin `timestamp` trong payload nữa — đồng hồ board chưa đồng bộ NTP
+  hoặc bị trôi (vd classroom gửi timestamp trễ ~10 phút) trước đây làm node offline giả
+  dù vẫn đang gửi tin đều.
+
+### [Chan doan thuc te (bắt trực tiếp MQTT 25s)]
+- Live: `garden-01` heartbeat 6s + data 10s ✓, gateway `campus/system/status` 6s ✓,
+  `pool-01` gửi đều ✓.
+- Các message `parking-01/02`, `pool-01` chỉ nhận **retained cũ** (không có timestamp) và
+  `classroom` 1 bản timestamp trễ ~10 phút → xác nhận nguyên nhân replay + lệch giờ.
+- Board cần nạp lại bản firmware mới (có `timestamp` trong heartbeat) vẫn nên nạp để dữ liệu
+  đồng bộ đẹp, nhưng **không còn cần cho tính online nữa**.
+
+---
+
 ## [2026-12-22] - Sua trang thai online sai tren web (master online ao + timestamp heartbeat)
 
 ### [Sua]

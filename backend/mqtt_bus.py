@@ -208,6 +208,14 @@ class MQTTBus:
             self._counters["errors"] += 1
             return
 
+        # MQTT: msg.retain=True khi broker phat lai ban retained cho subscriber MOI
+        # (vd. backend vua restart ) - KHONG phai ban tin song. Danh dau de cac handler
+        # trang thai online/offline bo qua, tranh "online -> offline -> online" nhay loan.
+        if isinstance(data, dict) and msg.retain and (
+            topic == "campus/system/status" or topic.startswith("campus/nodes/")
+        ):
+            data["_retained"] = True
+
         handler = self._handlers.get(topic)
         if handler is None:
             for pattern, candidate in self._handlers.items():

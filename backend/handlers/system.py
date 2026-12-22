@@ -27,15 +27,21 @@ def _seen_at(value) -> datetime:
 
 def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
     """Heartbeat / trang thai online-offline tu ESP32 gui len (retained)."""
+    # Ban retained phat lai khi backend vua subscribe lai (restart) KHONG phai tin song
+    # -> bo qua, tranh ghi de trang thai online/offline that.
+    if data.get("_retained"):
+        return
     parts = topic.split("/")
     node_id = str(data.get("node_id") or (parts[2] if len(parts) > 2 else "unknown"))
     role = str(data.get("role") or "unknown")
     if role not in VALID_ROLES:
         role = "expansion"
     status = str(data.get("status") or "online")
-    seen_at = _seen_at(data.get("timestamp"))
-    if (now() - seen_at).total_seconds() > ctx.settings.node_offline_seconds:
-        status = "offline"
+    # Tin song den ngay luc nay -> dung gio backend nhan duoc, KHONG tin dong ho thiet bi
+    # (dong ho board co the chua dong bo NTP / bi tro -> truoc day lam offline gia).
+    seen_at = now()
+    if status != "offline":
+        status = "online"
 
     upsert_node(
         db,
@@ -94,7 +100,9 @@ def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
     (source=backend) - chi tin heartbeat that tu board gateway ESP (master_01)."""
     if str(data.get("source") or "").lower() == "backend":
         return
-    seen_at = _seen_at(data.get("timestamp"))
+    if data.get("_retained"):
+        return
+    seen_at = now()
     status = str(data.get("status") or "online")
     if (now() - seen_at).total_seconds() > ctx.settings.node_offline_seconds:
         status = "offline"
