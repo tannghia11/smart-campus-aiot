@@ -18,11 +18,12 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
-import type { PoolLogsResponse, PoolSummary } from '@/types/campus';
+import type { CampusNode, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
 
 interface PoolData {
   summary: PoolSummary;
   logs: PoolLogsResponse;
+  nodes: CampusNode[];
 }
 
 const POOL_TYPE_LABEL: Record<string, string> = { small: 'Hồ nhỏ', large: 'Hồ lớn' };
@@ -49,11 +50,12 @@ export function SwimmingPoolClient() {
   const [error, setError] = useState<string | null>(null);
 
   const query = useCampusQuery<PoolData>(['pool'], async () => {
-    const [summary, logs] = await Promise.all([
+    const [summary, logs, nodes] = await Promise.all([
       api.get<PoolSummary>('/api/pool/summary'),
       api.get<PoolLogsResponse>('/api/pool/logs', { limit: 30 }),
+      api.get<NodesResponse>('/api/nodes'),
     ]);
-    return { summary, logs };
+    return { summary, logs, nodes: nodes.items };
   });
 
   const handleControl = async (payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off' }, label: string) => {
@@ -81,7 +83,9 @@ export function SwimmingPoolClient() {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
   }
 
-  const { summary, logs } = query.data;
+  const { summary, logs, nodes } = query.data;
+  const poolNode = nodes.find((n) => n.node_id === 'pool-01');
+  const poolOnline = (poolNode?.status ?? '').toLowerCase() === 'online';
   const threshold = poolType === 'small' ? 120 : 160;
   const height = summary.last_height_cm ?? 0;
   const gauge = Math.max(0, Math.min(100, (height / 200) * 100));
@@ -104,6 +108,16 @@ export function SwimmingPoolClient() {
       />
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
+
+      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#6B6455]">
+        <Badge tone={poolNode ? (poolOnline ? 'green' : 'red') : 'slate'} dot>
+          pool-01 {poolNode ? (poolOnline ? 'Trực tuyến' : 'Ngoại tuyến') : 'chưa có dữ liệu'}
+        </Badge>
+        <span>ESP32-S3 · servo cổng · E3F/E18 · HC-SR04 · bơm R385 PWM · OLED · 4 nút</span>
+        <span>IP {poolNode?.ip_address || '—'}</span>
+        <span>FW {poolNode?.firmware || '—'}</span>
+        <span>Cập nhật: {poolNode?.last_seen ? formatDate(poolNode.last_seen) : '—'}</span>
+      </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>

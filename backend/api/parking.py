@@ -12,7 +12,7 @@ from sqlalchemy.orm import Session, joinedload
 from ..context import AppContext
 from ..database import get_db
 from ..handlers.common import day_start, iso
-from ..models import AuthAccount, ParkingLog, User
+from ..models import Alert, AuthAccount, Node, ParkingLog, User
 from ..rules import send_command
 from ..security import require_controller
 from .deps import get_ctx
@@ -83,7 +83,46 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
 
     today_row = db.execute(_PARKING_TODAY_SQL, {"today": today}).mappings().one()
 
+    # ---- 2 node bai xe: parking-01 (giu xe RFID) + parking-02 (canh bao chay/khi) ----
+    node_rows = db.execute(
+        select(Node).where(Node.role == "parking").order_by(Node.node_id)
+    ).scalars().all()
+    nodes = [
+        {
+            "node_id": n.node_id,
+            "name": n.name,
+            "status": n.status,
+            "firmware": n.firmware,
+            "ip_address": n.ip_address,
+            "mac_address": n.mac_address,
+            "rssi": n.rssi,
+            "last_seen": iso(n.last_seen),
+        }
+        for n in node_rows
+    ]
+
+    # Trang thai chay/khi: lay canh bao moi nhat cua parking-02
+    _FIRE_CODES = ("PARKING_FLAME", "PARKING_GAS_LEAK", "PARKING_SAFE")
+    last_fire = db.execute(
+        select(Alert)
+        .where(Alert.node_id == "parking-02", Alert.code.in_(_FIRE_CODES))
+        .order_by(desc(Alert.id))
+        .limit(1)
+    ).scalar_one_or_none()
+    if last_fire is None:
+        fire = {"status": "unknown", "code": None, "message": None, "created_at": None, "acknowledged": None}
+    else:
+        fire = {
+            "status": "alarm" if last_fire.code in ("PARKING_FLAME", "PARKING_GAS_LEAK") else "safe",
+            "code": last_fire.code,
+            "message": last_fire.message,
+            "created_at": iso(last_fire.created_at),
+            "acknowledged": bool(last_fire.acknowledged),
+        }
+
     return {
+        "nodes": nodes,
+        "fire": fire,
         "inside_now": inside_now,
         "capacity": capacity,
         "occupancy_pct": round(inside_now / capacity * 100, 1) if capacity else 0.0,

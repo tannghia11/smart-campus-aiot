@@ -98,7 +98,28 @@ export interface ControlLogResponse {
   items: ControlLogItem[];
 }
 
+export interface ParkingNodeInfo {
+  node_id: string;
+  name: string;
+  status: string | null;
+  firmware: string | null;
+  ip_address: string | null;
+  mac_address: string | null;
+  rssi: number | null;
+  last_seen: string | null;
+}
+
+export interface ParkingFireStatus {
+  status: 'alarm' | 'safe' | 'unknown';
+  code: string | null;
+  message: string | null;
+  created_at: string | null;
+  acknowledged?: boolean | null;
+}
+
 export interface ParkingSummary {
+  nodes?: ParkingNodeInfo[];
+  fire?: ParkingFireStatus;
   inside_now: number;
   capacity: number;
   occupancy_pct: number;

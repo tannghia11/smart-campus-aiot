@@ -5,6 +5,28 @@
 
 ---
 
+## [2026-12-22] - Web Vercel: Parking hien du 2 node (giu xe + bao chay), Pool hien trang thai node
+
+### [Them]
+- Backend `GET /api/parking/summary`: trả thêm `nodes` (mọi node role=parking:
+  trạng thái, firmware, IP, MAC, RSSI, last_seen) và `fire` (trạng thái cháy/khí suy từ
+  cảnh báo mới nhất của parking-02: `alarm` khi PARKING_FLAME/PARKING_GAS_LEAK, `safe`
+  khi PARKING_SAFE, `unknown` nếu chưa có).
+- **Trang Smart Parking (Vercel)** thêm 2 khối:
+  1. **"Hai node bãi xe"** — card cho `parking-01 · Giữ xe (RFID)` (MFRC522, LCD 20x4 3 màn,
+     IR vào/ra, cảm biến ánh sáng, LED đỏ/xanh, còi, lưu NVS) và `parking-02 · Cảnh báo
+     cháy & khí` (TFT ILI9341, DHT11, MQ-2, cảm biến lửa, còi): badge Trực tuyến/Ngoại
+     tuyến, IP, firmware, RSSI, cập nhật lúc.
+  2. **"Cảnh báo cháy & khí — parking-02"**: banner AN TOÀN / CẢNH BÁO CHÁY-KHÍ (đỏ gạch)
+     / chưa có dữ liệu, kèm nội dung + thời điểm cảnh báo mới nhất và ghi chú TFT+còi
+     chạy độc lập, bù qua ESP-NOW khi mất mạng.
+  - Thẻ Barie hiện cảnh báo nhỏ khi `parking-01` ngoại tuyến (lệnh có thể không tới).
+- **Trang Smart Swimming Pool** thêm dải trạng thái node `pool-01` (online/offline, phần
+  cứng, IP, firmware, cập nhật lúc).
+- Types: `ParkingSummary.nodes/fire` (`ParkingNodeInfo`, `ParkingFireStatus`).
+
+---
+
 ## [2026-12-22] - Dong bo kich ban mat Internet cho ca 6 board (ESP-NOW v2 + gui bu)
 
 ### [Them]
