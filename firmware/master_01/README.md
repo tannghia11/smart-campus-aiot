@@ -1,3 +1,8 @@
+> **Tùy chọn dự phòng (22/12):** khi chỉ dùng 5 ESP, gateway master đã được gộp vào
+> board `classroom_a101` (`GATEWAY_ON_BOARD 1`, xem `PROMPT_GOP_MASTER_CLASSROOM.md`).
+> Chỉ nạp firmware này khi muốn tách 2 board riêng (và đặt `GATEWAY_ON_BOARD 0` trong
+> `classroom_a101/config.local.h`). Trong `PEERS` của master_01 thì gồm cả classroom_a101.
+
 # Master Gateway (`master_01`) — ESP làm master, kiến trúc lai MQTT + ESP-NOW
 
 Firmware cho **1 con ESP32 làm master gateway**: bình thường quan sát + heartbeat

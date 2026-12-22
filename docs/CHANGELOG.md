@@ -5,6 +5,32 @@
 
 ---
 
+## [2026-12-22] - GOP GATEWAY MASTER VAO BOARD CLASSROOM (5 ESP vat ly / 6 node web)
+
+### [Moi]
+- `firmware/classroom_a101/gateway_master.cpp/.h`: port toàn bộ `master_01/gateway_logic`
+  vào board classroom — heartbeat `master` 6s (fw `2.2.0+gw`), nhận state/alert ESP-NOW,
+  hàng đợi alert + flush `source: espnow-gateway` khi có mạng lại, mirror còi cháy →
+  parking-01, rules tưới garden khi offline (bơm 60s/cooldown 5 phút).
+- `config.h`: `#include "espnow_protocol.h"` trước `config.local.h`; khối cấu hình
+  `GATEWAY_ON_BOARD` (mặc định `1`), `PEER_COUNT/PEERS` (fallback + `#warning` nếu thiếu),
+  các hằng `OFFLINE_AFTER_MS`, `ESPNOW_POLL_MS`, `GATEWAY_AUTO_IRRIGATION`, `GW_SOIL_*`,
+  `GW_WATER_MIN`, `GW_PUMP_DURATION_S`, `GW_PUMP_COOLDOWN_MS`.
+- `classroom_a101.ino`: gọi `gw_master_init()/gw_master_update()/gw_master_on_mqtt_connected()`;
+  khi `GATEWAY_ON_BOARD 1` thì `#if` tắt `espnow_link_*` (tránh gọi `esp_now_init()` 2 lần).
+- `config.local.h` + `.example`: thêm `PEERS` 4 node (garden-01, parking-01, parking-02,
+  pool-01 — không gồm classroom vì nó là master).
+- `PROMPT_GOP_MASTER_CLASSROOM.md`: prompt từng bước + bảng kiểm chứng; cập nhật
+  `docs/TOAN_BO_HE_THONG.md`, `docs/KICH_BAN_DEMO_6_BOARD.md` (5 board vật lý / 6 node web),
+  README classroom + master_01 (phương án dự phòng).
+
+### [Luu y]
+- Không nạp `firmware/master_01` khi đã gộp (tránh 2 nguồn heartbeat `master` ghi đè nhau).
+- Trên web node `master` và `classroom_a101` cùng IP/MAC (cùng 1 chip) — bình thường.
+- Mất điện phòng A101 = mất cả gateway → muốn an toàn dùng `GATEWAY_ON_BOARD 0` + master_01 riêng.
+
+---
+
 ## [2026-12-22] - Sua pool-01 spam MQTT (154 ban tin/20s) lam nghen broker/backend
 
 ### [Sua]

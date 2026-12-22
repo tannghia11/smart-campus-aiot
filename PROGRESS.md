@@ -172,3 +172,10 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 | Voice bao thanh cong gia | Web/PC chi tin ACK that trong 8s, timeout bao loi |
 | `đ` trong STT | `parseVoiceIntent` va `parse_intent` chuan hoa `đ` -> `d` |
 | Mic mobile khong nghe | Chrome co the doi `no-speech`; web tu nghe lai + co go tay |
+
+### 2026-12-22 — Gộp gateway master vào board classroom (5 ESP vật lý / 6 node web)
+- [x] `firmware/classroom_a101/gateway_master.cpp/.h` + `GATEWAY_ON_BOARD 1`
+- [x] `config.h` khối PEERS/GW_*; `config.local.h(.example)` thêm PEERS 4 node
+- [x] `.ino` gọi gw_master_init/update/on_mqtt_connected, tắt espnow_link node-side khi gộp
+- [x] `PROMPT_GOP_MASTER_CLASSROOM.md`, cập nhật TOAN_BO_HE_THONG / KICH_BAN_DEMO_6_BOARD / README / CHANGELOG
+- [ ] Người dùng nạp `firmware/classroom_a101` (bản gộp), **không nạp master_01**; kiểm 6/6 node online trên web

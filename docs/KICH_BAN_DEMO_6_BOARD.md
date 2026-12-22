@@ -1,7 +1,11 @@
 # KỊCH BẢN DEMO 6 BOARD — Smart Campus AIoT (≈ 20 phút)
 
-> 6 ESP: `master_01` (gateway) · `garden-01` (vườn) · `classroom_a101` (phòng A101) ·
-> `parking-01` (bãi xe RFID) · `parking-02` (báo cháy/khí) · `pool-01` (hồ bơi PID).
+> **5 ESP vật lý** (mặc định từ 22/12): `classroom_a101` (**vừa node phòng A101 vừa gateway
+> master** — `GATEWAY_ON_BOARD 1`) · `garden-01` (vườn) · `parking-01` (bãi xe RFID) ·
+> `parking-02` (báo cháy/khí) · `pool-01` (hồ bơi PID). Web vẫn hiển thị **6 node** vì
+> board classroom phát heartbeat cho cả node `master`.
+> (Nếu muốn 2 board riêng như cũ: đặt `GATEWAY_ON_BOARD 0`, nạp lại classroom và nạp thêm
+> `firmware/master_01` — khi đó có 6 ESP.)
 > Kịch bản gồm **Phần A: có Internet** và **Phần B: mất Internet (ESP-NOW)**, kèm bằng
 > chứng cần chụp sau mỗi màn.
 
@@ -12,7 +16,7 @@
 | Món | Yêu cầu |
 |---|---|
 | WiFi 2.4 GHz | Có Internet thật, mở TLS 8883 (router trường/hotspot 4G). **Giữ nguyên router, chỉ rút Internet** khi sang Phần B |
-| 6 board | Đã nạp firmware đúng `config.local.h`: garden v1.2.1 · master v1.0.0 · classroom v2.2.0 (`SHARED_MASTER 0`) · parking-01/02 & pool-01 **v2.1.0** |
+| 5 board | Đã nạp firmware đúng `config.local.h`: garden v1.2.1 · **classroom v2.2.0+gw (`GATEWAY_ON_BOARD 1`, `PEERS` = 4 node)** · parking-01/02 & pool-01 **v2.1.0** (không nạp `master_01` nữa) |
 | Đăng nhập web | `https://smartcampus-orpin-two.vercel.app` — admin (demo mode ẩn nút tài khoản; nhập `admin@campus.edu.vn / admin123`) |
 | 2–3 thẻ RFID | Ghi UID (in hoa) vào web **Hồ sơ → Thêm hồ sơ** (cột RFID) → đang ký 2 xe (mỗi xe 1 thẻ) để test ra/vào + 1 thẻ lạ chưa đăng ký |
 | Đạo cụ | Bật lửa / nguồn khí (parking-02) · đất khô + cốc nước (garden) · vật che E3F/E18 (pool) · máy sấy tóc/ly nước nóng (DHT garden) · điện thoại mở web để chụp |
@@ -29,7 +33,7 @@
 
 | Thao tác | Xem gì | Bằng chứng |
 |---|---|---|
-| Cắm nguồn 6 board, chờ 15–20s, mở trang **Tổng quan Campus** | Thẻ **ESP32 Online = 6/6**; thẻ **Vườn thông minh** có số; **Trạng thái 6 thiết bị ESP32** đủ 6 dòng: master, classroom_a101, garden-01, parking-01, **parking-02 (Parking Fire Warning Node)**, pool-01 — tất cả Trực tuyến; WebSocket đã kết nối | Ảnh Tổng quan |
+| Cắm nguồn 5 board, chờ 15–20s, mở trang **Tổng quan Campus** | Thẻ **ESP32 Online = 6/6**; thẻ **Vườn thông minh** có số; **Trạng thái 6 thiết bị ESP32** đủ 6 dòng: master, classroom_a101, garden-01, parking-01, **parking-02 (Parking Fire Warning Node)**, pool-01 — tất cả Trực tuyến; WebSocket đã kết nối | Ảnh Tổng quan |
 
 ### Màn 2 — Smart Garden: cảm biến, quạt tự động, bơm (3′)
 
@@ -112,7 +116,7 @@
 
 | Quan sát | Kết quả |
 |---|---|
-| Serial **master_01** sau ~30s | `[GW] Mat MQTT >= 30s -> CHE DO OFFLINE: dieu phoi bang ESP-NOW`; `[SYS] mode=OFFLINE-ESPNOW peers=5/5` |
+| Serial **classroom_a101** (gateway gộp) sau ~30s | `[GW] Mat MQTT >= 30s -> CHE DO OFFLINE: dieu phoi bang ESP-NOW`; `mode=OFFLINE-ESPNOW peers=4/4` |
 | Web | Mất kết nối (đã rút Internet) — đó là điểm của phần này: hệ vật lý vẫn tự chạy |
 
 ### Màn 10 — Cây vẫn được tưới (garden)
@@ -142,7 +146,7 @@
 
 | Quan sát | Kết quả |
 |---|---|
-| Serial **master_01** | `[GW] MQTT tro lai -> TRA QUYEN dieu phoi cho backend` → `mode=ONLINE` |
+| Serial **classroom_a101** (gateway gộp) | `[GW] MQTT tro lai -> TRA QUYEN dieu phoi cho backend` → `mode=ONLINE` |
 | Các board Serial | `Da ket noi EMQX` lần nữa; event hàng đợi được publish bù |
 | Web — Smart Parking | Xuất hiện **dòng vào bãi đã quẹt lúc mất mạng**, **đúng giờ gốc** (event_time ghi lúc quẹt) |
 | Web — Trung tâm Cảnh báo | Có alert **PARKING_FLAME / PARKING_SAFE** đã phát sinh khi offline (gateway bù lên với `source: espnow-gateway`) |

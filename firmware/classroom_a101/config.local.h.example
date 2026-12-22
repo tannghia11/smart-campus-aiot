@@ -1,16 +1,25 @@
+// Copy file nay thanh config.local.h roi dien WiFi/MQTT that (giong cac board khac).
+// LUU Y: WiFi phai 2.4GHz va cac board dung CHUNG router de ESP-NOW hoat dong khi mat Internet.
 #ifndef CLASSROOM_CONFIG_LOCAL_H
 #define CLASSROOM_CONFIG_LOCAL_H
 
-#define WIFI_SSID "YOUR_WIFI_SSID"
-#define WIFI_PASSWORD "YOUR_WIFI_PASSWORD"
+#define WIFI_SSID          "HCMUS-STUDENT"
+#define WIFI_PASSWORD      "ilovehcmus"
 
-#define MQTT_HOST "o0057f6f.ala.us-east-1.emqxsl.com"
-#define MQTT_PORT 8883
-#define MQTT_USE_TLS 1
-#define MQTT_USER "campus-master"
-#define MQTT_PASS "YOUR_EMQX_PASSWORD"
-#define MQTT_ROOT_CA ""
+#define MQTT_HOST          "o0057f6f.ala.us-east-1.emqxsl.com"
+#define MQTT_PORT          8883
+#define MQTT_USER          "campus-master"
+#define MQTT_PASS          "123456"
+#define MQTT_USE_TLS       1
 
-#define SHARED_MASTER 1
+// Bang node ESP-NOW (MAC) cho gateway master gop vao board classroom
+// (KHONG gom chinh classroom - no la master). MAC lay tu Serial [SYS] ... mac=... cua tung board.
+#define PEER_COUNT 4
+static const EspnowPeer PEERS[PEER_COUNT] = {
+  { "garden-01",  {0x14, 0xC1, 0x9F, 0x2B, 0x38, 0xE8} },
+  { "parking-01", {0x30, 0x76, 0xF5, 0x90, 0xC9, 0x4C} },
+  { "parking-02", {0x30, 0x76, 0xF5, 0x92, 0x7E, 0x00} },
+  { "pool-01",    {0x68, 0x9D, 0xD2, 0xC1, 0x58, 0x4C} },
+};
 
-#endif
+#endif  // CLASSROOM_CONFIG_LOCAL_H

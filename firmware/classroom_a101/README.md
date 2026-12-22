@@ -70,6 +70,18 @@ Chon board **ESP32 Dev Module**, Upload speed 921600, Flash 4MB.
   KHONG gui cac truong nay nen khong the ghi de noi dung vua set tu Dashboard.
 - `temp`/`humidity` tren OLED chi lay tu Master (web/DB); node khong con cam bien DHT22.
 
+## Gateway master gop vao board nay (GATEWAY_ON_BOARD 1)
+
+- `config.h` bat `GATEWAY_ON_BOARD 1`: board vừa là node phòng học **vừa là gateway master**
+  (thay cho `firmware/master_01` khi chỉ có 5 board vật lý).
+- `gateway_master.cpp/.h` (port từ master_01): heartbeat `master` 6s + ESP-NOW điều phối
+  offline: rules tưới garden, mirror còi cháy → parking-01, gửi bù alert khi có mạng lại.
+- Bảng `PEERS` (4 node: garden-01, parking-01, parking-02, pool-01) khai trong
+  `config.local.h` (không gồm classroom). **Không nạp `firmware/master_01`** khi gộp.
+- Muốn quay lại 2 board riêng: đặt `#define GATEWAY_ON_BOARD 0` trong `config.local.h`,
+  nạp lại classroom, rồi nạp `firmware/master_01` như cũ.
+- Trên web, node `master` và `classroom_a101` sẽ cùng IP/MAC (cùng 1 chip) — bình thường.
+
 ## Luu y
 
 - MQ135: chi so 0-100 la **chi so tuong doi** (da chuan hoa ADC), khong phai ppm.

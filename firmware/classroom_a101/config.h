@@ -1,6 +1,7 @@
 #ifndef CLASSROOM_CONFIG_H
 #define CLASSROOM_CONFIG_H
 
+#include "espnow_protocol.h"   // EspnowPeer cho bang PEERS (phai TRUOC config.local.h)
 #if __has_include("config.local.h")
 #include "config.local.h"
 #endif
@@ -66,6 +67,62 @@
 // "master" - neu bat ca 2 se co 2 nguon cung node_id "master" ghi de nhau
 // (xem PROMPT_MASTER_ESPNOW_HYBRID.md Buoc 3, docs/KIEN_TRUC_KET_NOI.md 5.1)
 #define SHARED_MASTER      0
+#endif
+
+// ----------------------- GATEWAY MASTER GOP VAO BOARD NAY -----------------------
+// 1 = board classroom vua la node phong hoc vua lam gateway master (thay cho
+//     firmware/master_01). Khi do KHONG nap master_01 rieng nua.
+// 0 = chi lam node classroom, gateway la board master_01 rieng.
+#ifndef GATEWAY_ON_BOARD
+#define GATEWAY_ON_BOARD   1
+#endif
+
+// Bang node ESP-NOW (MAC) khai trong config.local.h - KHONG gom chinh classroom
+// (vi classroom la master). Vi du:
+//   #define PEER_COUNT 4
+//   static const EspnowPeer PEERS[PEER_COUNT] = {
+//     { "garden-01",  {0x14,0xC1,0x9F,0x2B,0x38,0xE8} },
+//     { "parking-01", {0x30,0x76,0xF5,0x90,0xC9,0x4C} },
+//     { "parking-02", {0x30,0x76,0xF5,0x92,0x7E,0x00} },
+//     { "pool-01",    {0x68,0x9D,0xD2,0xC1,0x58,0x4C} },
+//   };
+#ifndef PEER_COUNT
+#define PEER_COUNT         0
+#endif
+#if PEER_COUNT == 0 && GATEWAY_ON_BOARD
+#warning "classroom_a101: chua khai PEERS trong config.local.h - gateway se khong dieu khien duoc node nao khi offline"
+#undef PEER_COUNT
+#define PEER_COUNT 1
+static const EspnowPeer PEERS[PEER_COUNT] = { { "chua-cau-hinh", {0,0,0,0,0,0} } };
+#endif
+
+// Chu ky / nguong gateway (giong firmware/master_01)
+#ifndef OFFLINE_AFTER_MS
+#define OFFLINE_AFTER_MS        30000UL  // mat MQTT >= 30s -> vao che do offline
+#endif
+#ifndef ESPNOW_POLL_MS
+#define ESPNOW_POLL_MS          10000UL  // che do offline: GET_STATE moi node moi 10s
+#endif
+#ifndef ESPNOW_SEND_TIMEOUT_MS
+#define ESPNOW_SEND_TIMEOUT_MS  2000UL
+#endif
+#ifndef GATEWAY_AUTO_IRRIGATION
+#define GATEWAY_AUTO_IRRIGATION 1
+#endif
+#ifndef GW_SOIL_THRESHOLD
+#define GW_SOIL_THRESHOLD       30.0    // % dat toi thieu de tuoi (rules offline)
+#endif
+#ifndef GW_SOIL_STOP
+#define GW_SOIL_STOP            60.0
+#endif
+#ifndef GW_WATER_MIN
+#define GW_WATER_MIN            25.0
+#endif
+#ifndef GW_PUMP_DURATION_S
+#define GW_PUMP_DURATION_S      60
+#endif
+#ifndef GW_PUMP_COOLDOWN_MS
+#define GW_PUMP_COOLDOWN_MS     300000UL
 #endif
 
 // ----------------------- Chan cam bien / thiet bi (ESP32 DevKit) -----------------------
