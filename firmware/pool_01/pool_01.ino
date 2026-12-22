@@ -82,7 +82,8 @@ const float HYSTERESIS_CM = 0.20f;      // Vùng trễ chống bật/tắt liên
 WiFiClientSecure espClient;
 PubSubClient mqttClient(espClient);
 unsigned long lastHbAt = 0, lastShowerPub = 0;
-int lastShowerSent = -1;        // -1 = chua gui lan nao
+int lastShowerSent = -1;        // -1 = chua gui lan nao (giu ten cu)
+int lastPersonSent = -1, lastSprayerSent = -1, lastModeSent = -1;  // throttle dung: so voi gia tri da gui
 bool entryPublished = false;    // chi gui 1 entry moi lan mo cua (khi E3F mo)
 
 Servo servoGate;
@@ -420,7 +421,7 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     resetPidState();
     currentMotor1 = (state == "on") ? 1 : 0;
     digitalWrite(pin_Relay_Pump, currentMotor1 ? RELAY_ON : RELAY_OFF);
-    lastShowerSent = -1;                     // ep gui trang thai moi len web
+    lastShowerSent = -1; lastPersonSent = lastSprayerSent = lastModeSent = -1;  // ep gui lai trang thai
     needOledRefresh = true;
     Serial.printf("[CTRL] Web dieu khien voi sen: %s (MANUAL)\n", state.c_str());
   }
@@ -515,9 +516,12 @@ void publishPoolEntry() {
 void publishShower(bool force) {
   if (!mqttClient.connected()) return;
   int person = (digitalRead(pin_E18_Shower) == LOW) ? 1 : 0;
-  if (!force && person == lastShowerSent && currentMotor1 == (lastPwmOut > 0 ? 1 : 0) && millis() - lastShowerPub < 30000UL) {
-    return;
-  }
+  int sprayer = currentMotor1 ? 1 : 0;
+  int mode = manualMode ? 1 : 0;
+  bool changed = (person != lastPersonSent) || (sprayer != lastSprayerSent) || (mode != lastModeSent);
+  // Chi gui khi co thay doi that, hoac dinh ky 30s (sua loi so sanh cu -> spam moi vong loop)
+  if (!force && !changed && millis() - lastShowerPub < 30000UL) return;
+  lastPersonSent = person; lastSprayerSent = sprayer; lastModeSent = mode;
   lastShowerSent = person;
   lastShowerPub = millis();
   StaticJsonDocument<420> d;
@@ -557,7 +561,7 @@ void maintainNetwork(unsigned long now) {
         publishRegister();
         publishHeartbeat();
         lastHbAt = now;
-        lastShowerSent = -1;
+        lastShowerSent = -1; lastPersonSent = lastSprayerSent = lastModeSent = -1;
         flushPendingQueue();                 // gui bu entry da luu khi mat mang
         needImmediatePublish = true;
         needOledRefresh = true;
@@ -719,7 +723,7 @@ void loop() {
         servoGate.write(currentServoAngle);
         lastState_Gate = HIGH;
         needImmediatePublish = true;
-        lastShowerSent = -1;               // cap nhat trang thai cua ho sau khi dong
+        lastShowerSent = -1; lastPersonSent = lastSprayerSent = lastModeSent = -1;  // cap nhat lai trang thai
       }
     }
 

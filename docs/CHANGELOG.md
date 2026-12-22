@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-22] - Sua pool-01 spam MQTT (154 ban tin/20s) lam nghen broker/backend
+
+### [Sua]
+- `firmware/pool_01/pool_01.ino` `publishShower()`: điều kiện throttle cũ so
+  `currentMotor1 == (lastPwmOut > 0)` và `lastShowerSent` → khi vòi sen bật tay (motor1=1
+  trong khi PWM=0) điều kiện luôn sai → gửi `campus/pool/shower` **mỗi vòng loop**
+  (đo được 154 tin/20 giây) làm nghẽn EMQX/Render, ảnh hưởng heartbeat các node khác.
+  Nay lưu riêng `lastPersonSent / lastSprayerSent / lastModeSent`: chỉ gửi khi **có thay
+  đổi thật** hoặc định kỳ 30s (và khi `force`). Các chỗ reset cờ cũng đặt lại 3 biến này.
+
+### [Chan doan them (bắt MQTT 20s)]
+- Bản tin sống hiện tại: gateway heartbeat 6s ✓, garden-01 heartbeat 6s + data 10s ✓,
+  pool-01 heartbeat + (trước khi sửa) shower spam ✗ → sau khi nạp lại pool_01 hết spam.
+- **parking-01, parking-02, classroom_a101 không gửi bản tin sống nào trong lúc đo**
+  (board đang tắt/mất WiFi/đang nạp) → cần kiểm tra nguồn & Serial các board này.
+
+---
+
 ## [2026-12-22] - Het nhay loan online/offline: bo retained replay + dung gio backend nhan
 
 ### [Sua] (goc re cua "online nhay ngau nhien")
