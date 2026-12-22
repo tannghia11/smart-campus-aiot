@@ -5,6 +5,41 @@
 
 ---
 
+## [2026-12-22] - Tich hop firmware team: parking-01 (RFID), parking-02 (chay/khi), pool-01 (PID)
+
+### [Them]
+- `firmware/parking_01/` — từ `team/parking_esp_2` (**giữ nguyên chân + toàn bộ kịch bản**:
+  LCD 20x4 3 màn, MFRC522, IR vào/ra, LDR 5 mức, LED đỏ/xanh, còi, nút ngắt, NVS, giờ VN).
+  Thay ThingsBoard → **MQTT EMQX TLS 8883**; publish `campus/parking/register`,
+  `campus/nodes/parking-01/status` (heartbeat 10s retained), `campus/parking/entry|exit`
+  đúng payload backend (`rfid_uid, plate_number, event_time ISO giờ VN, barrier,
+  auth_result, match_type, note`), alert `PARKING_UNKNOWN_CARD` / `PARKING_FULL` /
+  `PARKING_LIGHT`; subscribe `campus/control/parking-01` (`cmd:gate open|closed|deny` →
+  LED + còi 3s). Kèm README + WIRING.
+- `firmware/parking_02/` — từ `team/parking_esp_1` (cảnh báo cháy/khí: TFT ILI9341, DHT11,
+  MQ-2, lửa, còi — giữ nguyên). Thêm WiFi/MQTT EMQX: register, heartbeat 10s retained,
+  alert khi trạng thái **đổi**: `PARKING_FLAME`, `PARKING_GAS_LEAK`, `PARKING_SAFE`.
+  Kèm README + WIRING.
+- `firmware/pool_01/` — từ `team/code_swimming_pool` (giữ nguyên servo/E3F/E18/relay/
+  HC-SR04/PID/setpoint+nghỉ 3s/4 nút/OLED/RGB). Thay ThingsBoard → EMQX: register,
+  heartbeat 10s retained, `campus/pool/entry` khi servo mở cửa (chiều cao =
+  **mực nước × `POOL_HEIGHT_SCALE`(10)**, `pool_type` `POOL_TYPE_SENT`), `campus/pool/shower`
+  theo trạng thái đổi + 30s, subscribe `campus/control/pool-01` (`gate open|closed`,
+  `sprayer on|off` → tự chuyển MANUAL). Kèm README + WIRING.
+- `config.h` + `config.local.h.example` cho cả 3 board (WiFi/MQTT EMQX, không hardcode
+  trong .ino nữa — thay mật khẩu ThingsBoard cũ bằng `config.local.h`, đã gitignore).
+- Web (Vercel): trang Smart Parking thêm nút **Làm mới** + ghi chú "gửi tới node parking-01
+  qua MQTT"; trang Smart Swimming Pool thêm nút **Làm mới** + ghi chú quy ước chiều cao
+  HC-SR04 × 10 của firmware pool-01; mô tả trang nhắc node parking-01/02, pool-01.
+
+### [Sua]
+- `docs/TOAN_BO_HE_THONG.md`, `README.md`, `PROGRESS.md`, `DANH_GIA_WEB_VERCEL.md`,
+  `KICH_BAN_DEMO_MASTER_GARDEN.md`: 3 node parking/pool có firmware thật trong repo.
+- Sẵn sàng nạp: `parking-01` (MAC 30:76:f5:90:c9:4c), `parking-02` (30:76:f5:92:7e:00),
+  `pool-01` (68:9D:D2:C1:58:4C).
+
+---
+
 ## [2026-12-22] - Prompt tich hop firmware team (parking x2 + pool)
 
 ### [Them]

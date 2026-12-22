@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Droplets, PersonStanding, Waves } from 'lucide-react';
+import { Droplets, PersonStanding, RefreshCw, Waves } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -91,8 +91,16 @@ export function SwimmingPoolClient() {
     <>
       <PageHeader
         title="Smart Swimming Pool"
-        description="Kiểm tra chiều cao, điều khiển cửa hồ và hệ thống tắm tráng tự động."
-        action={<ReadOnlyBadge />}
+        description="Kiểm tra chiều cao (node pool-01), điều khiển cửa hồ và hệ thống tắm tráng tự động."
+        action={
+          <>
+            <ReadOnlyBadge />
+            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+              <RefreshCw className="h-4 w-4" />
+              Làm mới
+            </Button>
+          </>
+        }
       />
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
@@ -115,6 +123,9 @@ export function SwimmingPoolClient() {
                 </p>
                 <p className="text-xs text-slate-500 dark:text-slate-400">
                   Khu vực gần nhất: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'Chưa có'}
+                </p>
+                <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">
+                  Cảm biến siêu âm HC-SR04 trong bình · quy ước firmware pool-01: chiều cao gửi lên = mực nước × 10
                 </p>
               </div>
             </div>

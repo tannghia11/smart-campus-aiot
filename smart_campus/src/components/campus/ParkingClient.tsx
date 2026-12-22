@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Ban, CarFront, LockKeyhole, UnlockKeyhole } from 'lucide-react';
+import { Ban, CarFront, LockKeyhole, RefreshCw, UnlockKeyhole } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -85,8 +85,16 @@ export function ParkingClient() {
     <>
       <PageHeader
         title="Smart Parking"
-        description="Giám sát barie, nhận diện khuôn mặt/biển số và lịch sử xe ra vào."
-        action={<ReadOnlyBadge />}
+        description="Giám sát barie (node parking-01 / parking-02), nhận diện thẻ RFID và lịch sử xe ra vào."
+        action={
+          <>
+            <ReadOnlyBadge />
+            <Button size="sm" variant="outline" onClick={() => void query.refetch()}>
+              <RefreshCw className="h-4 w-4" />
+              Làm mới
+            </Button>
+          </>
+        }
       />
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
@@ -127,6 +135,9 @@ export function ParkingClient() {
             <CardTitle className="flex items-center gap-2">
               <CarFront className="h-4 w-4 text-[#111111]" />
               Barie &amp; công suất bãi
+              <span className="ml-2 normal-case tracking-normal text-[11px] font-semibold text-[#6B6455]">
+                gửi tới node parking-01 qua MQTT
+              </span>
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">

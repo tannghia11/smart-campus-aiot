@@ -162,8 +162,7 @@
 
 ## 5. Chức năng còn thiếu (đối chiếu firmware/hệ thống hiện có)
 
-1. **Quạt thông gió (Garden)** — firmware v1.2.1 gửi `fan_state/fan_reason`; web + DB chưa có
-   → thêm cột DB + map backend + thẻ trạng thái & nút bật/tắt quạt (`cmd:"fan"`).
+1. ~~Quạt thông gió (Garden)~~ **ĐÃ LÀM**: cột DB `fan_state/fan_reason` + API + badge & nút Bật/Tắt quạt trên trang Garden.
 2. **Nút Tắt bơm** ở Garden (hiện chỉ "Bật máy bơm").
 3. **Trang chi tiết node** (bấm vào 1 node ở Master → drawer: firmware, IP, MAC, RSSI,
    last_seen, lịch sử lệnh của node, nút lệnh nhanh reboot).

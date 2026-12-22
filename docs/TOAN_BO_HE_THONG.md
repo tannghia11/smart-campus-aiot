@@ -129,7 +129,9 @@
 | **garden-01** (ESP32-S3-WROOM-1 N16R8) | `firmware/garden_01/` **v1.2.1** | Node vườn: MQTT + **ESP-NOW nhận lệnh gateway** | Đất GPIO1, nước GPIO2, DHT(11/22) GPIO14, relay bơm 21, **relay quạt 11**, IR 38, nút LCD 39, nút bơm 40, LCD I2C 41/42, buzzer thụ động 47 (LEDC), LED báo quạt 48. Bỏ cảm biến ánh sáng BH1750 |
 | **master_01** (ESP32 hoặc S3) | `firmware/master_01/` **v1.0.0** | Gateway: online = heartbeat `master` + quan sát; offline = điều phối ESP-NOW (bảng `PEERS` theo MAC) | Không cảm biến; cấu hình WiFi/MQTT + MAC node trong `config.local.h` |
 | **classroom_a101** (ESP32 DevKit) | `firmware/classroom_a101/` **v2.2.0** | Node phòng A101: OLED, cảm biến, đèn/quạt/cửa, voice | **`SHARED_MASTER 0`** (đã tắt vai trò heartbeat master giả — nhường cho master_01) |
-| parking-01, parking-02, pool-01 | chưa có trong repo (nhóm phần cứng khác) | Hiện là placeholder offline trên web; hợp đồng MQTT sẵn sàng ở `docs/MQTT_TOPICS.md` | thêm node = nạp firmware + đúng topic (xem `docs/KICH_BAN_DEMO_MASTER_GARDEN.md` §3.2) |
+| **parking-01** (ESP32) | `firmware/parking_01/` **v2.1.0** | Node bãi xe RFID: MFRC522, LCD 20x4 3 màn, IR vào/ra 34/35, LDR 32, LED đỏ 16/xanh 15, còi 4, nút 21, NVS, giờ VN | MQTT EMQX: `campus/parking/entry|exit|alert`, `campus/control/parking-01` (`cmd:gate`). MAC 30:76:f5:90:c9:4c |
+| **parking-02** (ESP32) | `firmware/parking_02/` **v2.1.0** | Node cảnh báo cháy/khí: TFT ILI9341, DHT11 14, MQ-2 34, cảm biến lửa 35, còi 25 | MQTT EMQX: heartbeat + `campus/parking/alert` (`PARKING_FLAME`, `PARKING_GAS_LEAK`, `PARKING_SAFE`). MAC 30:76:f5:92:7e:00 |
+| **pool-01** (ESP32-S3) | `firmware/pool_01/` **v2.1.0** | Node hồ bơi PID: servo cổng 7, E3F 4, E18 5, relay vòi sen 6, HC-SR04 15/16, PWM R385 17, OLED 8/9, 4 nút 10–13 | MQTT EMQX: `campus/pool/entry` (chiều cao = mực nước × 10), `campus/pool/shower`, `campus/control/pool-01` (`gate`, `sprayer`), register/heartbeat. MAC 68:9D:D2:C1:58:4C |
 | garden-02, expansion-01 | placeholder (chưa có thiết bị) | — | — |
 
 **Thông số thực tế đang chạy (21/12/2026)**
@@ -353,7 +355,7 @@ KPI strip, 5 khối Parking/Pool/Garden/Classroom/Nodes, bảng lịch sử, th�
 
 ## 10. Giới hạn hiện tại & việc còn lại
 
-- **Node parking-01/02, pool-01** chưa có firmware thật trong repo → web hiển thị placeholder offline cùng dữ liệu mẫu cũ (29-11).
+- Node parking-01/02, pool-01 **đã có firmware tích hợp** (`firmware/parking_01|02`, `firmware/pool_01`) — cần nạp + đăng ký RFID thẻ thật trong web Hồ sơ; ghi chú quy ước chiều cao hồ = mực nước HC-SR04 × 10 (cấu hình `POOL_HEIGHT_SCALE`).
 - **Dữ liệu cũ trong DB** còn một số tên/khoa người không dấu, môn học A101 = "ntn", node placeholder; có thể chuẩn hoá thêm.
 - **Garden**: cần nạp firmware v1.2.1 + node online để web có `fan_state` (quạt) thật; WiFi hiện yếu (RSSI ~ -81…-94) nên hay rớt → đặt gần router hơn.
 - **Bảo mật production**: đổi mật khẩu admin/EMQX, dán CA EMQX vào `MQTT_ROOT_CA` (thay `setInsecure()`), đặt `NEXT_PUBLIC_DEMO_MODE` không bật, xoay `AUTH_JWT_SECRET`, giới hạn IP allowlist TiDB.
