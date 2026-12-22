@@ -358,6 +358,7 @@ KPI strip, 5 khối Parking/Pool/Garden/Classroom/Nodes, bảng lịch sử, th�
 | `docs/KIEN_TRUC_HE_THONG.md` · `KIEN_TRUC_KET_NOI.md` | Kiến trúc, luồng dữ liệu, master/ESP-NOW |
 | `docs/MQTT_TOPICS.md` | Hợp đồng 19 topic + mục 11 ESP-NOW fallback |
 | `docs/API.md` | REST API cho dashboard |
+| `docs/KICH_BAN_DEMO_6_BOARD.md` | **Kịch bản demo 6 board** (online + offline ESP-NOW) |
 | `docs/HUONG_DAN_VAN_HANH_GARDEN.md` · `KICH_BAN_DEMO_MASTER_GARDEN.md` · `KICH_BAN_DEMO_GARDEN.md` | Vận hành vườn & kịch bản demo theo thứ tự |
 | `PROMPT_MASTER_ESPNOW_HYBRID.md` · `PROMPT_DEMO_THEO_TU_TU.md` · `PROMPT_UI_PRO_VERCEL.md` | Prompt từng bước (triển khai lai, demo, nâng cấp UI) |
 | `docs/DANH_GIA_WEB_VERCEL.md` · `VIEC_SAU_KHI_PUSH.md` · `CHANGELOG.md` · `PROGRESS.md` | Đánh giá web, checklist sau push (A1–A6), nhật ký thay đổi, tiến độ |

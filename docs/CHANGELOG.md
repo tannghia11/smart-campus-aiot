@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-22] - Kich ban demo 6 board
+
+### [Them]
+- `docs/KICH_BAN_DEMO_6_BOARD.md`: kịch bản demo ~20 phút cho **6 board** — Phần A có
+  Internet (13 màn: Tổng quan 6/6 · Garden cảm biến/quạt/bơm · Classroom OLED/voice ·
+  Parking 2 node RFID + barie · Parking-02 cháy/khí · Pool PID + điều khiển web ·
+  AI bong bóng · Cảnh báo/Cấu hình/Master) và Phần B mất Internet (gateway ESP-NOW
+  5 peer: tưới garden, báo cháy mirror, lưu sự kiện, gửi bù khi có mạng); checklist
+  bằng chứng + bảng xử lý nhanh sự cố.
+
+---
+
 ## [2026-12-22] - Tong quan: dung 6 thiet bi ESP32 (bo node placeholder garden-02/expansion-01)
 
 ### [Sua]
