@@ -90,7 +90,10 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
 
 
 def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
-    """Trang thai cua chinh Master (retained) - dung cho giam sat."""
+    """Trang thai gateway master (retained). Bo qua heartbeat do chinh backend phat
+    (source=backend) - chi tin heartbeat that tu board gateway ESP (master_01)."""
+    if str(data.get("source") or "").lower() == "backend":
+        return
     seen_at = _seen_at(data.get("timestamp"))
     status = str(data.get("status") or "online")
     if (now() - seen_at).total_seconds() > ctx.settings.node_offline_seconds:
@@ -99,7 +102,7 @@ def handle_master_status(ctx: AppContext, db: Session, data: dict) -> None:
         db,
         "master",
         role="master",
-        name=str(data.get("node_id") or "Smart Campus Master"),
+        name=str(data.get("name") or data.get("node_id") or "Smart Campus Master"),
         ip_address=data.get("ip"),
         firmware=data.get("firmware"),
         uptime_seconds=data.get("uptime"),

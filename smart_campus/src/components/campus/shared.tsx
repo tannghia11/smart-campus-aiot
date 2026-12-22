@@ -130,6 +130,20 @@ export function formatTimeHM(value: string | null | undefined): string {
   }).format(date);
 }
 
+/** Thoi gian tuong doi: "vua xong", "3 phut truoc", "2 gio truoc"... (theo gio VN) */
+export function formatAgo(value: string | null | undefined): string {
+  if (!value) return 'chưa từng kết nối';
+  const date = parseServerDate(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const sec = Math.round((Date.now() - date.getTime()) / 1000);
+  if (sec < 60) return 'vừa xong';
+  const min = Math.round(sec / 60);
+  if (min < 60) return `${min} phút trước`;
+  const hr = Math.round(min / 60);
+  if (hr < 24) return `${hr} giờ trước`;
+  return `${Math.round(hr / 24)} ngày trước`;
+}
+
 /** Dung luong byte -> B/KB/MB */
 export function formatBytes(bytes: number | null | undefined): string {
   if (bytes === null || bytes === undefined || Number.isNaN(bytes)) return '—';

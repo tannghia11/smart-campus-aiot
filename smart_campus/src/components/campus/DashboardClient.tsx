@@ -11,6 +11,7 @@ import {
   ModuleError,
   ModuleLoading,
   StatCard,
+  formatAgo,
   formatDate,
   formatValue,
 } from '@/components/campus/shared';
@@ -177,7 +178,7 @@ export function DashboardClient({
                   <div>
                     <p className="text-sm font-medium">{node?.name ?? id}</p>
                     <p className="text-xs text-slate-500 dark:text-slate-400">
-                      {node?.location ?? 'Chưa đăng ký'} • RSSI {formatValue(node?.rssi)}
+                      {node?.location ?? 'Chưa đăng ký'} • RSSI {formatValue(node?.rssi)} • {formatAgo(node?.last_seen)}
                     </p>
                   </div>
                   <Badge tone={online ? 'green' : 'red'}>{online ? 'Online' : 'Offline'}</Badge>

@@ -13,6 +13,7 @@ import {
   ModuleLoading,
   ReadOnlyBadge,
   SectionTitle,
+  formatAgo,
   formatDate,
   formatValue,
   useCampusQuery,
@@ -179,7 +180,7 @@ export function ParkingClient() {
                     </span>
                     <span>FW {node?.firmware || '—'}</span>
                     <span>RSSI {node?.rssi != null ? `${node.rssi} dBm` : '—'}</span>
-                    <span>Cập nhật: {node?.last_seen ? formatDate(node.last_seen) : '—'}</span>
+                    <span>Cập nhật: {node?.last_seen ? `${formatDate(node.last_seen)} (${formatAgo(node.last_seen)})` : '—'}</span>
                   </div>
                 </div>
               );

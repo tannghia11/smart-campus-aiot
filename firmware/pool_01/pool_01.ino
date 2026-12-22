@@ -8,6 +8,7 @@
 #include <Adafruit_SSD1306.h>
 #include <ArduinoJson.h>
 #include "config.h"
+#include <time.h>
 #include "espnow_link.h"
 
 // ---- Smart Campus MQTT contract ----
@@ -446,6 +447,7 @@ void publishHeartbeat() {
   d["ip"] = WiFi.localIP().toString(); d["mac"] = WiFi.macAddress();
   d["rssi"] = WiFi.RSSI();
   d["uptime"] = millis() / 1000UL; d["free_heap"] = ESP.getFreeHeap();
+  d["timestamp"] = (uint32_t)time(nullptr);
   String p; serializeJson(d, p);
   mqttClient.publish(TOPIC_STATUS, p.c_str(), true);
 }

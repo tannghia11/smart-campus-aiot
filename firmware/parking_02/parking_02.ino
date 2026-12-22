@@ -9,6 +9,7 @@
 #include <WiFiClientSecure.h>
 #include <PubSubClient.h>
 #include "config.h"
+#include <time.h>
 #include "espnow_link.h"
 
 // Bien trang thai dung chung voi espnow_link.cpp (tra state cho gateway)
@@ -164,10 +165,11 @@ void publishHeartbeat() {
   snprintf(buf, sizeof(buf),
            "{\"node_id\":\"%s\",\"name\":\"%s\",\"role\":\"parking\",\"status\":\"online\","
            "\"firmware\":\"%s\",\"ip\":\"%s\",\"mac\":\"%s\",\"rssi\":%d,"
-           "\"uptime\":%lu,\"free_heap\":%lu}",
+           "\"uptime\":%lu,\"free_heap\":%lu,\"timestamp\":%lu}",
            NODE_ID, NODE_NAME, FIRMWARE_VERSION,
            WiFi.localIP().toString().c_str(), WiFi.macAddress().c_str(),
-           (int)WiFi.RSSI(), (unsigned long)(millis() / 1000UL), (unsigned long)ESP.getFreeHeap());
+           (int)WiFi.RSSI(), (unsigned long)(millis() / 1000UL), (unsigned long)ESP.getFreeHeap(),
+           (unsigned long)time(nullptr));
   mqtt.publish(TOPIC_STATUS, buf, true);
 }
 

@@ -361,6 +361,7 @@ void publishHeartbeat() {
   d["ip"] = WiFi.localIP().toString(); d["mac"] = WiFi.macAddress();
   d["rssi"] = WiFi.RSSI();
   d["uptime"] = millis() / 1000UL; d["free_heap"] = ESP.getFreeHeap();
+  d["timestamp"] = (uint32_t)time(nullptr);   // de backend tinh offline dung sau khi replay retained
   String p; serializeJson(d, p);
   mqtt.publish(TOPIC_STATUS, p.c_str(), true);
 }

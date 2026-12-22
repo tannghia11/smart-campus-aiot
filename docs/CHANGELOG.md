@@ -5,6 +5,30 @@
 
 ---
 
+## [2026-12-22] - Sua trang thai online sai tren web (master online ao + timestamp heartbeat)
+
+### [Sua]
+- **`master` online ảo**: backend tự publish `campus/system/status` lúc connect MQTT
+  (`node_id:"master", status:"online"`) → bị chính handler `handle_master_status` ghi
+  đè node master thành online mãi, còn watchdog lại **bỏ qua role master**.
+  Nay: heartbeat backend có `source:"backend"` và `handle_master_status` **bỏ qua** message
+  đó → node `master` chỉ online theo heartbeat thật của board gateway `master_01`;
+  `check_offline_nodes` **bao gồm cả master** → gateway mất điện/offline sau 90s sẽ
+  chuyển Ngoại tuyến + alert. `name` node lấy từ payload gateway ("Smart Campus Master Gateway").
+- **Heartbeat parking-01, parking-02, pool-01** thêm trường `timestamp` (epoch) → khi
+  broker replay retained heartbeat cũ sau khi backend restart, backend tính đúng tuổi
+  (không "online giả" 90s). garden/classroom/gateway đã có sẵn.
+- **Web**: `formatAgo()` mới — Trang Tổng quan (danh sách 6 thiết bị) và card node ở
+  Smart Parking hiện thêm "vừa xong / 3 phút trước / 2 giờ trước" để thấy ngay lần
+  cập nhật cuối, dễ phân biệt board đang tắt thật hay chỉ chậm heartbeat.
+
+### [Ghi chu]
+- Lúc kiểm tra: chỉ `pool-01` đang gửi heartbeat thật (online); garden-01 (last 06:22),
+  classroom (09:44), parking-01/02 (09:39) ngừng gửi 20 phút–3 giờ trước → offline thật
+  (WiFi các board yếu −74…−90 dBm). Cần nạp firmware mới (timestamp) + bật lại các board.
+
+---
+
 ## [2026-12-22] - Kich ban demo 6 board
 
 ### [Them]

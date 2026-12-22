@@ -101,6 +101,7 @@ class MQTTBus:
                     "node_id": "master",
                     "role": "master",
                     "status": "offline",
+                    "source": "backend",
                     "timestamp": _now().isoformat(timespec="seconds"),
                 },
                 ensure_ascii=False,
@@ -150,6 +151,7 @@ class MQTTBus:
                     "node_id": "master",
                     "role": "master",
                     "status": "offline",
+                    "source": "backend",
                     "timestamp": _now().isoformat(timespec="seconds"),
                 },
                 retain=True,
@@ -182,6 +184,7 @@ class MQTTBus:
                 "node_id": "master",
                 "role": "master",
                 "status": "online",
+                "source": "backend",   # backend tu heartbeat - khong phai gateway ESP
                 "timestamp": _now().isoformat(timespec="seconds"),
             },
             retain=True,

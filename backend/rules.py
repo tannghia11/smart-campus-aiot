@@ -221,7 +221,7 @@ def check_offline_nodes(ctx: AppContext, db: Session) -> list[str]:
     """Tra ve danh sach node vua chuyen sang offline (canh bao 1 lan)."""
     s = ctx.settings
     changed: list[str] = []
-    nodes = db.execute(select(Node).where(Node.role != "master")).scalars().all()
+    nodes = db.execute(select(Node)).scalars().all()
     for node in nodes:
         if node.status == "offline":
             continue
