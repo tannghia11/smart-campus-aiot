@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-22] - Prompt tich hop firmware team (parking x2 + pool)
+
+### [Them]
+- `PROMPT_TICH_HOP_TEAM_FIRMWARE.md`: prompt 8 bước tích hợp 3 firmware nhóm
+  (`team/parking_esp_1` = cảnh báo cháy → **parking-02**, `team/parking_esp_2` = RFID
+  bãi xe → **parking-01**, `team/code_swimming_pool` = hồ bơi PID → **pool-01**) vào
+  hệ thống: giữ 100% chân & kịch bản gốc, chỉ thêm MQTT EMQX Cloud + đúng hợp đồng
+  web (entry/exit/alert/heartbeat/control), quy ước chiều cao hồ = mực nước × 10,
+  checklist nghiệm thu từng kịch bản + tài liệu.
+
+---
+
 ## [2026-12-21] - Tai lieu tong hop toan bo he thong
 
 ### [Them]
