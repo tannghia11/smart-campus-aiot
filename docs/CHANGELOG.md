@@ -5,6 +5,30 @@
 
 ---
 
+## [2026-12-22] - Fast-push truc tiep tu payload tho: web doi trang thai < 0.3s
+
+### [Backend] (push WS NGAY truoc khi ghi DB)
+- `handlers/system.py` `handle_node_status`: push `node.status` (fast=True) truoc `upsert_node`;
+  bo push trung sau commit.
+- `handlers/garden.py` `handle_garden_data`: push `garden.reading` fast ngay sau khi parse
+  payload (truoc `get_garden_config`/DB); ban day du sau commit vẫn giữ để đồng bộ lịch sử.
+- `handlers/classroom.py` `handle_classroom_data`: push `classroom.update` fast với các
+  trường telemetry (light/fan/door/presence/flame/air…) trước khi ghi DB.
+- `handlers/pool.py` `handle_pool_shower`: push `pool.shower` fast trước khi ghi DB.
+
+### [Web] `useCampusWebSocket.ts`
+- Thêm patcher cache trực tiếp: `patchClassroomCache` (merge field vào dashboard.classroom
+  + classroom.state), `patchGardenCache` (cập nhật `latest` của zone + pump/mode trong
+  dashboard.garden + garden.summary), `patchPoolCache` (sprayer_state/person_detected).
+- Quy tắc: event **fast** → chỉ vá cache (hiện ngay); event **đầy đủ sau DB** → vá + refetch
+  để đồng bộ bảng/lịch sử (debounce 250ms).
+
+### [Firmware]
+- `garden_01/garden_logic.cpp` + `classroom_a101/classroom_logic.cpp`: publish telemetry ngay
+  khi trạng thái đổi (IR/presence/flame/relay/cửa/bơm/quạt) — chống trùng 500ms.
+
+---
+
 ## [2026-12-22] - Fix do tre 5-10s: tach luong xu ly MQTT + firmware gui telemetry ngay khi doi
 
 ### [Chan doan do truc tiep MQTT vs WebSocket 40s]

@@ -94,6 +94,26 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
 
     recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
 
+    # FAST-PUSH: telemetry len web NGAY (DB ghi xong ~1s sau se push ban day du)
+    ctx.push(
+        "garden.reading",
+        {
+            "node_id": node_id,
+            "zone_name": str(data.get("zone") or "Vườn 01"),
+            "mode": str(data.get("pump_mode") or "").lower(),
+            **reading,
+            "pump_state": str(data.get("pump_state") or "off").lower(),
+            "ir_detected": ir_detected,
+            "fan_state": fan_state,
+            "fan_reason": fan_reason,
+            "lcd_line1": lcd_line1,
+            "lcd_line2": lcd_line2,
+            "lcd_page": lcd_page,
+            "recorded_at": iso(recorded_at),
+            "fast": True,
+        },
+    )
+
     cfg = get_garden_config(db, node_id)
     if data.get("pump_mode"):
         cfg.mode = str(data["pump_mode"])

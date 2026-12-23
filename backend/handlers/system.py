@@ -43,6 +43,24 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
     if status != "offline":
         status = "online"
 
+    # FAST-PUSH: day trang thai len web NGAY (truoc khi ghi DB ~0.5-1.5s)
+    ctx.push(
+        "node.status",
+        {
+            "node_id": node_id,
+            "name": data.get("name"),
+            "role": role,
+            "status": status,
+            "ip": data.get("ip"),
+            "rssi": data.get("rssi"),
+            "uptime": data.get("uptime"),
+            "free_heap": data.get("free_heap"),
+            "timestamp": iso(now()),
+            "last_seen": iso(seen_at),
+            "fast": True,
+        },
+    )
+
     upsert_node(
         db,
         node_id,
@@ -76,22 +94,6 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
         except Exception as exc:  # pragma: no cover
             log.warning("Auto-ack offline alert loi: %s", exc)
     db.commit()
-
-    ctx.push(
-        "node.status",
-        {
-            "node_id": node_id,
-            "name": data.get("name"),
-            "role": role,
-            "status": status,
-            "ip": data.get("ip"),
-            "rssi": data.get("rssi"),
-            "uptime": data.get("uptime"),
-            "free_heap": data.get("free_heap"),
-            "timestamp": iso(now()),
-            "last_seen": iso(seen_at),
-        },
-    )
     log.debug("Heartbeat %s (%s) status=%s", node_id, role, status)
 
 

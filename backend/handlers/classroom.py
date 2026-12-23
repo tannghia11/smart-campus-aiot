@@ -240,6 +240,19 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
     if time.monotonic() < _mode_lock_until.get(normalize_room_id(str(room_id)), 0):
         fields.pop("device_mode", None)
 
+    # FAST-PUSH: cap nhat phong hoc len web NGAY (truoc khi ghi DB)
+    if fields:
+        ctx.push(
+            "classroom.update",
+            {
+                "room_id": normalize_room_id(str(room_id)),
+                "node_id": node_id,
+                **fields,
+                "updated_at": iso(now()),
+                "fast": True,
+            },
+        )
+
     row, _ = apply_classroom_update(
         ctx, db, str(room_id), fields, source="mqtt", publish_display=False
     )

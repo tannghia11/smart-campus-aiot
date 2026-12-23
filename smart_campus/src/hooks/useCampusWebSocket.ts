@@ -103,6 +103,125 @@ function applyNodeStatusPatch(queryClient: QueryClient, event: NodeStatusEvent):
   return found;
 }
 
+
+type AnyObj = Record<string, unknown>;
+
+function asObj(v: unknown): AnyObj | null {
+  return v && typeof v === 'object' && !Array.isArray(v) ? (v as AnyObj) : null;
+}
+
+/** classroom.update: merge cac truong telemetry vao cache dashboard + trang Classroom. */
+function patchClassroomCache(queryClient: QueryClient, payload: AnyObj): boolean {
+  const { fast: _fast, ...rest } = payload;
+  if (!Object.keys(rest).length) return false;
+  let hit = false;
+
+  const dash = queryClient.getQueryData<AnyObj>(['campus', 'dashboard']);
+  const dashCls = dash ? asObj(dash.classroom) : null;
+  if (dash && dashCls) {
+    hit = true;
+    queryClient.setQueryData<AnyObj>(['campus', 'dashboard'], {
+      ...dash,
+      classroom: { ...dashCls, ...rest },
+    });
+  }
+
+  const page = queryClient.getQueryData<AnyObj>(['campus', 'classroom']);
+  const pageState = page ? asObj(page.state) : null;
+  if (page && pageState) {
+    hit = true;
+    queryClient.setQueryData<AnyObj>(['campus', 'classroom'], {
+      ...page,
+      state: { ...pageState, ...rest },
+    });
+  }
+  return hit;
+}
+
+/** garden.reading: cap nhat "latest" cua zone trong dashboard + trang Garden. */
+function patchGardenCache(queryClient: QueryClient, payload: AnyObj): boolean {
+  const nodeId = String(payload.node_id ?? '');
+  const latest: AnyObj = {
+    soil_moisture: payload.soil_moisture ?? null,
+    temperature: payload.temperature ?? null,
+    humidity: payload.humidity ?? null,
+    light_intensity: payload.light_intensity ?? null,
+    water_level: payload.water_level ?? null,
+    pump_state: String(payload.pump_state ?? 'off'),
+    ir_detected: payload.ir_detected ?? null,
+    fan_state: payload.fan_state ?? null,
+    fan_reason: payload.fan_reason ?? null,
+    lcd_line1: payload.lcd_line1 ?? null,
+    lcd_line2: payload.lcd_line2 ?? null,
+    lcd_page: payload.lcd_page ?? null,
+    recorded_at: payload.recorded_at ?? null,
+  };
+  let hit = false;
+
+  const patchZones = (summary: AnyObj): AnyObj => {
+    const zonesRaw = Array.isArray(summary.zones) ? (summary.zones as AnyObj[]) : [];
+    if (!zonesRaw.length) return summary;
+    const zones = [...zonesRaw];
+    let idx = zones.findIndex((z) => String(z.node_id ?? '') === nodeId);
+    if (idx < 0) idx = 0;
+    const zone = { ...zones[idx] };
+    const prevLatest = asObj(zone.latest) ?? {};
+    zone.latest = { ...prevLatest, ...latest };
+    if (payload.pump_state) zone.pump_state = String(payload.pump_state);
+    if (payload.mode) zone.mode = String(payload.mode);
+    zones[idx] = zone;
+    hit = true;
+    return { ...summary, zones };
+  };
+
+  const dash = queryClient.getQueryData<AnyObj>(['campus', 'dashboard']);
+  const dashGarden = dash ? asObj(dash.garden) : null;
+  if (dash && dashGarden) {
+    queryClient.setQueryData<AnyObj>(['campus', 'dashboard'], {
+      ...dash,
+      garden: patchZones(dashGarden),
+    });
+  }
+
+  const page = queryClient.getQueryData<AnyObj>(['campus', 'garden']);
+  const pageSummary = page ? asObj(page.summary) : null;
+  if (page && pageSummary) {
+    queryClient.setQueryData<AnyObj>(['campus', 'garden'], {
+      ...page,
+      summary: patchZones(pageSummary),
+    });
+  }
+  return hit;
+}
+
+/** pool.shower: cap nhat voi sen / co nguoi trong dashboard + trang Pool. */
+function patchPoolCache(queryClient: QueryClient, payload: AnyObj): boolean {
+  const sprayer = String(payload.sprayer_state ?? 'off');
+  const person = Boolean(payload.person_detected);
+  let hit = false;
+
+  const dash = queryClient.getQueryData<AnyObj>(['campus', 'dashboard']);
+  const dashPool = dash ? asObj(dash.pool) : null;
+  if (dash && dashPool) {
+    hit = true;
+    queryClient.setQueryData<AnyObj>(['campus', 'dashboard'], {
+      ...dash,
+      pool: { ...dashPool, sprayer_state: sprayer, person_detected: person },
+    });
+  }
+
+  const page = queryClient.getQueryData<AnyObj>(['campus', 'pool']);
+  const pageSummary = page ? asObj(page.summary) : null;
+  if (page && pageSummary) {
+    hit = true;
+    queryClient.setQueryData<AnyObj>(['campus', 'pool'], {
+      ...page,
+      summary: { ...pageSummary, sprayer_state: sprayer, person_detected: person },
+    });
+  }
+  return hit;
+}
+
 type CampusEventHandler = (type: string, payload: Record<string, unknown>) => void;
 const eventHandlers = new Set<CampusEventHandler>();
 
@@ -188,6 +307,26 @@ export function useCampusWebSocket(): { connected: boolean } {
             const data = (record.data ?? {}) as NodeStatusEvent;
             const hit = applyNodeStatusPatch(queryClient, data);
             if (!hit) scheduleInvalidation(['dashboard', 'master']);
+            return;
+          }
+
+          // Telemetry co patcher truc tiep: fast-push (tu payload tho, truoc khi ghi DB)
+          // chi VÁ CACHE -> hien ngay; ban day du sau khi ghi DB moi kich hoat refetch
+          // de dong bo lich su/bang.
+          if (type === 'classroom.update' || type === 'garden.reading' || type === 'pool.shower') {
+            const data = (record.data ?? {}) as AnyObj;
+            const isFast = data.fast === true;
+            let hit = false;
+            if (type === 'classroom.update') hit = patchClassroomCache(queryClient, data);
+            else if (type === 'garden.reading') hit = patchGardenCache(queryClient, data);
+            else hit = patchPoolCache(queryClient, data);
+            if (!isFast) {
+              const modules = modulesForEvent(type);
+              if (modules) scheduleInvalidation(modules);
+            } else if (!hit) {
+              const modules = modulesForEvent(type);
+              if (modules) scheduleInvalidation(modules);
+            }
             return;
           }
 

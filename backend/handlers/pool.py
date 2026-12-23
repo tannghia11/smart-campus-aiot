@@ -208,6 +208,21 @@ def handle_pool_shower(ctx: AppContext, db: Session, data: dict) -> None:
     if trigger_mode not in {"auto", "manual"}:
         trigger_mode = "auto"
 
+    recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
+
+    # FAST-PUSH: trang thai voi sen len web NGAY (truoc khi ghi DB)
+    ctx.push(
+        "pool.shower",
+        {
+            "node_id": node_id,
+            "person_detected": person_detected,
+            "sprayer_state": sprayer_state,
+            "trigger_mode": trigger_mode,
+            "recorded_at": iso(recorded_at),
+            "fast": True,
+        },
+    )
+
     upsert_node(
         db,
         node_id,
@@ -217,7 +232,6 @@ def handle_pool_shower(ctx: AppContext, db: Session, data: dict) -> None:
         firmware=data.get("firmware"),
     )
 
-    recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
     row = ShowerSystemLog(
         node_id=node_id,
         person_detected=person_detected,
