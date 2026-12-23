@@ -16,6 +16,11 @@ static String pumpMode = "auto";   // auto | manual (web/backend dieu khien)
 static float soilThreshold = DEFAULT_SOIL_THRESHOLD;
 
 static unsigned long lastDataPublish = 0;
+// Phat hien thay doi de gui telemetry NGAY (vay tay truoc IR, bom/quat doi trang thai...)
+static String lastIrPublished = "?";
+static int lastPumpPublished = -1;
+static int lastFanPublished = -1;
+static String lastModePublished = "?";
 static unsigned long lastHeartbeat = 0;
 static unsigned long lastLowWaterAlert = 0;
 static unsigned long lastOverflowAlert = 0;
@@ -520,6 +525,26 @@ void logic_update() {
     if (!nowPump) {
       publish_ack("Bơm đã tự tắt");
       publish_data();
+    }
+  }
+
+  // Gui telemetry NGAY khi co thay doi (IR "vay tay", bom, quat, mode) de web
+  // cap nhat lien, khong phai doi chu ky DATA_PUBLISH_MS (10s).
+  {
+    GardenData s = sensors_get();
+    String irNow = s.irDetected ? "1" : "0";
+    int pumpNow = pump_is_on() ? 1 : 0;
+    int fanNow = fan_is_on() ? 1 : 0;
+    if (irNow != lastIrPublished || pumpNow != lastPumpPublished ||
+        fanNow != lastFanPublished || pumpMode != lastModePublished) {
+      lastIrPublished = irNow;
+      lastPumpPublished = pumpNow;
+      lastFanPublished = fanNow;
+      lastModePublished = pumpMode;
+      if (mqtt_connected() && (millis() - lastDataPublish > 500UL)) {
+        lastDataPublish = millis();
+        publish_data();
+      }
     }
   }
 

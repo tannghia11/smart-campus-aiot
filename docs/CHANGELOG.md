@@ -5,6 +5,36 @@
 
 ---
 
+## [2026-12-22] - Fix do tre 5-10s: tach luong xu ly MQTT + firmware gui telemetry ngay khi doi
+
+### [Chan doan do truc tiep MQTT vs WebSocket 40s]
+- Message MQTT den broker luc t=6/16/26/36s nhưng WS `garden.reading` chi phat luc
+  11.6/24.3/36.1s **=> tre 5.6-10.1s**; `classroom.update` tre 0.4-5.4s.
+- Nguyen nhan: `mqtt_bus._on_message` goi handler **tuan tu ngay trong luong paho**;
+  moi handler mo session DB TiDB (remote) + commit ~0.3-0.6s => hang doi don dan,
+  message moi phai cho 5-10s moi duoc xu ly va push WS.
+- Cong them firmware: garden chi publish telemetry **10s/lan**, classroom **5s/lan**
+  => vay tay truoc IR phai cho toi nhip ke tiep moi co du lieu len web.
+
+### [Sua backend]
+- `backend/mqtt_bus.py`: **worker pool 6 luong** + 6 hang doi; paho chi nhan message
+  va `put_nowait` (khong ghi DB) -> het block luong nhan. Cung topic -> cung worker
+  (giu dung thu tu), cac topic khac chay song song. Co bao ve `queue.Full` (drop +
+  dem `dropped`), them so do `handler_ms_avg/max`, `lag_ms_avg/max`, `queue_backlog`,
+  `workers` trong `/api/system/status` (muc `mqtt`). Canh bao log neu tre > 2000ms.
+
+### [Sua firmware]
+- `firmware/garden_01/garden_logic.cpp`: gui telemetry NGAY khi `ir_detected`, trạng thái
+  bơm, quạt hoặc mode đổi (chong trung 500ms) — không chờ nhịp 10s.
+- `firmware/classroom_a101/classroom_logic.cpp`: gui telemetry NGAY khi presence/PIR,
+  lửa, đèn, quạt, cửa đổi (chong trung 500ms) — không chờ nhịp 5s.
+- parking-01/02, pool-01 vốn đã publish ngay khi có sự kiện (quẹt thẻ, cháy, vòi sen).
+
+### [Kiem chung]
+- `python -m py_compile` / ast parse OK; do lai lag sau deploy (xem PROGRESS).
+
+---
+
 ## [2026-12-22] - Web cap nhat trang thai REALTIME (het tre ~2s)
 
 ### [Sua] `smart_campus/src/hooks/useCampusWebSocket.ts`

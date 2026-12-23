@@ -20,6 +20,8 @@ static OledData oled;
 
 // Chu ky
 static unsigned long lastDataPublish = 0;
+// Snapshot trang thai de gui telemetry NGAY khi doi (chuyen dong/PIR, lua, relay, cua)
+static String lastStateSnap = "";
 static unsigned long lastHeartbeat = 0;
 static unsigned long lastOledPush = 0;
 
@@ -519,6 +521,22 @@ void logic_update() {
   check_alerts();
   buzz_update();
   publish_heartbeat();
+
+  // Gui telemetry NGAY khi trang thai doi (co nguoi/chuyen dong, lua, den/quat, cua)
+  {
+    SensorData s0 = sensors_get();
+    bool presence = sensors_motion_active() || s0.personNear;
+    String snap = String(presence ? 1 : 0) + "|" + String(s0.flame ? 1 : 0) + "|" +
+                  String(relay_light_on() ? 1 : 0) + "|" + String(relay_fan_on() ? 1 : 0) + "|" +
+                  String(door_is_open() ? 1 : 0);
+    if (snap != lastStateSnap) {
+      lastStateSnap = snap;
+      if (mqtt_connected() && (millis() - lastDataPublish > 500UL)) {
+        lastDataPublish = millis();
+        publish_data();
+      }
+    }
+  }
 
   // Telemetry moi 5s
   unsigned long now = millis();
