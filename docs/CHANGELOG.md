@@ -5,6 +5,23 @@
 
 ---
 
+## [2026-12-22] - Fast-push chay ngay trong luong paho (lag MQTT->WS < 0.1s)
+
+### [Sua]
+- `backend/mqtt_bus.py`: them hook `bus.fast_forward` duoc goi ngay trong `_on_message`
+  (luong paho, TRUOC khi xep hang doi worker) — truoc do fast-push nam trong handler nen
+  van phai cho hang doi bucket ~0.5s.
+- `backend/dispatch.py`: `_fast_forward` dieu phoi theo topic ->
+  `system.fast_node_status`, `garden.fast_garden_reading`, `pool.fast_pool_shower`,
+  `classroom.fast_classroom_update`.
+- `handlers/classroom.py`: tach `_parse_classroom_telemetry()` dung chung cho fast-push
+  va handler DB; bo khoi fast-push trung trong handler.
+- `mqtt_bus.stats()` giu cac so do `handler_ms_avg/max`, `lag_ms_avg/max`, `queue_backlog`.
+  Do duoc sau khi tach worker pool: hang doi 0, handler van ~1s (DB TiDB xa), nen fast-push
+  o luong paho la can thiet de web doi trang thai tuc thi.
+
+---
+
 ## [2026-12-22] - Fast-push truc tiep tu payload tho: web doi trang thai < 0.3s
 
 ### [Backend] (push WS NGAY truoc khi ghi DB)

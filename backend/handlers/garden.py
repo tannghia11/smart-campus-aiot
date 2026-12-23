@@ -57,6 +57,37 @@ def _clip(value, limit: int = 24) -> str | None:
     return text or None
 
 
+def fast_garden_reading(ctx: AppContext, data: dict) -> None:
+    """Fast-push (chay trong luong MQTT, chua ghi DB): telemetry vuon len web ngay."""
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    node_id = str(data.get("node_id") or "garden-01")
+    recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
+    fan_state_raw = str(data.get("fan_state") or "").lower()
+    fan_reason_raw = str(data.get("fan_reason") or "").lower()
+    ctx.push(
+        "garden.reading",
+        {
+            "node_id": node_id,
+            "zone_name": str(data.get("zone") or "Vườn 01"),
+            "mode": str(data.get("pump_mode") or "").lower(),
+            "soil_moisture": to_float(data.get("soil_moisture"), None) if data.get("soil_moisture") is not None else None,
+            "temperature": to_float(data.get("temperature"), None) if data.get("temperature") is not None else None,
+            "humidity": to_float(data.get("humidity"), None) if data.get("humidity") is not None else None,
+            "light_intensity": to_float(data.get("light_intensity"), None) if data.get("light_intensity") is not None else None,
+            "water_level": to_float(data.get("water_level"), None) if data.get("water_level") is not None else None,
+            "pump_state": str(data.get("pump_state") or "off").lower(),
+            "ir_detected": _to_bool(data.get("ir_detected")),
+            "fan_state": fan_state_raw if fan_state_raw in ("on", "off") else None,
+            "fan_reason": fan_reason_raw[:12] if fan_reason_raw in ("auto", "manual") else None,
+            "lcd_line1": _clip(data.get("lcd_line1")),
+            "lcd_line2": _clip(data.get("lcd_line2")),
+            "recorded_at": iso(recorded_at),
+            "fast": True,
+        },
+    )
+
+
 def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
     node_id = str(data.get("node_id") or "garden-01")
 
@@ -93,26 +124,6 @@ def handle_garden_data(ctx: AppContext, db: Session, data: dict) -> None:
         lcd_page = None
 
     recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
-
-    # FAST-PUSH: telemetry len web NGAY (DB ghi xong ~1s sau se push ban day du)
-    ctx.push(
-        "garden.reading",
-        {
-            "node_id": node_id,
-            "zone_name": str(data.get("zone") or "Vườn 01"),
-            "mode": str(data.get("pump_mode") or "").lower(),
-            **reading,
-            "pump_state": str(data.get("pump_state") or "off").lower(),
-            "ir_detected": ir_detected,
-            "fan_state": fan_state,
-            "fan_reason": fan_reason,
-            "lcd_line1": lcd_line1,
-            "lcd_line2": lcd_line2,
-            "lcd_page": lcd_page,
-            "recorded_at": iso(recorded_at),
-            "fast": True,
-        },
-    )
 
     cfg = get_garden_config(db, node_id)
     if data.get("pump_mode"):

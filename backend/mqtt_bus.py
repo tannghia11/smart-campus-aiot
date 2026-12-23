@@ -60,6 +60,9 @@ class MQTTBus:
         self._queues: list[queue.Queue] = []
         self._workers: list[threading.Thread] = []
         self.on_state_change: Callable[[bool, str | None], None] | None = None
+        # Hook dong bo chay NGAY khi nhan MQTT (truoc khi xep hang doi DB) de day
+        # su kien realtime len web tuc thi (khong cho handler ghi DB).
+        self.fast_forward: Callable[[str, dict], None] | None = None
 
     # ------------------------------------------------------------------ state
     @property
@@ -285,6 +288,13 @@ class MQTTBus:
             topic == "campus/system/status" or topic.startswith("campus/nodes/")
         ):
             data["_retained"] = True
+
+        if self.fast_forward is not None:
+            try:
+                self.fast_forward(topic, data)
+            except Exception:
+                self._counters["errors"] += 1
+                log.exception("Loi fast_forward topic %s", topic)
 
         if not self._queues:
             self._start_workers()

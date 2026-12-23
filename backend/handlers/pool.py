@@ -195,6 +195,34 @@ def handle_pool_entry(ctx: AppContext, db: Session, data: dict) -> None:
     log.info("Pool %s: %s cm / %s -> %s", node_id, height_cm, pool_type, access_result)
 
 
+def fast_pool_shower(ctx: AppContext, data: dict) -> None:
+    """Fast-push (chay trong luong MQTT, chua ghi DB): trang thai voi sen len web ngay."""
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    node_id = str(data.get("node_id") or DEFAULT_NODE_ID)
+    person_detected = _as_bool(data.get("person_detected"))
+    sprayer_state = _normalize_sprayer(
+        data.get("sprayer_state")
+        if data.get("sprayer_state") not in (None, "")
+        else ("on" if person_detected else "off")
+    )
+    trigger_mode = str(data.get("trigger_mode") or "auto").strip().lower()
+    if trigger_mode not in {"auto", "manual"}:
+        trigger_mode = "auto"
+    recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
+    ctx.push(
+        "pool.shower",
+        {
+            "node_id": node_id,
+            "person_detected": person_detected,
+            "sprayer_state": sprayer_state,
+            "trigger_mode": trigger_mode,
+            "recorded_at": iso(recorded_at),
+            "fast": True,
+        },
+    )
+
+
 def handle_pool_shower(ctx: AppContext, db: Session, data: dict) -> None:
     """Luu su kien cam bien nguoi / van phun va cap nhat trang thai hien tai."""
     node_id = str(data.get("node_id") or DEFAULT_NODE_ID)
@@ -209,19 +237,6 @@ def handle_pool_shower(ctx: AppContext, db: Session, data: dict) -> None:
         trigger_mode = "auto"
 
     recorded_at = parse_dt(data.get("timestamp") or data.get("recorded_at"))
-
-    # FAST-PUSH: trang thai voi sen len web NGAY (truoc khi ghi DB)
-    ctx.push(
-        "pool.shower",
-        {
-            "node_id": node_id,
-            "person_detected": person_detected,
-            "sprayer_state": sprayer_state,
-            "trigger_mode": trigger_mode,
-            "recorded_at": iso(recorded_at),
-            "fast": True,
-        },
-    )
 
     upsert_node(
         db,

@@ -43,24 +43,6 @@ def handle_node_status(ctx: AppContext, db: Session, topic: str, data: dict) -> 
     if status != "offline":
         status = "online"
 
-    # FAST-PUSH: day trang thai len web NGAY (truoc khi ghi DB ~0.5-1.5s)
-    ctx.push(
-        "node.status",
-        {
-            "node_id": node_id,
-            "name": data.get("name"),
-            "role": role,
-            "status": status,
-            "ip": data.get("ip"),
-            "rssi": data.get("rssi"),
-            "uptime": data.get("uptime"),
-            "free_heap": data.get("free_heap"),
-            "timestamp": iso(now()),
-            "last_seen": iso(seen_at),
-            "fast": True,
-        },
-    )
-
     upsert_node(
         db,
         node_id,
@@ -139,6 +121,36 @@ def handle_control_command(ctx: AppContext, db: Session, data: dict) -> None:
         log.info("Node %s yeu cau %s", node_id, cmd)
     else:
         ctx.push("control.request", {"node_id": node_id, "cmd": cmd, "data": data})
+
+
+def fast_node_status(ctx: AppContext, topic: str, data: dict) -> None:
+    """Fast-push (chay trong luong MQTT, chua ghi DB): day node.status len web ngay."""
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    parts = topic.split("/")
+    node_id = str(data.get("node_id") or (parts[2] if len(parts) > 2 else "unknown"))
+    role = str(data.get("role") or "unknown")
+    if role not in VALID_ROLES:
+        role = "expansion"
+    status = str(data.get("status") or "online")
+    if status != "offline":
+        status = "online"
+    ctx.push(
+        "node.status",
+        {
+            "node_id": node_id,
+            "name": data.get("name"),
+            "role": role,
+            "status": status,
+            "ip": data.get("ip"),
+            "rssi": data.get("rssi"),
+            "uptime": data.get("uptime"),
+            "free_heap": data.get("free_heap"),
+            "timestamp": iso(now()),
+            "last_seen": iso(now()),
+            "fast": True,
+        },
+    )
 
 
 def handle_register(ctx: AppContext, db: Session, data: dict) -> None:

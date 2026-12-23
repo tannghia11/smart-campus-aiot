@@ -16,6 +16,20 @@ log = logging.getLogger("campus.dispatch")
 def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
     """Gan handler cho tung topic. Moi handler duoc goi trong 1 session DB rieng."""
 
+    def _fast_forward(topic: str, data: dict) -> None:
+        """Chay ngay trong luong MQTT (truoc khi xep hang doi DB): day su kien
+        realtime len web tuc thi cho cac telemetry/trang thai chinh."""
+        if topic.startswith("campus/nodes/") and topic.endswith("/status"):
+            system.fast_node_status(ctx, topic, data)
+        elif topic == T.GARDEN_DATA:
+            garden.fast_garden_reading(ctx, data)
+        elif topic == T.POOL_SHOWER:
+            pool.fast_pool_shower(ctx, data)
+        elif topic.startswith("campus/classroom/") and topic.endswith("/data"):
+            classroom.fast_classroom_update(ctx, topic, data)
+
+    bus.fast_forward = _fast_forward
+
     # ---------------- Smart Parking ----------------
     def _entry(topic: str, data: dict) -> None:
         with session_scope() as db:

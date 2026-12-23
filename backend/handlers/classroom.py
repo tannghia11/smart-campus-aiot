@@ -178,24 +178,11 @@ def apply_classroom_update(
     return row, ok
 
 
-def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
+def _parse_classroom_telemetry(topic: str, data: dict) -> tuple[str, str, dict[str, Any]]:
+    """Tach field telemetry tu payload tho (dung cho ca fast-push va handler DB)."""
     parts = topic.split("/")
-    room_id = data.get("room") or (parts[2] if len(parts) > 2 else DEFAULT_ROOM_ID)
+    room_id = str(data.get("room") or (parts[2] if len(parts) > 2 else DEFAULT_ROOM_ID))
     node_id = str(data.get("node_id") or default_node_id(str(room_id)))
-
-    upsert_node(
-        db,
-        node_id,
-        role="expansion",
-        name=str(data.get("name") or f"Classroom {normalize_room_id(str(room_id))} Node"),
-        firmware=data.get("firmware"),
-        ip_address=data.get("ip"),
-        mac_address=data.get("mac"),
-        rssi=data.get("rssi"),
-        uptime_seconds=data.get("uptime"),
-        free_heap=data.get("free_heap"),
-    )
-
     fields: dict[str, Any] = {}
     # Bo qua status/subject/teacher/students tu telemetry: Master so huu cac
     # truong nay. Node gui lai se ghi de noi dung vua set tu Dashboard.
@@ -214,7 +201,6 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
             if data.get(alias) is not None:
                 fields[key] = str(data[alias]).lower()
                 break
-
     for alias in ("distance_cm", "distance"):
         if data.get(alias) is not None:
             fields["distance_cm"] = to_float(data[alias], None)
@@ -236,22 +222,45 @@ def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) 
             door_state = "closed"
         if door_state in ("open", "closed"):
             fields["door_state"] = door_state
-
-    if time.monotonic() < _mode_lock_until.get(normalize_room_id(str(room_id)), 0):
+    if time.monotonic() < _mode_lock_until.get(normalize_room_id(room_id), 0):
         fields.pop("device_mode", None)
+    return room_id, node_id, fields
 
-    # FAST-PUSH: cap nhat phong hoc len web NGAY (truoc khi ghi DB)
-    if fields:
-        ctx.push(
-            "classroom.update",
-            {
-                "room_id": normalize_room_id(str(room_id)),
-                "node_id": node_id,
-                **fields,
-                "updated_at": iso(now()),
-                "fast": True,
-            },
-        )
+
+def fast_classroom_update(ctx: AppContext, topic: str, data: dict) -> None:
+    """Fast-push (chay trong luong MQTT, chua ghi DB): telemetry phong hoc len web ngay."""
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    room_id, node_id, fields = _parse_classroom_telemetry(topic, data)
+    if not fields:
+        return
+    ctx.push(
+        "classroom.update",
+        {
+            "room_id": normalize_room_id(room_id),
+            "node_id": node_id,
+            **fields,
+            "updated_at": iso(now()),
+            "fast": True,
+        },
+    )
+
+
+def handle_classroom_data(ctx: AppContext, db: Session, topic: str, data: dict) -> None:
+    room_id, node_id, fields = _parse_classroom_telemetry(topic, data)
+
+    upsert_node(
+        db,
+        node_id,
+        role="expansion",
+        name=str(data.get("name") or f"Classroom {normalize_room_id(str(room_id))} Node"),
+        firmware=data.get("firmware"),
+        ip_address=data.get("ip"),
+        mac_address=data.get("mac"),
+        rssi=data.get("rssi"),
+        uptime_seconds=data.get("uptime"),
+        free_heap=data.get("free_heap"),
+    )
 
     row, _ = apply_classroom_update(
         ctx, db, str(room_id), fields, source="mqtt", publish_display=False
