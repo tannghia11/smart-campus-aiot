@@ -179,3 +179,8 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] `.ino` gọi gw_master_init/update/on_mqtt_connected, tắt espnow_link node-side khi gộp
 - [x] `PROMPT_GOP_MASTER_CLASSROOM.md`, cập nhật TOAN_BO_HE_THONG / KICH_BAN_DEMO_6_BOARD / README / CHANGELOG
 - [ ] Người dùng nạp `firmware/classroom_a101` (bản gộp), **không nạp master_01**; kiểm 6/6 node online trên web
+
+### 2026-12-22 — Web cập nhật trạng thái realtime
+- [x] Debounce WS 1500ms → 250ms; vá trực tiếp cache `node.status` (online/offline đổi liền);
+  map `system.*`; invalidate toàn bộ khi WS reconnect; polling an toàn 15s
+- [x] `tsc --noEmit` + `npm run build` OK

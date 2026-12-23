@@ -65,6 +65,7 @@ export function DashboardClient({
     queryKey: ['campus', 'dashboard'],
     queryFn: () => api.get('/api/dashboard'),
     staleTime: 30_000,
+    refetchInterval: 15_000,
   });
 
   if (dashboardQ.isPending) return <ModuleLoading title="Tổng quan Campus" />;

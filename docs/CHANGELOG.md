@@ -5,6 +5,31 @@
 
 ---
 
+## [2026-12-22] - Web cap nhat trang thai REALTIME (het tre ~2s)
+
+### [Sua] `smart_campus/src/hooks/useCampusWebSocket.ts`
+- Giam debounce invalidate **1500ms -> 250ms** (truoc day moi event node.status phai cho
+  1.5s roi moi refetch toan bo dashboard ~0.3-1.5s => tre ~2s).
+- **Va truc tiep cache** khi nhan event `node.status`: cap nhat ngay `status`, `last_seen`,
+  `rssi`, `ip_address`, `uptime_seconds`, `free_heap`, `name`, `role` cho node trong cache
+  `['campus','dashboard']` va `['campus','master']`, dong thoi tinh lai
+  `status.nodes_online/nodes_total` => trang thai online/offline doi **ngay lap tuc**
+  khong cho round-trip API. Chi refetch khi node moi chua co trong cache.
+- Map them su kien `system.*` -> `dashboard/master`.
+- Khi WebSocket **ket noi lai** (rot mang) tu dong invalidate toan bo `['campus']` de dong bo.
+- `GardenClient/Classroom/Parking/Pool/Alerts`: nho debounce 250ms ma cac module cap nhat
+  gan nhu tuc thi sau khi board gui telemetry.
+
+### [Sua] Luoi an toan polling
+- `shared.tsx` `useCampusQuery` + `DashboardClient`: them `refetchInterval: 15_000`
+  (React Query tu tam khi tab an) — neu WS bi chan/mat ket noi van cap nhat <= 15s.
+
+### [Kiem chung]
+- `npx tsc --noEmit` OK; `npm run build` OK (Next 14 build thanh cong).
+- API `/api/dashboard` do duoc 0.30-0.36s (lan dau 1.46s khi Render thuc giay).
+
+---
+
 ## [2026-12-22] - GOP GATEWAY MASTER VAO BOARD CLASSROOM (5 ESP vat ly / 6 node web)
 
 ### [Moi]

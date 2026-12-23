@@ -22,6 +22,9 @@ export function useCampusQuery<T>(
     queryKey: ['campus', ...key],
     queryFn: typeof source === 'string' ? () => api.get<T>(source, params) : source,
     staleTime: 30_000,
+    // Luoi an toan: WS day su kien la chinh (cap nhat ~0.3s), polling chi de
+    // dong bo bo sung khi WS bi chan / mat ket noi (tab an thi React Query tu tam dung).
+    refetchInterval: 15_000,
   });
 }
 
