@@ -16,7 +16,7 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from ..database import get_db
-from ..email_otp import send_otp_email, smtp_configured
+from ..email_otp import mail_configured, mail_provider, send_otp_email
 from ..models import AuthAccount, EmailVerification
 from ..security import create_access_token, get_current_user, hash_password, verify_password
 
@@ -178,8 +178,8 @@ def register(payload: RegisterIn, db: Session = Depends(get_db)) -> dict:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail="Email da duoc dang ky"
         )
-    if not smtp_configured():
-        log.warning("SMTP chua cau hinh - tra ma demo cho %s", email)
+    if not mail_configured():
+        log.warning("Chua cau hinh SMTP/RESEND - tra ma demo cho %s", email)
     out = {
         "verification_required": True,
         "email": email,
@@ -378,6 +378,13 @@ def delete_account(
     db.delete(target)
     db.commit()
     return {"deleted": True, "id": account_id}
+
+
+@router.get("/mail-status")
+def mail_status() -> dict:
+    """Cho biet backend da cau hinh gui mail chua (khong lo credential)."""
+    provider = mail_provider()
+    return {"configured": provider != "none", "provider": provider}
 
 
 @router.get("/me")

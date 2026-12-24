@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Ho tro gui OTP qua Resend API + endpoint mail-status
+
+- `email_otp.py`: dung RESEND_API_KEY (chon Resend neu co, sau do SMTP, neu khong co -> dev_code).
+  Dinh nghia `mail_configured()`, `mail_provider()`; sua loi chuoi body.
+- `api/auth.py`: dung `mail_configured()`; them `GET /api/auth/mail-status` tra
+  {configured, provider} de kiem tra da cau hinh mail chua (khong lo credential).
+- `.env.example`: them RESEND_API_KEY / RESEND_FROM.
+
+---
+
 ## [2026-12-24] - Fix Not Found: EmailVerification bi khai bao lap 4 lan
 
 - `backend/models.py` bi append lap class `EmailVerification` 4 lan -> SQLAlchemy bao
