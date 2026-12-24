@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Garden: thu nho o Dieu khien may bom, sat ben phai
+
+- Luoi 3 cot: bieu do 24h chiem 2 cot (xl:col-span-2), Dieu khien may bom chiem 1 cot ben phai,
+  tieu de gon hon.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Garden: Lich su cam bien + Dieu khien may bom cung 1 hang
 
 - Dat 2 card "Lich su cam bien 24 gio" (AreaChart) va "Dieu khien may bom" canh nhau trong

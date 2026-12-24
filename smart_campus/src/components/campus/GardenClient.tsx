@@ -367,8 +367,8 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
-      <Card className="h-full">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+      <Card className="h-full xl:col-span-2">
         <CardHeader>
           <CardTitle>Lịch sử cảm biến 24 giờ</CardTitle>
         </CardHeader>
@@ -403,9 +403,9 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <Card className="h-full">
+      <Card className="h-full xl:col-span-1">
         <CardHeader>
-          <CardTitle className="flex items-center gap-2">
+          <CardTitle className="flex items-center gap-2 text-[12.5px]">
             <Droplets className="h-4 w-4 text-[#111111]" />
             Điều khiển máy bơm {zone ? `• ${zone.zone_name}` : ''}
           </CardTitle>
