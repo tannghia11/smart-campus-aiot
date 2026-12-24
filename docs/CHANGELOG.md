@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Fix layout SemiCircularGauge: gia tri % khong de len kim
+
+- Bo margin am (-mt-8), dat khoi gia tri/nhan ben duoi SVG thanh flex-col rieng (mt-1.5, z-10),
+  nhan truncate 1 dong -> khong chong len kim, tick hay truc.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Dot H: visualization 3D chi tiet
 
 - Gauge: bezel kim loai, ranh khum, tick, cung gradient + glow, kim 3D co bong, truc cau 3D.

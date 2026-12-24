@@ -209,3 +209,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt F: background 3D động 6 cảnh + người dùng tự đổi (Header Palette), tinh gọn Card/Hero/metric, gauge/tank chi tiết hơn
 - [x] Đợt G: 5 ảnh nền 3D AI (campus/ocean/garden/tech/aurora) + Ken Burns, chọn ở Palette
 - [x] Đợt H: nâng visualization lên 3D chi tiết (gauge kim 3D/bezel, bồn nước hình trụ 3D, nhiệt kế thuỷ tinh, donut 3D)
+- [x] Fix: SemiCircularGauge không còn đè chữ %/nhãn lên kim

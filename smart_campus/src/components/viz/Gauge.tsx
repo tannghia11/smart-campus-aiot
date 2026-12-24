@@ -194,12 +194,12 @@ export function SemiCircularGauge({
         <circle cx={cx - 2.4} cy={cy - 2.6} r="1.6" fill="#FFFFFF" opacity="0.8" />
       </svg>
 
-      <div className="-mt-8 text-center">
-        <p className="text-[23px] font-extrabold leading-none tabular-nums text-[#111111]">
+      <div className="relative z-10 mt-1.5 flex flex-col items-center gap-0.5 text-center">
+        <p className="text-[22px] font-extrabold leading-none tabular-nums text-[#111111]">
           {ratio === null ? emptyText : value?.toFixed(decimals)}
           {ratio !== null && unit ? <span className="ml-0.5 text-[12px] font-bold text-[#6B6455]">{unit}</span> : null}
         </p>
-        {label && <p className="mt-1 text-[10.5px] font-extrabold uppercase tracking-wide text-[#6B6455]">{label}</p>}
+        {label && <p className="max-w-full truncate px-1 text-[10px] font-extrabold uppercase tracking-wide text-[#6B6455]">{label}</p>}
       </div>
     </div>
   );

@@ -274,3 +274,6 @@
   nổi 3D** với viền trắng gradient, legend chấm màu 3D.
 - **Equipment indicators**: thêm inset highlight + shadow nổi khối.
 - `tsc --noEmit` OK; `npm run build` OK; không đổi dữ liệu/logic.
+
+- [Fix UI] SemiCircularGauge: bỏ margin âm, đưa giá trị % + nhãn xuống **dưới SVG** (z-10, mt-1.5)
+  để không đè lên kim/chia độ; nhãn truncate 1 dòng.
