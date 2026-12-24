@@ -277,3 +277,7 @@
 
 - [Fix UI] SemiCircularGauge: bỏ margin âm, đưa giá trị % + nhãn xuống **dưới SVG** (z-10, mt-1.5)
   để không đè lên kim/chia độ; nhãn truncate 1 dòng.
+
+- [Fix UI] Smart Swimming Pool: chỉ còn **1 hồ bơi** — bỏ nút chọn hồ nhỏ/lớn, dùng 1 ngưỡng
+  120 cm, bỏ cột "Loại hồ" trong lịch sử, thẻ thống kê đổi sang "Đạt chuẩn"; Dashboard bỏ
+  chi tiết hồ nhỏ/lớn. Không đổi API/firmware.

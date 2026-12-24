@@ -131,7 +131,7 @@ export function DashboardClient({
           onOpen={() => onNavigate('swimming-pool')}
           icon={Waves}
           accent="#111111"
-          subtitle={`${formatValue(pool?.small_today ?? 0)} hồ nhỏ • ${formatValue(pool?.large_today ?? 0)} hồ lớn`}
+          subtitle={`Hồ bơi trung tâm • ${formatValue(pool?.granted_today ?? 0)} lượt hợp lệ`}
         />
         <StatCard
           label="Lớp học A101"

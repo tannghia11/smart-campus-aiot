@@ -210,3 +210,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt G: 5 ảnh nền 3D AI (campus/ocean/garden/tech/aurora) + Ken Burns, chọn ở Palette
 - [x] Đợt H: nâng visualization lên 3D chi tiết (gauge kim 3D/bezel, bồn nước hình trụ 3D, nhiệt kế thuỷ tinh, donut 3D)
 - [x] Fix: SemiCircularGauge không còn đè chữ %/nhãn lên kim
+- [x] Fix: Smart Pool chỉ 1 hồ bơi (bỏ chọn hồ nhỏ/lớn, 1 ngưỡng 120cm, gọn bảng lịch sử)

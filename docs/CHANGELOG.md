@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Smart Swimming Pool chi con 1 ho boi
+
+- Bo chon ho nho/lon, 1 nguong vao ho 120 cm; bo cot Loai ho trong lich su; thong ke doi sang
+  "Dat chuan"; Dashboard bo chi tiet ho nho/lon.
+- Khong doi API/backend/firmware; tsc + build OK.
+
+---
+
 ## [2026-12-24] - Fix layout SemiCircularGauge: gia tri % khong de len kim
 
 - Bo margin am (-mt-8), dat khoi gia tri/nhan ben duoi SVG thanh flex-col rieng (mt-1.5, z-10),

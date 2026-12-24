@@ -57,7 +57,6 @@ function NaValue({ note = 'Telemetry chưa hỗ trợ' }: { note?: string }) {
 export function SwimmingPoolClient() {
   const queryClient = useQueryClient();
   const { canControl } = useAuth();
-  const [poolType, setPoolType] = useState<'small' | 'large'>('small');
   const [busy, setBusy] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -124,7 +123,7 @@ export function SwimmingPoolClient() {
   const { summary, logs, nodes } = query.data;
   const poolNode = nodes.find((n) => n.node_id === 'pool-01');
   const poolOnline = (poolNode?.status ?? '').toLowerCase() === 'online';
-  const threshold = poolType === 'small' ? 120 : 160;
+  const threshold = 120; // 1 hồ duy nhất — ngưỡng vào hồ mặc định 120 cm
   const height = summary.last_height_cm ?? null;
   const heightNum = height ?? 0;
   const gauge = Math.max(0, Math.min(100, (heightNum / 200) * 100));
@@ -187,30 +186,14 @@ export function SwimmingPoolClient() {
                   label="Theo thang 200cm"
                   showValue={height !== null}
                 />
-                <div className="flex gap-1.5">
-                  <button
-                    type="button"
-                    onClick={() => setPoolType('small')}
-                    className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                      poolType === 'small' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
-                    }`}
-                  >
-                    Hồ nhỏ · 120
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setPoolType('large')}
-                    className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                      poolType === 'large' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
-                    }`}
-                  >
-                    Hồ lớn · 160
-                  </button>
+                <div className="rounded-lg border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-2.5 py-1.5 text-center">
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#6B6455]">Ngưỡng vào hồ</p>
+                  <p className="text-[14px] font-extrabold text-[#111111]">{threshold} cm</p>
                 </div>
               </div>
             </div>
             <p className="text-[11px] font-semibold text-[#6B6455]">
-              Khu vực: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'N/A'} ·{' '}
+              Hồ bơi trung tâm ·{' '}
               {height === null ? 'Chưa có dữ liệu' : heightNum >= threshold ? 'Đạt điều kiện' : 'Chưa đạt chiều cao'}
             </p>
             <p className="text-[10.5px] text-[#6B6455]">
@@ -426,7 +409,7 @@ export function SwimmingPoolClient() {
                   ['Lượt vào', summary.entries_today],
                   ['Được phép', summary.granted_today],
                   ['Từ chối', summary.denied_today],
-                  ['Hồ nhỏ/lớn', `${summary.small_today}/${summary.large_today}`],
+                  ['Đạt chuẩn', formatValue(summary.granted_today)],
                 ].map(([label, value]) => (
                   <div key={String(label)} className="rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
                     <p className="metric-label">{label}</p>
@@ -558,7 +541,6 @@ export function SwimmingPoolClient() {
                       <th>Thời gian</th>
                       <th>Họ tên</th>
                       <th>Chiều cao</th>
-                      <th>Loại hồ</th>
                       <th>Kết quả</th>
                     </tr>
                   </thead>
@@ -568,7 +550,6 @@ export function SwimmingPoolClient() {
                         <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
                         <td>{entry.full_name || entry.user_id || 'N/A'}</td>
                         <td>{formatValue(entry.height_cm, 1)} cm</td>
-                        <td>{labelOf(POOL_TYPE_LABEL, entry.pool_type)}</td>
                         <td>
                           <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>
                             {labelOf(ACCESS_RESULT_LABEL, entry.access_result)}
