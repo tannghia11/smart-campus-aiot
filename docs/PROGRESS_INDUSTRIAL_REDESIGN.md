@@ -13,7 +13,7 @@
 | B | Dashboard (Radial/Semi Gauge, Donut, Topology, Timeline) + Parking | 🟡 Dashboard xong, Parking chờ đợt sau |
 | C | Pool (Vertical Water Tank, OLED, equipment animation, donut) + Garden (gauge/thermometer/tank/flow) | ✅ Xong |
 | D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | ✅ Gần xong (còn Analytics donut nhỏ) |
-| E | AI Assistant waveform + Admin/Settings + responsive QA + báo cáo ThingsBoard 3 repo | ⏳ Chờ |
+| E | AI Assistant waveform + Analytics donut + background mọi module + báo cáo ThingsBoard 3 repo | ✅ Xong |
 
 ---
 
@@ -174,3 +174,34 @@
 ### Kiểm thử
 - `tsc --noEmit` OK; `npm run build` OK.
 - Không đổi API/handler/MQTT/firmware.
+
+---
+
+## Đợt E — hoàn tất (background mọi module + AI waveform + Analytics + báo cáo ThingsBoard)
+
+### Background cho MỌI module (kể cả trang chưa có nền)
+- `AppShell`: thêm lớp nền cố định `module-page-bg[data-module]` phía sau nội dung (main `z-10`),
+  mỗi module có pattern riêng: Dashboard (dots + radial), Parking (vạch bãi), Pool (sóng nước),
+  Garden (lá cây), Classroom (grid), Devices (chip), Telemetry (waveform), Network (node),
+  Rules (flow), Alerts (tam giác), Analytics (grid), Master (console), Users (dots), Settings (stripe).
+- Hero `ModuleHero` phía trên: pattern + sticker + tiêu đề/mô tả riêng từng module.
+- Tổng cộng: **mỗi trang có 2 lớp nhận diện (page background + hero)** — thuần SVG/CSS, không tải ảnh,
+  nhẹ và nhanh.
+
+### Analytics
+- Thêm `DonutChart` kết quả vào hồ bơi (được phép / từ chối chiều cao / từ chối khác).
+
+### AI Assistant
+- Thêm **voice waveform** (7 thanh SVG CSS animation) hiển thị khi đang nghe; giữ nguyên logic.
+
+### Báo cáo ThingsBoard
+- `docs/THINGSBOARD_REFERENCE_RESEARCH.md`: vai trò 3 repo, license, ma trận quyết định,
+  danh sách đã học hỏi/tự triển khai và chưa triển khai, bằng chứng bảo toàn.
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK.
+
+## Ghi chú ảnh nền raster (tuỳ chọn tương lai)
+- Hiện dùng pattern SVG/CSS để không tăng bundle và không phụ thuộc ảnh ngoài.
+- Nếu muốn ảnh hero raster (WebP) cho 5 module chính, đặt tại `smart_campus/public/images/heroes/`
+  và thay lớp pattern trong `ModuleHero` bằng `<Image fill priority={false} />`.

@@ -287,6 +287,16 @@ export function AIAssistantPanel() {
             <Sticker name="chart" size={18} />
           </Button>
         </div>
+        {voice.listening && (
+          <div className="flex items-center gap-2 rounded-[12px] border border-[#0F6E6E]/40 bg-[#E4F1EF] px-3 py-2">
+            <span className="text-[11.5px] font-extrabold text-[#0F6E6E]">Đang nghe…</span>
+            <span className="flex h-5 items-end gap-1" aria-hidden>
+              {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                <span key={i} className="viz-voice-bar w-1 rounded-full bg-[#0F6E6E]" style={{ animationDelay: `${i * 0.1}s` }} />
+              ))}
+            </span>
+          </div>
+        )}
         {!voice.supported && (
           <p className="text-xs font-semibold text-[#8A2B1B]">
             Trình duyệt không hỗ trợ Speech Recognition. Bạn vẫn có thể nhập chữ.

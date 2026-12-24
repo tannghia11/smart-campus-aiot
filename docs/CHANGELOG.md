@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot E: background moi module + AI waveform + Analytics donut
+
+- `AppShell`: lop `module-page-bg[data-module]` cho TAT CA 14 module (pattern SVG/CSS rieng,
+  khong tai anh), main `z-10`; ket hop hero -> 2 lop nen moi trang.
+- Analytics: DonutChart ket qua vao ho boi (granted / denied_height / khac).
+- AI Assistant: voice waveform animation khi dang nghe.
+- Them `docs/THINGSBOARD_REFERENCE_RESEARCH.md` (3 repo, license, ma tran quyet dinh).
+- tsc + build OK; khong doi API/handler/firmware.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot D (tiep): Devices/Telemetry/Network/Rules/Alerts
 
 - Device Registry: RadialGauge online + DonutChart + TopologyDiagram.

@@ -68,6 +68,8 @@ export function AppShell({
         onToggleCollapse={toggleCollapse}
       />
       <div className={cn('transition-[padding] duration-150', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}>
+        {/* Lop nen trang rieng tung module (SVG/CSS pattern, rat nhe, khong tai anh) */}
+        <div aria-hidden className="module-page-bg pointer-events-none fixed inset-0 z-0" data-module={activeModule} />
         <Header
           onOpenMobileMenu={() => setMobileOpen(true)}
           userEmail={userEmail}
@@ -76,7 +78,7 @@ export function AppShell({
           activeModule={activeModule}
           onNavigate={onNavigate}
         />
-        <main id="main-content" className="px-4 py-5 lg:px-8 lg:py-7">
+        <main id="main-content" className="relative z-10 px-4 py-5 lg:px-8 lg:py-7">
           <div className="mx-auto w-full max-w-[1440px]">
             <ModuleHero module={activeModule} />
             {children}

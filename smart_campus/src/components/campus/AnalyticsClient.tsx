@@ -26,6 +26,7 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { DonutChart } from '@/components/viz/Panels';
 import type {
   AlertsResponse,
   GardenHistoryResponse,
@@ -168,6 +169,29 @@ export function AnalyticsClient() {
           </p>
         </div>
       </div>
+
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2 text-[13px]">
+            <BarChart3 className="h-4 w-4 text-[#0F6E6E]" />
+            Kết quả vào hồ bơi ({pool.entries.length} lượt gần nhất)
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {pool.entries.length === 0 ? (
+            <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu lượt vào hồ.</p>
+          ) : (
+            <DonutChart
+              centerLabel="lượt"
+              data={[
+                { label: 'Được phép', value: pool.entries.filter((e) => e.access_result === 'granted').length, color: '#1F7A4D' },
+                { label: 'Từ chối (chiều cao)', value: pool.entries.filter((e) => e.access_result === 'denied_height').length, color: '#B7791F' },
+                { label: 'Từ chối khác', value: pool.entries.filter((e) => !['granted', 'denied_height'].includes(e.access_result)).length, color: '#8A2B1B' },
+              ]}
+            />
+          )}
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
