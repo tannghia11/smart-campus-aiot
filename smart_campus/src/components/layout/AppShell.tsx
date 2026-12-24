@@ -7,6 +7,7 @@ import { FloatingAssistant } from '@/components/campus/FloatingAssistant';
 import { AlertToaster } from '@/components/campus/AlertToaster';
 import { Sidebar } from './Sidebar';
 import { cn } from '@/lib/utils';
+import { ModuleHero } from './ModuleHero';
 
 interface AppShellProps {
   userEmail: string;
@@ -75,8 +76,11 @@ export function AppShell({
           activeModule={activeModule}
           onNavigate={onNavigate}
         />
-        <main id="main-content" className="px-4 py-6 lg:px-8 lg:py-8">
-          <div className="mx-auto w-full max-w-[1440px]">{children}</div>
+        <main id="main-content" className="px-4 py-5 lg:px-8 lg:py-7">
+          <div className="mx-auto w-full max-w-[1440px]">
+            <ModuleHero module={activeModule} />
+            {children}
+          </div>
         </main>
         <AlertToaster />
         <FloatingAssistant />

@@ -195,3 +195,9 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt 4: Smart Parking 6 KPI + occupancy progress + history search/filter/pagination/CSV; Alert Center sticker polish
 - [x] Đợt 5: polish Master & Thiết bị / Hồ sơ / Cấu hình với sticker 3D + đồng bộ style
 - [x] Đợt 6: AI Assistant (chip gợi ý + sticker) và Classroom voice (thanh 4 bước + sticker), giữ nguyên logic
+
+### 2026-12-24 — Industrial UI Redesign (SMART_CAMPUS_AIOT_COMPLETE_UI_REDESIGN_PROMPT)
+- Xem chi tiết: `docs/PROGRESS_INDUSTRIAL_REDESIGN.md`
+- [x] Đợt A: thư viện viz SVG + module hero/background pattern
+- [x] Đợt B (Dashboard): Radial/Semi gauge, Donut, Topology, EventTimeline
+- [ ] Đợt C: Pool + Garden visualization; Đợt D: Classroom/Devices/Telemetry/Network/Alerts/Analytics; Đợt E: AI/Admin/QA + báo cáo ThingsBoard

@@ -5,6 +5,26 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot A+B(Dashboard): viz library + hero/background + Dashboard gauges
+
+### [Moi — frontend only]
+- Thu vien visualization SVG: `components/viz/Gauge.tsx` (SemiCircularGauge, RadialGauge,
+  ThermometerGauge, LinearGauge), `viz/Tank.tsx` (VerticalWaterTank co song), `viz/Panels.tsx`
+  (DonutChart, Sparkline, Pump/Fan/Light/Door/Shower indicators co animation, BinarySensor,
+  OledPanel, AutomationFlow, EventTimeline, TopologyDiagram).
+- Hero banner rieng tung module (`ModuleHero` + `lib/moduleTheme.ts`) voi pattern SVG/CSS theo
+  chu de (dots, waves, la cay, grid, chip, waveform...) — khong tai anh nang, khong doi API.
+- Dashboard: RadialGauge ti le online, SemiCircularGauge cong suat bai xe (nguong 70/90),
+  DonutChart phan bo thiet bi theo khu vuc, TopologyDiagram trong System Overview,
+  EventTimeline cho canh bao gan day.
+- Animation nhe, tat khi `prefers-reduced-motion`.
+- File theo doi tien trinh: `docs/PROGRESS_INDUSTRIAL_REDESIGN.md`.
+
+### [Kiem chung]
+- `tsc --noEmit` OK; `npm run build` OK; khong sua backend/API/MQTT/firmware.
+
+---
+
 ## [2026-12-24] - Dot 6: AI Campus Assistant + tro ly giong noi Classroom (UI sinh dong, giu nguyen logic)
 
 ### [AI Assistant]

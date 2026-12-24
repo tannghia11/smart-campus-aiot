@@ -311,3 +311,90 @@ button:active .sticker,
 @media (prefers-reduced-motion: reduce) {
   .sticker, .sticker-idle, .sticker-spin { animation: none !important; transition: none !important; }
 }
+
+/* ===== Visualization animations (SVG/CSS nhe, ton trong reduced-motion) ===== */
+.viz-gauge-arc {
+  transition: stroke-dashoffset 700ms cubic-bezier(.4, 0, .2, 1), stroke 300ms;
+}
+.viz-gauge-needle {
+  transition: transform 700ms cubic-bezier(.34, 1.4, .64, 1);
+}
+@keyframes vizWave {
+  0% { transform: translateX(0); }
+  100% { transform: translateX(-30px); }
+}
+.viz-wave {
+  animation: vizWave 3.4s linear infinite;
+}
+@keyframes vizDrop {
+  0% { transform: translateY(-3px); opacity: .2; }
+  50% { opacity: 1; }
+  100% { transform: translateY(7px); opacity: 0; }
+}
+.viz-water-drop {
+  animation: vizDrop 1s ease-in infinite;
+}
+.viz-fan-spin {
+  animation: stickerSpin 1.6s linear infinite !important;
+}
+.sticker-spin-wrap .sticker {
+  transform: none;
+}
+@media (prefers-reduced-motion: reduce) {
+  .viz-gauge-arc, .viz-gauge-needle, .viz-wave, .viz-water-drop, .viz-fan-spin { animation: none !important; transition: none !important; }
+}
+
+/* ===== Background / hero rieng tung module (SVG data-URI, khong tai anh nang) ===== */
+.module-hero-pattern {
+  opacity: .9;
+  background-repeat: repeat;
+  background-size: 96px 96px;
+}
+.module-hero-pattern[data-module='dashboard'] {
+  background-image: radial-gradient(rgba(15,110,110,.16) 1.2px, transparent 1.2px);
+}
+.module-hero-pattern[data-module='parking'] {
+  background-image: repeating-linear-gradient(90deg, transparent 0 22px, rgba(183,121,31,.16) 22px 24px);
+}
+.module-hero-pattern[data-module='swimming-pool'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='96' height='48' viewBox='0 0 96 48'%3E%3Cpath d='M0 38 q 12 -7 24 0 t 24 0 t 24 0 t 24 0' fill='none' stroke='%232FA6E0' stroke-opacity='.28' stroke-width='1.6'/%3E%3Cpath d='M0 26 q 12 -7 24 0 t 24 0 t 24 0 t 24 0' fill='none' stroke='%230F6E6E' stroke-opacity='.14' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-size: 96px 48px;
+}
+.module-hero-pattern[data-module='garden'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90' viewBox='0 0 90 90'%3E%3Cpath d='M22 66c0-18 12-28 30-30-1 19-11 29-26 30z' fill='none' stroke='%231F7A4D' stroke-opacity='.22' stroke-width='1.6'/%3E%3Cpath d='M16 68c6-13 16-22 28-30' fill='none' stroke='%231F7A4D' stroke-opacity='.14' stroke-width='1.4'/%3E%3C/svg%3E");
+  background-size: 90px 90px;
+}
+.module-hero-pattern[data-module='classroom'] {
+  background-image: linear-gradient(rgba(76,107,232,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(76,107,232,.12) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+.module-hero-pattern[data-module='iot-devices'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='60' height='60' viewBox='0 0 60 60'%3E%3Crect x='18' y='18' width='24' height='24' rx='5' fill='none' stroke='%23111111' stroke-opacity='.16' stroke-width='1.4'/%3E%3Cpath d='M25 10v8M35 10v8M25 42v8M35 42v8M10 25h8M10 35h8M42 25h8M42 35h8' stroke='%23111111' stroke-opacity='.14' stroke-width='1.4'/%3E%3C/svg%3E");
+}
+.module-hero-pattern[data-module='telemetry'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='48' viewBox='0 0 120 48'%3E%3Cpolyline points='0,30 15,18 30,26 45,10 60,28 75,20 90,34 105,16 120,24' fill='none' stroke='%230F6E6E' stroke-opacity='.26' stroke-width='1.6'/%3E%3C/svg%3E");
+  background-size: 120px 48px;
+}
+.module-hero-pattern[data-module='network-monitor'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Ccircle cx='40' cy='40' r='6' fill='none' stroke='%232563A8' stroke-opacity='.22' stroke-width='1.5'/%3E%3Cpath d='M40 6v28M40 46v28M6 40h28M46 40h28' stroke='%232563A8' stroke-opacity='.16' stroke-width='1.4'/%3E%3C/svg%3E");
+}
+.module-hero-pattern[data-module='automation-rules'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='60' viewBox='0 0 90 60'%3E%3Crect x='6' y='20' width='22' height='18' rx='4' fill='none' stroke='%230F6E6E' stroke-opacity='.22' stroke-width='1.4'/%3E%3Crect x='60' y='20' width='22' height='18' rx='4' fill='none' stroke='%230F6E6E' stroke-opacity='.22' stroke-width='1.4'/%3E%3Cpath d='M28 29h32' stroke='%230F6E6E' stroke-opacity='.2' stroke-width='1.4' marker-end='url(%23a)'/%3E%3C/svg%3E");
+  background-size: 90px 60px;
+}
+.module-hero-pattern[data-module='alerts'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='80' height='80' viewBox='0 0 80 80'%3E%3Cpath d='M40 14l22 38H18z' fill='none' stroke='%238A2B1B' stroke-opacity='.20' stroke-width='1.6'/%3E%3Cpath d='M40 30v12M40 47v2' stroke='%238A2B1B' stroke-opacity='.26' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E");
+}
+.module-hero-pattern[data-module='analytics'] {
+  background-image: linear-gradient(rgba(15,110,110,.12) 1px, transparent 1px), linear-gradient(90deg, rgba(15,110,110,.12) 1px, transparent 1px);
+  background-size: 34px 34px;
+}
+.module-hero-pattern[data-module='master-control'] {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='64' height='64' viewBox='0 0 64 64'%3E%3Cpath d='M8 16h48M8 32h48M8 48h48' stroke='%23111111' stroke-opacity='.10' stroke-width='1.2'/%3E%3Ccircle cx='22' cy='16' r='3' fill='%23111111' fill-opacity='.16'/%3E%3Ccircle cx='42' cy='32' r='3' fill='%23111111' fill-opacity='.16'/%3E%3Ccircle cx='28' cy='48' r='3' fill='%23111111' fill-opacity='.16'/%3E%3C/svg%3E");
+}
+.module-hero-pattern[data-module='users'] {
+  background-image: radial-gradient(rgba(76,107,232,.16) 1.2px, transparent 1.2px);
+}
+.module-hero-pattern[data-module='settings'] {
+  background-image: repeating-linear-gradient(45deg, rgba(17,17,17,.05) 0 2px, transparent 2px 12px);
+}

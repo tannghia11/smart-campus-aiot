@@ -17,6 +17,8 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { Sticker } from '@/components/shared/Sticker';
+import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
+import { DonutChart, EventTimeline, TopologyDiagram } from '@/components/viz/Panels';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 import type {
   AlertsResponse,
@@ -160,7 +162,94 @@ export function DashboardClient({
 
       
 
-            <Card className="mb-4">
+            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="cpu" size={20} />
+              Tình trạng thiết bị
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <RadialGauge
+              value={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
+              size={116}
+              label="Tỉ lệ online"
+            />
+            <div className="space-y-1.5 text-[12px]">
+              <p className="font-bold text-[#111111]">
+                Online: <span className="text-[#1F7A4D]">{formatValue(status?.nodes_online ?? 0)}</span>
+              </p>
+              <p className="font-bold text-[#111111]">
+                Offline: <span className="text-[#8A2B1B]">{formatValue(Math.max(0, (status?.nodes_total ?? 0) - (status?.nodes_online ?? 0)))}</span>
+              </p>
+              <p className="font-semibold text-[#6B6455]">Tổng: {formatValue(status?.nodes_total ?? 0)} node</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="car" size={20} />
+              Công suất bãi xe
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <SemiCircularGauge
+              value={parking?.occupancy_pct ?? null}
+              min={0}
+              max={100}
+              unit="%"
+              label="Tỷ lệ sử dụng"
+              size={150}
+              thresholds={[{ at: 70, color: '#B7791F' }, { at: 90, color: '#8A2B1B' }]}
+            />
+            <div className="space-y-1.5 text-[12px]">
+              <p className="font-bold text-[#111111]">Trong bãi: {formatValue(parking?.inside_now ?? 0)}</p>
+              <p className="font-semibold text-[#6B6455]">Sức chứa: {formatValue(parking?.capacity ?? 0)} chỗ</p>
+              <p className="font-semibold text-[#6B6455]">Vào/ra hôm nay: {formatValue(parking?.entries_today ?? 0)}/{formatValue(parking?.exits_today ?? 0)}</p>
+            </div>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="wifi" size={20} />
+              Phân bố thiết bị theo khu vực
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const rollup: Record<string, { label: string; color: string }> = {
+                master: { label: 'Gateway', color: '#111111' },
+                garden: { label: 'Garden', color: '#1F7A4D' },
+                classroom: { label: 'Classroom', color: '#4C6BE8' },
+                parking: { label: 'Parking', color: '#B7791F' },
+                pool: { label: 'Pool', color: '#2FA6E0' },
+                expansion: { label: 'Khác', color: '#8A8371' },
+              };
+              const counts: Record<string, number> = {};
+              for (const node of nodes?.items ?? []) {
+                const key = rollup[node.role] ? node.role : 'expansion';
+                counts[key] = (counts[key] ?? 0) + 1;
+              }
+              const data = Object.entries(counts).map(([role, value]) => ({
+                label: rollup[role].label,
+                value,
+                color: rollup[role].color,
+              }));
+              if (data.length === 0) {
+                return <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu thiết bị.</p>;
+              }
+              return <DonutChart data={data} centerLabel="node" />;
+            })()}
+          </CardContent>
+        </Card>
+      </div>
+
+      <Card className="mb-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#0F6E6E]" />
@@ -194,6 +283,20 @@ export function DashboardClient({
                 <p className="mt-0.5 truncate text-[11px] text-[#6B6455]">{item.note}</p>
               </div>
             ))}
+          </div>
+          <div className="mt-3 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] p-3">
+            <p className="mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
+              Sơ đồ kết nối hệ thống
+            </p>
+            <TopologyDiagram
+              nodes={{ online: status?.nodes_online ?? 0, total: status?.nodes_total ?? 0 }}
+              mqttOnline={status?.mqtt.connected === true}
+              dbOk
+              wsOk={wsConnected}
+              gatewayOnline={
+                (nodes?.items ?? []).find((n) => n.node_id === 'master')?.status?.toLowerCase() === 'online'
+              }
+            />
           </div>
         </CardContent>
       </Card>
@@ -239,20 +342,14 @@ export function DashboardClient({
             {(alerts?.items?.length ?? 0) === 0 ? (
               <EmptyState title="Không có cảnh báo" description="Hệ thống đang hoạt động ổn định." />
             ) : (
-              <div className="space-y-2">
-                {(alerts?.items ?? []).map((alert) => (
-                  <div key={alert.id} className="rounded-lg border border-slate-200 p-3 dark:border-slate-800">
-                    <div className="flex items-center justify-between gap-2">
-                      <Badge tone={levelTone(alert.level)}>{alert.level}</Badge>
-                      <span className="text-[11px] text-slate-400">{formatDate(alert.created_at)}</span>
-                    </div>
-                    <p className="mt-2 text-sm">{alert.message}</p>
-                    <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-                      {alert.subsystem} • {alert.node_id}
-                    </p>
-                  </div>
-                ))}
-              </div>
+              <EventTimeline
+                items={(alerts?.items ?? []).map((alert) => ({
+                  title: `${alert.level.toUpperCase()} · ${alert.message}`,
+                  time: formatDate(alert.created_at),
+                  detail: `${alert.subsystem} • ${alert.node_id}`,
+                  tone: alert.level.toLowerCase() === 'critical' ? 'red' : alert.level.toLowerCase() === 'warning' ? 'amber' : 'teal',
+                }))}
+              />
             )}
           </CardContent>
         </Card>
