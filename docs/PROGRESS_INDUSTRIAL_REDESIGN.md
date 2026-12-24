@@ -297,3 +297,20 @@
   padding gọn `px-4 py-4` / `lg:px-6 lg:py-5`.
 - **Pool OLED**: bỏ card lồng nhau, giới hạn `max-w-[340px]`, đặt gọn gần đầu trang.
 - `tsc --noEmit` OK; `npm run build` OK; không đổi API/logic/firmware.
+
+---
+
+## Đợt J — Compact Industrial theo `writing-block (1).md`
+
+### Giai đoạn 1 — Audit (chưa sửa logic)
+- Báo cáo audit đầy đủ 14 module: `docs/COMPACT_UI_AUDIT.md` (bảng Module | Thành phần | Vấn đề | Đề xuất | Dữ liệu nguồn).
+
+### Giai đoạn 2–4 — Triển khai theo đề xuất audit
+- **Dashboard**: bỏ card "Tình trạng thiết bị" trùng với KPI ESP32 Online + System Overview; còn 2 card viz (Công suất bãi xe, Phân bố thiết bị) grid 2 cột.
+- **Smart Parking**: bỏ SemiGauge công suất trùng; còn 3 card overview (radial xe/sức chứa, donut chỗ đỗ, lượt vào/ra/từ chối) + thanh progress/doanh thu; LCD/TFT giữ gần đầu trang.
+- **Smart Swimming Pool**: bỏ RadialGauge thang 200 trùng Water Tank; OLED rút gọn còn 3 dòng thiết yếu (Water, Gate, Shower), vẫn max-w 340px preview.
+- **Device Registry**: bỏ RadialGauge trùng; còn Donut online/offline + TopologyDiagram (grid 2 cột).
+- Các module còn lại giữ nguyên theo audit (không có trùng lặp lớn).
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.

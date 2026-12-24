@@ -100,27 +100,7 @@ export function IoTDevicesClient() {
         }
       />
 
-      <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="cpu" size={20} />
-              Tổng quan thiết bị
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between gap-2.5">
-            <RadialGauge
-              value={items.length ? (onlineCount / items.length) * 100 : 0}
-              size={112}
-              label="Tỉ lệ online"
-            />
-            <div className="space-y-1 text-[12px]">
-              <p className="font-bold text-[#111111]">Tổng: {formatValue(items.length)} node</p>
-              <p className="font-bold text-[#1F7A4D]">Trực tuyến: {formatValue(onlineCount)}</p>
-              <p className="font-bold text-[#8A2B1B]">Ngoại tuyến: {formatValue(items.length - onlineCount)}</p>
-            </div>
-          </CardContent>
-        </Card>
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">

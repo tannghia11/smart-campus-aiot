@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Dot J: compact industrial theo writing-block (1).md
+
+- Audit 14 module -> `docs/COMPACT_UI_AUDIT.md`.
+- Bo card trung lap: Dashboard (Tinh trang thiet bi), Parking (SemiGauge cong suat),
+  Pool (RadialGauge thang 200), Device Registry (RadialGauge).
+- Pool OLED rut gon con 3 dong thiet yeu (Water/Gate/Shower), max-w 340px.
+- Grid dieu chinh 2-3 cot cho khop so card; tsc + build OK.
+
+---
+
 ## [2026-12-24] - Dot I: compact density (PROMPT_TOI_UU_BO_CUC_CARD.md)
 
 - Them prompt chuan `PROMPT_TOI_UU_BO_CUC_CARD.md`.

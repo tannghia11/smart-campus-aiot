@@ -162,32 +162,7 @@ export function DashboardClient({
 
       
 
-            <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="cpu" size={20} />
-              Tình trạng thiết bị
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between gap-2.5">
-            <RadialGauge
-              value={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
-              size={116}
-              label="Tỉ lệ online"
-            />
-            <div className="space-y-1.5 text-[12px]">
-              <p className="font-bold text-[#111111]">
-                Online: <span className="text-[#1F7A4D]">{formatValue(status?.nodes_online ?? 0)}</span>
-              </p>
-              <p className="font-bold text-[#111111]">
-                Offline: <span className="text-[#8A2B1B]">{formatValue(Math.max(0, (status?.nodes_total ?? 0) - (status?.nodes_online ?? 0)))}</span>
-              </p>
-              <p className="font-semibold text-[#6B6455]">Tổng: {formatValue(status?.nodes_total ?? 0)} node</p>
-            </div>
-          </CardContent>
-        </Card>
-
+            <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">

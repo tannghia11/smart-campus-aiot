@@ -180,12 +180,6 @@ export function SwimmingPoolClient() {
                 height={168}
               />
               <div className="w-full space-y-2 sm:max-w-[190px]">
-                <RadialGauge
-                  value={height === null ? 0 : gauge}
-                  size={96}
-                  label="Theo thang 200cm"
-                  showValue={height !== null}
-                />
                 <div className="rounded-lg border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-2.5 py-1.5 text-center">
                   <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#6B6455]">Ngưỡng vào hồ</p>
                   <p className="text-[14px] font-extrabold text-[#111111]">{threshold} cm</p>
@@ -290,12 +284,9 @@ export function SwimmingPoolClient() {
             <OledPanel
               title="POOL MONITOR"
               lines={[
-                { label: 'Water Level', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
-                { label: 'Setpoint', value: 'N/A' },
-                { label: 'Gate (E3F)', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
-                { label: 'Shower (E18)', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
-                { label: 'Motor 2 PWM', value: 'N/A' },
-                { label: 'Mode', value: mode ? mode.toUpperCase() : 'N/A' },
+                { label: 'Water', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
+                { label: 'Gate', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
+                { label: 'Shower', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
               ]}
               footnote={`OLED preview từ telemetry frontend (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}).`}
             />

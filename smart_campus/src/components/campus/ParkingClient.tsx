@@ -142,7 +142,7 @@ export function ParkingClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -166,32 +166,6 @@ export function ParkingClient() {
                 Trống: <span className="font-extrabold text-[#1F7A4D]">{formatValue(Math.max(0, summary.capacity - summary.inside_now))}</span> chỗ
               </p>
             </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="gate" size={22} />
-              Công suất sử dụng
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex flex-col items-center">
-            <SemiCircularGauge
-              value={occupancy}
-              min={0}
-              max={100}
-              unit="%"
-              label={
-                occupancy >= 90 ? 'Sắp đầy — cảnh báo' : occupancy >= 70 ? 'Bãi xe đông' : 'Bãi xe thoáng'
-              }
-              decimals={1}
-              size={182}
-              thresholds={[
-                { at: 70, color: '#B7791F' },
-                { at: 90, color: '#8A2B1B' },
-              ]}
-            />
           </CardContent>
         </Card>
 
