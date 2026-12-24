@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-24] - Dot K: theo writing-block (2) - clean dashboard + AreaChart + updated time
+
+- Dashboard: bo khoi Truy cap nhanh trung sidebar; System Overview them thoi diem cap nhat + MQTT/WS.
+- Garden: LineChart -> AreaChart gradient (do am dat + nhiet do).
+- Kiem tra khong con card long card; responsive grid giu nguyen chuan.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Dot J: compact industrial theo writing-block (1).md
 
 - Audit 14 module -> `docs/COMPACT_UI_AUDIT.md`.

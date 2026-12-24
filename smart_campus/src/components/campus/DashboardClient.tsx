@@ -273,6 +273,9 @@ export function DashboardClient({
               }
             />
           </div>
+          <p className="mt-2 text-[10.5px] font-semibold text-[#6B6455]">
+            Cập nhật lúc {status?.server_time ? formatDate(status.server_time) : '—'} · MQTT {status?.mqtt.connected ? 'online' : 'offline'} · WebSocket {wsConnected ? 'đã kết nối' : 'chưa kết nối'}
+          </p>
         </CardContent>
       </Card>
 
@@ -330,35 +333,6 @@ export function DashboardClient({
         </Card>
       </div>
 
-      <Card className="mt-2.5">
-        <CardHeader>
-          <CardTitle>Truy cập nhanh</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
-            {([
-              { id: 'parking', label: 'Smart Parking', sticker: 'car', hint: 'Bãi xe RFID' },
-              { id: 'swimming-pool', label: 'Smart Pool', sticker: 'drop', hint: 'Hồ bơi & vòi sen' },
-              { id: 'garden', label: 'Smart Garden', sticker: 'leaf', hint: 'Tưới & cảm biến' },
-              { id: 'classroom', label: 'Smart Classroom', sticker: 'grade', hint: 'Phòng A101' },
-              { id: 'alerts', label: 'Cảnh báo', sticker: 'bell', hint: 'Trung tâm cảnh báo' },
-            ] as const).map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => onNavigate(item.id)}
-                className="group flex items-center gap-2.5 rounded-[14px] border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-3.5 py-3 text-left transition-[transform,border-color,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:border-[#111111] hover:bg-white hover:shadow-[0_6px_18px_rgba(17,17,17,.08)] active:translate-y-0 active:scale-[.97]"
-              >
-                <Sticker name={item.sticker} size={34} idle />
-                <span className="min-w-0">
-                  <span className="block truncate text-[13px] font-extrabold text-[#111111]">{item.label}</span>
-                  <span className="block truncate text-[11px] font-semibold text-[#6B6455]">{item.hint}</span>
-                </span>
-              </button>
-            ))}
-          </div>
-        </CardContent>
-      </Card>
     </>
   );
 }

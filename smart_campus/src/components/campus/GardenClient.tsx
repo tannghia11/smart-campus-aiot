@@ -4,10 +4,10 @@ import { useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Droplets, Eye, Leaf, Monitor, Thermometer, Waves } from 'lucide-react';
 import {
+  Area,
+  AreaChart,
   CartesianGrid,
   Legend,
-  Line,
-  LineChart,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -377,15 +377,25 @@ export function GardenClient() {
           ) : (
             <div className="h-72 w-full">
               <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
+                <AreaChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
+                  <defs>
+                    <linearGradient id="gSoil" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#0F6E6E" stopOpacity={0.28} />
+                      <stop offset="100%" stopColor="#0F6E6E" stopOpacity={0} />
+                    </linearGradient>
+                    <linearGradient id="gTemp" x1="0" y1="0" x2="0" y2="1">
+                      <stop offset="0%" stopColor="#8A2B1B" stopOpacity={0.22} />
+                      <stop offset="100%" stopColor="#8A2B1B" stopOpacity={0} />
+                    </linearGradient>
+                  </defs>
                   <CartesianGrid stroke="#D8D0BC" strokeDasharray="3 3" vertical={false} />
                   <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={32} />
                   <YAxis tick={{ fontSize: 10 }} />
                   <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
                   <Legend wrapperStyle={{ fontSize: 12, fontWeight: 600 }} />
-                  <Line type="monotone" dataKey="soil" name="Độ ẩm đất (%)" stroke="#111111" dot={false} />
-                  <Line type="monotone" dataKey="temperature" name="Nhiệt độ (°C)" stroke="#8A2B1B" dot={false} />
-                </LineChart>
+                  <Area type="monotone" dataKey="soil" name="Độ ẩm đất (%)" stroke="#0F6E6E" strokeWidth={1.8} fill="url(#gSoil)" dot={false} />
+                  <Area type="monotone" dataKey="temperature" name="Nhiệt độ (°C)" stroke="#8A2B1B" strokeWidth={1.8} fill="url(#gTemp)" dot={false} />
+                </AreaChart>
               </ResponsiveContainer>
             </div>
           )}

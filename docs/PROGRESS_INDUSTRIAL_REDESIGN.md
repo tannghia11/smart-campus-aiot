@@ -314,3 +314,40 @@
 
 ### Kiểm thử
 - `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.
+
+
+---
+
+## Đợt K — Theo `writing-block (2).md` (Visual UI/UX Redesign)
+
+### A. Dashboard
+- Bỏ khối **Truy cập nhanh** trùng với sidebar/KPI → trang gọn, ưu tiên dữ liệu.
+- System Overview bổ sung dòng **thời điểm cập nhật** + trạng thái MQTT/WebSocket.
+- (Từ Đợt J) đã bỏ card "Tình trạng thiết bị" trùng KPI; online/offline hiển thị qua KPI +
+  Donut phân bố + Topology.
+
+### B. Widget Design (nhất quán toàn hệ thống)
+- Gauge/Tank/Thermometer/Donut/Sparkline/Line-Bar-AreaChart/Status Indicator/Equipment/
+  Compact Device Card (Device Registry)/OLED-LCD-TFT Preview: kích thước đồng nhất (compact),
+  có đơn vị (cm, °C, %, PWM N/A), trạng thái (ON/OFF, OPEN/CLOSED, Online/Offline) và
+  thời điểm cập nhật ở header/drawer.
+
+### C. Module UI
+- Garden: biểu đồ 24h nâng cấp **AreaChart** gradient cho độ ẩm đất + nhiệt độ (dễ đọc xu hướng).
+- Parking/Pool/Classroom/Devices/Telemetry/Alerts/Analytics/Settings: giữ bố cục compact
+  10px, không card lồng card (đã kiểm tra toàn bộ component — 0 trường hợp thật).
+- Master/Gateway: thông số kỹ thuật gọn, credential vẫn che như trước.
+
+### D. Responsive
+- Rà soát các lưới: `grid-cols-1 → sm:2 → xl:3/4`, bảng có `.table-shell` cuộn ngang,
+  form Settings 2 cột trên tablet, nút điều khiển Pool đủ lớn cho mobile.
+- Chưa chụp ảnh 4 breakpoint trong môi trường này — cần xác nhận trực quan trên Vercel.
+
+### E. Design System
+- Typography thống nhất (Card 13px, metric 22px, label 10px, table 12px).
+- Màu trạng thái: green success, amber warning, brick critical, teal data, gray unknown.
+- Border/shadow nhẹ, gradient chỉ dùng cho chart/gauge 3D, animation tắt theo reduced-motion.
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK; không đổi backend/API/MQTT/firmware/RBAC/timing.
+- Tham khảo ThingsBoard: `docs/THINGSBOARD_REFERENCE_RESEARCH.md` (chỉ học ý tưởng UI).
