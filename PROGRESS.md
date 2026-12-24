@@ -219,3 +219,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Feature: đăng ký tài khoản có xác nhận email OTP 6 số (bảng email_verifications, verify/resend, UI nhập mã, dev_code khi chưa có SMTP)
 - [x] Feature: quản lý tài khoản đăng ký/đăng nhập (chỉ admin) — list, khoá/mở khoá, xoá; ẩn với user thường
 - [x] Đối chiếu web ↔ firmware (docs/DOI_CHIEU_WEB_FIRMWARE.md) — tất cả lệnh/topic khớp; Pool lấy ngưỡng từ settings
+- [x] Garden: gộp Lịch sử cảm biến 24h + Điều khiển máy bơm cùng 1 hàng (2 cột)

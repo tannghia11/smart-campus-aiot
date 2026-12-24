@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Garden: Lich su cam bien + Dieu khien may bom cung 1 hang
+
+- Dat 2 card "Lich su cam bien 24 gio" (AreaChart) va "Dieu khien may bom" canh nhau trong
+  grid 2 cot (xl:grid-cols-2), card full height; khong doi handler/API.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Doi chieu web <-> firmware 5 board + sua nguong pool
 
 - Them `docs/DOI_CHIEU_WEB_FIRMWARE.md`: kiem tra topic/payload/lenh dieu khien tung node

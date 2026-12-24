@@ -367,7 +367,8 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-2.5">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
+      <Card className="h-full">
         <CardHeader>
           <CardTitle>Lịch sử cảm biến 24 giờ</CardTitle>
         </CardHeader>
@@ -402,7 +403,7 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-2.5">
+      <Card className="h-full">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Droplets className="h-4 w-4 text-[#111111]" />
@@ -449,6 +450,7 @@ export function GardenClient() {
           )}
         </CardContent>
       </Card>
+      </div>
     </>
   );
 }
