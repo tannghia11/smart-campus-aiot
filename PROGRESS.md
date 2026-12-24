@@ -192,3 +192,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] `docs/REPORT_UI_REDESIGN.md`; tsc + next build OK
 - [ ] Đợt 3+: Garden Decision Engine visualization, Classroom/Parking/Alert polish (khi cần)
 - [x] Đợt 3: bộ Sticker 3D động (18 icon SVG animation) gắn nút/tile + Garden Decision Engine visualization
+- [x] Đợt 4: Smart Parking 6 KPI + occupancy progress + history search/filter/pagination/CSV; Alert Center sticker polish

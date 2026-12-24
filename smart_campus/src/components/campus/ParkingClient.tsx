@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Ban, CarFront, Cpu, Flame, LockKeyhole, RefreshCw, ShieldCheck, UnlockKeyhole, Wifi, WifiOff } from 'lucide-react';
+import { Flame, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -19,6 +19,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -49,11 +50,15 @@ export function ParkingClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [logSearch, setLogSearch] = useState('');
+  const [logDirection, setLogDirection] = useState('');
+  const [logResult, setLogResult] = useState('');
+  const [logPage, setLogPage] = useState(1);
 
   const query = useCampusQuery<ParkingData>(['parking'], async () => {
     const [summary, logs, occupied, users] = await Promise.all([
       api.get<ParkingSummary>('/api/parking/summary'),
-      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 30 }),
+      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 100 }),
       api.get<OccupiedResponse>('/api/parking/occupied'),
       api.get<ParkingUsersResponse>('/api/parking/users', { limit: 10 }),
     ]);
@@ -74,6 +79,28 @@ export function ParkingClient() {
       setBusy(null);
     }
   };
+
+  const filteredLogs = useMemo(() => {
+    const items = query.data?.logs.items ?? [];
+    const q = logSearch.trim().toLowerCase();
+    return items.filter((item) => {
+      if (logDirection && item.event !== logDirection) return false;
+      if (logResult === 'granted' && !(item.auth_result ?? '').toLowerCase().includes('grant')) return false;
+      if (logResult === 'denied' && !(item.auth_result ?? '').toLowerCase().includes('den')) return false;
+      if (!q) return true;
+      return (
+        (item.plate_number ?? '').toLowerCase().includes(q) ||
+        (item.full_name ?? '').toLowerCase().includes(q) ||
+        (item.user_code ?? '').toLowerCase().includes(q) ||
+        (item.rfid_uid ?? '').toLowerCase().includes(q)
+      );
+    });
+  }, [query.data, logSearch, logDirection, logResult]);
+
+  const pageSize = 10;
+  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
+  const currentPage = Math.min(logPage, totalPages);
+  const pageLogs = filteredLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize);
 
   if (query.isPending) return <ModuleLoading title="Smart Parking" />;
   if (query.isError || !query.data) {
@@ -101,35 +128,46 @@ export function ParkingClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Xe trong bãi</p>
-            <p className="mt-2 text-2xl font-bold">{formatValue(summary.inside_now)}</p>
-            <p className="mt-1 text-xs text-slate-500">/ {formatValue(summary.capacity)} chỗ</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Vào / Ra hôm nay</p>
-            <p className="mt-2 text-2xl font-bold">
-              {formatValue(summary.entries_today)} / {formatValue(summary.exits_today)}
-            </p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Lượt từ chối</p>
-            <p className="mt-2 text-2xl font-bold text-[#8A2B1B]">{formatValue(summary.denied_today)}</p>
-          </CardContent>
-        </Card>
-        <Card>
-          <CardContent className="p-5">
-            <p className="text-xs text-slate-500 dark:text-slate-400">Doanh thu hôm nay</p>
-            <p className="mt-2 text-2xl font-bold text-[#111111]">{formatValue(summary.revenue_today)}</p>
-          </CardContent>
-        </Card>
+      <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-6">
+        {[
+          { label: 'Tổng sức chứa', value: formatValue(summary.capacity), sticker: 'gate' as const, hint: 'chỗ đỗ' },
+          { label: 'Xe hiện tại', value: formatValue(summary.inside_now), sticker: 'car' as const, hint: `còn ${formatValue(Math.max(0, summary.capacity - summary.inside_now))} chỗ trống` },
+          { label: 'Vị trí trống', value: formatValue(Math.max(0, summary.capacity - summary.inside_now)), sticker: 'chart' as const, hint: 'khả dụng' },
+          { label: 'Xe vào hôm nay', value: formatValue(summary.entries_today), sticker: 'car' as const, hint: 'lượt entry' },
+          { label: 'Xe ra hôm nay', value: formatValue(summary.exits_today), sticker: 'gate' as const, hint: 'lượt exit' },
+          { label: 'Lượt từ chối', value: formatValue(summary.denied_today), sticker: 'shield' as const, hint: 'không hợp lệ' },
+        ].map((item) => (
+          <div key={item.label} className="group rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[rgba(17,17,17,.3)] hover:shadow-[0_6px_18px_rgba(17,17,17,.06)]">
+            <div className="flex items-start justify-between gap-2">
+              <p className="metric-label pt-1">{item.label}</p>
+              <Sticker name={item.sticker} size={26} idle />
+            </div>
+            <p className="metric-value mt-2 text-[26px]">{item.value}</p>
+            <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">{item.hint}</p>
+          </div>
+        ))}
       </div>
+
+      <Card className="mb-4">
+        <CardContent className="space-y-3 pt-5">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="text-[13px] font-extrabold text-[#111111]">Tỷ lệ sử dụng bãi xe</p>
+            <p className="text-sm font-extrabold tabular-nums" style={{ color: occupancy >= 90 ? '#8A2B1B' : '#0F6E6E' }}>
+              {formatValue(occupancy, 1)}% · {formatValue(summary.inside_now)}/{formatValue(summary.capacity)} chỗ
+            </p>
+          </div>
+          <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
+            <div
+              className="h-full rounded-full transition-[width] duration-500"
+              style={{ width: `${occupancy}%`, backgroundColor: occupancy >= 90 ? '#8A2B1B' : occupancy >= 70 ? '#B7791F' : '#0F6E6E' }}
+            />
+          </div>
+          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold text-[#6B6455]">
+            <span>Doanh thu hôm nay: <span className="font-extrabold text-[#111111]">{formatValue(summary.revenue_today)}</span></span>
+            <span>Bãi xe {occupancy >= 90 ? 'sắp đầy — cảnh báo PARKING_NEARLY_FULL' : occupancy >= 70 ? 'đông' : 'thoáng'}</span>
+          </div>
+        </CardContent>
+      </Card>
 
       {/* ---------- 2 NODE BÃI XE: parking-01 (giữ xe RFID) + parking-02 (báo cháy/khí) ---------- */}
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -309,45 +347,119 @@ export function ParkingClient() {
       </div>
 
       <Card className="mt-4">
-        <CardHeader>
-          <CardTitle>Lịch sử xe ra vào</CardTitle>
+        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="chart" size={20} />
+            Lịch sử xe ra vào
+          </CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={logSearch}
+              onChange={(e) => {
+                setLogSearch(e.target.value);
+                setLogPage(1);
+              }}
+              placeholder="Tìm biển số, họ tên, MSSV, RFID…"
+              aria-label="Tìm lịch sử xe"
+              className="h-9 w-full min-w-[220px] rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-3 text-sm focus:border-[#111111] focus:outline-none sm:w-auto"
+            />
+            <select
+              value={logDirection}
+              onChange={(e) => {
+                setLogDirection(e.target.value);
+                setLogPage(1);
+              }}
+              aria-label="Lọc chiều xe"
+              className="h-9 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-sm font-semibold"
+            >
+              <option value="">Vào &amp; Ra</option>
+              <option value="entry">Vào</option>
+              <option value="exit">Ra</option>
+            </select>
+            <select
+              value={logResult}
+              onChange={(e) => {
+                setLogResult(e.target.value);
+                setLogPage(1);
+              }}
+              aria-label="Lọc kết quả"
+              className="h-9 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-sm font-semibold"
+            >
+              <option value="">Mọi kết quả</option>
+              <option value="granted">Được phép</option>
+              <option value="denied">Từ chối</option>
+            </select>
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                downloadCsv(
+                  'parking-history.csv',
+                  ['Thời gian', 'Biển số', 'Họ tên', 'MSSV/Mã NV', 'RFID', 'Chiều', 'Kết quả'],
+                  filteredLogs.map((item) => [item.recorded_at, item.plate_number, item.full_name, item.user_code, item.rfid_uid, item.event, item.auth_result])
+                )
+              }
+            >
+              <Sticker name="chart" size={14} />
+              Xuất CSV
+            </Button>
+          </div>
         </CardHeader>
         <CardContent>
-          {logs.items.length === 0 ? (
-            <EmptyState title="Chưa có lịch sử" description="Các lượt ra vào sẽ xuất hiện tại đây." />
+          {filteredLogs.length === 0 ? (
+            <EmptyState title="Chưa có lịch sử" description="Các lượt ra vào khớp bộ lọc sẽ xuất hiện tại đây." />
           ) : (
-            <div className="table-shell">
-              <table className="data-table w-full min-w-[900px] text-left">
-                <thead>
-                  <tr>
-                    <th>Thời gian</th>
-                    <th>Biển số</th>
-                    <th>Họ tên</th>
-                    <th>MSSV/Mã NV</th>
-                    <th>Khoa/Bộ môn</th>
-                    <th>RFID</th>
-                    <th>Khuôn mặt</th>
-                    <th>Kết quả</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {logs.items.map((item, index) => (
-                    <tr key={item.id ?? index}>
-                      <td className="whitespace-nowrap">{formatDate(item.recorded_at)}</td>
-                      <td className="font-medium">{item.plate_number || '—'}</td>
-                      <td>{item.full_name || '—'}</td>
-                      <td>{item.user_code || '—'}</td>
-                      <td>{item.department || '—'}</td>
-                      <td>{item.rfid_uid || '—'}</td>
-                      <td>
-                        {item.face_recognized === true || item.face_recognized === 'true' ? 'Có' : 'Không'}
-                      </td>
-                      <td><Badge tone={authTone(item.auth_result)}>{item.auth_result || '—'}</Badge></td>
+            <>
+              <div className="table-shell">
+                <table className="data-table w-full min-w-[980px] text-left">
+                  <thead>
+                    <tr>
+                      <th>Thời gian</th>
+                      <th>Biển số</th>
+                      <th>Họ tên</th>
+                      <th>MSSV/Mã NV</th>
+                      <th>RFID</th>
+                      <th>Chiều</th>
+                      <th>Khuôn mặt</th>
+                      <th>Kết quả</th>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
+                  </thead>
+                  <tbody>
+                    {pageLogs.map((item, index) => (
+                      <tr key={item.id ?? index}>
+                        <td className="whitespace-nowrap">{formatDate(item.recorded_at)}</td>
+                        <td className="font-medium">{item.plate_number || 'N/A'}</td>
+                        <td>{item.full_name || 'N/A'}</td>
+                        <td>{item.user_code || 'N/A'}</td>
+                        <td className="font-mono text-[12px]">{item.rfid_uid || 'N/A'}</td>
+                        <td>
+                          <Badge tone={item.event === 'entry' ? 'sky' : 'slate'}>
+                            {item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : item.event || 'N/A'}
+                          </Badge>
+                        </td>
+                        <td>{item.face_recognized === true || item.face_recognized === 'true' ? 'Có' : 'Không'}</td>
+                        <td><Badge tone={authTone(item.auth_result)}>{item.auth_result || 'N/A'}</Badge></td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#6B6455]">
+                <span>
+                  Hiển thị {formatValue(pageLogs.length)} / {formatValue(filteredLogs.length)} bản ghi (tối đa 100 bản ghi gần nhất)
+                </span>
+                <div className="flex items-center gap-1.5">
+                  <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setLogPage((p) => Math.max(1, p - 1))}>
+                    Trước
+                  </Button>
+                  <span className="tabular-nums">Trang {currentPage}/{totalPages}</span>
+                  <Button size="sm" variant="outline" disabled={currentPage >= totalPages} onClick={() => setLogPage((p) => Math.min(totalPages, p + 1))}>
+                    Sau
+                  </Button>
+                </div>
+              </div>
+            </>
           )}
         </CardContent>
       </Card>

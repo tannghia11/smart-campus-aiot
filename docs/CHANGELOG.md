@@ -5,6 +5,26 @@
 
 ---
 
+## [2026-12-24] - Dot 4: Smart Parking KPI/occupancy + Alert Center polish (frontend-only)
+
+### [Smart Parking]
+- 6 KPI card theo prompt (Tổng sức chứa, Xe hiện tại, Vị trí trống, Xe vào hôm nay, Xe ra hôm nay,
+  Lượt từ chối) kèm sticker 3D động.
+- Thanh **Tỷ lệ sử dụng bãi xe** riêng, đổi màu theo ngưỡng (teal < 70%, amber >= 70%,
+  brick >= 90% + nhắc cảnh báo PARKING_NEARLY_FULL), hiển thị doanh thu hôm nay từ API hiện có.
+- Lịch sử xe ra vào: tìm kiếm (biển số/tên/MSSV/RFID), lọc chiều VÀO/RA, lọc kết quả,
+  cột Chiều, phân trang 10 dòng/trang (lấy tối đa 100 bản ghi gần nhất), xuất CSV — giữ
+  nguyên API `/api/parking/logs`.
+- Giữ nguyên toàn bộ nút điều khiển barie (`/api/parking/control` payload gate) và cảnh báo cháy.
+
+### [Alert Center]
+- Sticker 3D cho tiêu đề/danh sách, nút Xuất CSV, Xác nhận tất cả; giữ nguyên filter/ack/delete/CSV.
+
+### [Kiem chung]
+- `npx tsc --noEmit` OK; `npm run build` OK; không đổi backend/API/handler.
+
+---
+
 ## [2026-12-24] - Dot 3: sticker 3D dong + Decision Engine Garden + nut bam sinh dong
 
 ### [Moi]

@@ -73,7 +73,13 @@
   tắt bơm; hết nước → dừng bơm) đánh giá theo ngưỡng `/api/settings` + dữ liệu hiện tại (chỉ đọc).
 - Vẫn giữ nguyên toàn bộ handler/API/logic (không đổi payload, không thêm kết nối).
 
-## F. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
+## F. Đợt 4 (bổ sung)
+- **Smart Parking**: 6 KPI card (sức chứa, xe hiện tại, vị trí trống, vào/ra hôm nay, từ chối) +
+  progress bar tỷ lệ sử dụng đổi màu theo ngưỡng (teal/amber/brick) + lịch sử có tìm kiếm, lọc
+  chiều VÀO/RA, lọc kết quả, cột Chiều, phân trang 10/trang (tối đa 100 bản ghi) và xuất CSV.
+- **Alert Center**: sticker 3D động cho tiêu đề và các nút thao tác; giữ nguyên filter/ack/delete/CSV.
+
+## G. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
 - Đợt 3: Smart Garden Decision Engine visualization + Smart Classroom UI (giữ nguyên voice/ACK).
 - Đợt 4: Smart Parking KPI/occupancy refactor + Alert Center nâng cao.
 - Đợt 5: bổ sung Dashboard Builder nếu backend có API tương ứng (hiện chưa có).

@@ -20,6 +20,7 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
+import { Sticker } from '@/components/shared/Sticker';
 import { useAuth } from '@/providers/AuthProvider';
 import type { AlertsResponse } from '@/types/campus';
 
@@ -118,7 +119,7 @@ export function AlertsClient() {
       <Card>
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <BellRing className="h-4 w-4 text-[#8A2B1B]" />
+            <Sticker name="bell" size={22} />
             Danh sách cảnh báo
           </CardTitle>
         </CardHeader>
@@ -169,7 +170,7 @@ export function AlertsClient() {
                   )
                 }
               >
-                <Download className="h-4 w-4" />
+                <Sticker name="chart" size={15} />
                 Xuất CSV
               </Button>
               <Button
@@ -178,7 +179,7 @@ export function AlertsClient() {
                 disabled={!canControl || busy}
                 onClick={() => setConfirmAllOpen(true)}
               >
-                <CheckCheck className="h-4 w-4" />
+                <Sticker name="shield" size={15} />
                 Xác nhận tất cả
               </Button>
               <Button
