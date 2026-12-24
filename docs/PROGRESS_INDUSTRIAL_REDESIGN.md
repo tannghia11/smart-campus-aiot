@@ -129,3 +129,18 @@
 
 ### Kiểm thử
 - `tsc --noEmit` OK; `npm run build` OK.
+
+---
+
+## Bổ sung — Màn hình thiết bị Parking (LCD 20×4 + TFT ILI9341)
+
+- `components/viz/Displays.tsx`: thêm **Lcd20x4Panel** (LCD 20 cột × 4 dòng, nền vàng-xanh,
+  scanline) và **TftPanel** (mô phỏng TFT ILI9341 320×240, nền đổi theo trạng thái cháy/an toàn/chưa có dữ liệu).
+- **Smart Parking** (`ParkingClient.tsx`): thêm 2 card:
+  - **LCD 20×4 — parking-01**: 4 dòng dựng từ dữ liệu thật đang có (`inside/capacity`,
+    lượt xe gần nhất VÀO/RA + biển số/RFID, kết quả xác thực, node status + firmware).
+  - **TFT ILI9341 — parking-02**: trạng thái cháy/khí từ `summary.fire` (alarm → đỏ,
+    safe → xanh, unknown → tối) + message + thời điểm + node online/offline.
+  - Ghi rõ footnote là **preview từ dữ liệu API hiện có**, không giả là nội dung màn hình đọc trực tiếp.
+- Không thêm API, không đổi firmware/handler.
+- `tsc --noEmit` OK; `npm run build` OK.

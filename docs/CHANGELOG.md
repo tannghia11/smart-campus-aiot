@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Parking displays: LCD 20x4 (parking-01) + TFT ILI9341 (parking-02)
+
+- `viz/Displays.tsx`: Lcd20x4Panel (20 cot x 4 dong) + TftPanel (ILI9341 320x240, doi mau theo
+  trang thai chay/an toan/chua co du lieu).
+- ParkingClient: them 2 card man hinh thiet bi, du lieu dung tu /api/parking/summary,
+  /api/parking/logs, /api/nodes hien co; footnote ghi ro la preview (API chua tra noi dung man hinh that).
+- Khong doi API/handler/firmware; tsc + build OK.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot D (Parking + LCD/OLED)
 
 ### [Smart Parking]

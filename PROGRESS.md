@@ -203,3 +203,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt C: Pool + Garden visualization (Tank, gauge, thermometer, equipment, AutomationFlow, Donut, OLED); Đợt D: Classroom/Devices/Telemetry/Network/Alerts/Analytics; Đợt E: AI/Admin/QA + báo cáo ThingsBoard
 
 - [x] Đợt D (Parking + LCD/OLED): Parking gauges/donut/bar/timeline + sticker node; LcdPanel Garden, OledPanel Classroom (chi tiết: docs/PROGRESS_INDUSTRIAL_REDESIGN.md)
+- [x] Parking: thêm card LCD 20×4 (parking-01) + TFT ILI9341 (parking-02) preview từ dữ liệu thật

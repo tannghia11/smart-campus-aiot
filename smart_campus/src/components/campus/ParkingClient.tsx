@@ -33,6 +33,7 @@ import {
   YAxis,
 } from 'recharts';
 import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
+import { Lcd20x4Panel, TftPanel } from '@/components/viz/Displays';
 import { DonutChart, EventTimeline, Sparkline } from '@/components/viz/Panels';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -365,6 +366,65 @@ export function ParkingClient() {
                     Internet, cảnh báo được gửi qua ESP-NOW tới gateway và tự bù lên web khi có mạng trở lại.
                   </p>
                 </>
+              );
+            })()}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="cpu" size={20} />
+              Màn hình LCD 20×4 — parking-01
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const last = logs.items[0];
+              const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
+              const line1 = `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`;
+              const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : 'CHUA CO';
+              const idLabel = last?.plate_number || last?.rfid_uid || '---';
+              const line2 = last ? `${evt} ${idLabel}` : 'CHUA CO LUOT XE';
+              const line3 = last
+                ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase().slice(0, 12)}`
+                : `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`;
+              const line4 = `${(node01?.status ?? 'N/A').toUpperCase()} ${(node01?.firmware ?? '').slice(0, 8)}`;
+              return (
+                <Lcd20x4Panel
+                  title="LCD 20×4 · parking-01"
+                  lines={[line1, line2, line3, line4]}
+                  footnote="Preview từ dữ liệu frontend đang nhận (/api/parking/summary + /api/parking/logs + /api/nodes). Firmware parking-01 luân phiên 3 màn trên LCD 20×4; API hiện chưa trả nội dung màn hình thật."
+                />
+              );
+            })()}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="flame" size={20} />
+              Màn hình TFT ILI9341 — parking-02
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const fire = summary.fire;
+              const unknown = !fire || fire.status === 'unknown';
+              const alarm = fire?.status === 'alarm';
+              const node02 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-02');
+              return (
+                <TftPanel
+                  alarm={alarm}
+                  unknown={unknown}
+                  heading={alarm ? 'CANH BAO CHAY / KHI!' : unknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
+                  message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
+                  updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
+                  nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
+                />
               );
             })()}
           </CardContent>
