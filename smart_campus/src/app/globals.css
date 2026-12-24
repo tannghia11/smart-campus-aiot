@@ -496,3 +496,122 @@ button:active .sticker,
 .module-page-bg[data-module='settings'] {
   background-image: repeating-linear-gradient(45deg, rgba(17,17,17,.05) 0 2px, transparent 2px 16px);
 }
+
+/* ============================================================
+   BACKGROUND 3D DONG — chon theo y nguoi dung (BackgroundLayer.tsx)
+   ============================================================ */
+.bg-scene {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  pointer-events: none;
+  background: #F2ECDC;
+}
+.bg-scene[data-scene='campus'] { background: linear-gradient(180deg, #EAF3F2 0%, #F4EEDF 55%, #F2ECDC 100%); }
+.bg-scene[data-scene='ocean'] { background: linear-gradient(180deg, #E3F3FA 0%, #EEF4EE 50%, #F2ECDC 100%); }
+.bg-scene[data-scene='garden'] { background: linear-gradient(180deg, #EDF6EA 0%, #F6F1E1 60%, #F2ECDC 100%); }
+.bg-scene[data-scene='tech'] { background: linear-gradient(180deg, #EFF3F5 0%, #F5EFE2 55%, #F2ECDC 100%); }
+.bg-scene[data-scene='aurora'] { background: linear-gradient(180deg, #EFF0F8 0%, #F5EFE4 60%, #F2ECDC 100%); }
+.bg-scene-minimal { position: fixed; inset: 0; z-index: 0; background: #F2ECDC; pointer-events: none; }
+
+.bg3d-veil {
+  position: absolute; inset: 0;
+  background: radial-gradient(ellipse at 50% 0%, rgba(255,255,255,.55), transparent 60%);
+}
+
+/* San luoi 3D phoi canh */
+.bg3d-floor {
+  position: absolute;
+  left: -20%; right: -20%; bottom: -12%; height: 46%;
+  background-image:
+    linear-gradient(rgba(15,110,110,.16) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(15,110,110,.16) 1px, transparent 1px);
+  background-size: 64px 64px;
+  transform: perspective(720px) rotateX(68deg);
+  transform-origin: bottom center;
+  mask-image: linear-gradient(to top, rgba(0,0,0,.85), transparent 85%);
+  -webkit-mask-image: linear-gradient(to top, rgba(0,0,0,.85), transparent 85%);
+  animation: bgFloor 16s linear infinite;
+}
+@keyframes bgFloor { from { background-position: 0 0, 0 0; } to { background-position: 0 64px, 64px 0; } }
+
+/* Qua cau gradient 3D noi */
+.bg3d-orb {
+  position: absolute;
+  border-radius: 50%;
+  filter: blur(6px);
+  opacity: .8;
+  box-shadow: inset -18px -22px 40px rgba(255,255,255,.7), inset 22px 26px 50px rgba(15,110,110,.22);
+  animation: bgOrb 12s ease-in-out infinite alternate;
+}
+.bg3d-orb-1 { width: 340px; height: 340px; left: -90px; top: 12%; background: radial-gradient(circle at 32% 28%, #FFFFFF, #BFE8E4 45%, #64BFC0 100%); }
+.bg3d-orb-2 { width: 240px; height: 240px; right: -70px; top: 22%; background: radial-gradient(circle at 32% 28%, #FFFFFF, #F6DDB5 48%, #E0B070 100%); animation-duration: 15s; }
+.bg3d-orb-3 { width: 180px; height: 180px; left: 42%; bottom: 6%; background: radial-gradient(circle at 32% 28%, #FFFFFF, #D8E7F6 48%, #86A9CF 100%); animation-duration: 18s; }
+@keyframes bgOrb { 0% { transform: translate3d(0, 0, 0) scale(1); } 100% { transform: translate3d(26px, -30px, 0) scale(1.06); } }
+
+/* Khoi lap phuong 3D xoay */
+.bg3d-cube { position: absolute; width: 84px; height: 84px; perspective: 480px; opacity: .75; }
+.bg3d-cube-1 { right: 10%; top: 16%; animation: bgCubeMove 13s ease-in-out infinite alternate; }
+.bg3d-cube-2 { left: 12%; bottom: 16%; width: 58px; height: 58px; animation: bgCubeMove 16s ease-in-out infinite alternate-reverse; }
+.bg3d-cube > span { position: absolute; inset: 0; }
+.bg3d-face-front { transform: translateZ(42px); background: rgba(15,110,110,.22); border: 1px solid rgba(15,110,110,.35); }
+.bg3d-face-back { transform: rotateY(180deg) translateZ(42px); background: rgba(15,110,110,.12); border: 1px solid rgba(15,110,110,.25); }
+.bg3d-face-left { transform: rotateY(-90deg) translateZ(42px); background: rgba(37,99,168,.20); border: 1px solid rgba(37,99,168,.30); }
+.bg3d-face-right { transform: rotateY(90deg) translateZ(42px); background: rgba(37,99,168,.28); border: 1px solid rgba(37,99,168,.32); }
+.bg3d-face-top { transform: rotateX(90deg) translateZ(42px); background: rgba(255,255,255,.5); border: 1px solid rgba(17,17,17,.12); }
+.bg3d-face-bottom { transform: rotateX(-90deg) translateZ(42px); background: rgba(17,17,17,.10); }
+.bg3d-cube-2 > span { transform-origin: center; }
+.bg3d-cube-1 { animation: bgCubeMove 13s ease-in-out infinite alternate, bgCubeSpin 14s linear infinite; transform-style: preserve-3d; }
+.bg3d-cube-2 { animation: bgCubeMove 16s ease-in-out infinite alternate-reverse, bgCubeSpin 19s linear infinite reverse; transform-style: preserve-3d; }
+@keyframes bgCubeSpin { from { transform: rotateX(18deg) rotateY(0deg); } to { transform: rotateX(18deg) rotateY(360deg); } }
+@keyframes bgCubeMove { from { translate: 0 0; } to { translate: -22px 26px; } }
+
+/* Ocean */
+.bg3d-wave { position: absolute; bottom: 0; left: 0; width: 200%; height: 220px; animation: bgWave 14s linear infinite; }
+.bg3d-wave-2 { animation-duration: 22s; animation-direction: reverse; bottom: -18px; }
+@keyframes bgWave { from { transform: translateX(0); } to { transform: translateX(-50%); } }
+.bg3d-bubbles { position: absolute; inset: 0; }
+.bg3d-bubble { position: absolute; bottom: -30px; width: 14px; height: 14px; border-radius: 50%; background: radial-gradient(circle at 32% 30%, rgba(255,255,255,.9), rgba(47,166,224,.25)); border: 1px solid rgba(47,166,224,.35); animation: bgBubble linear infinite; }
+@keyframes bgBubble { from { transform: translateY(0) translateX(0); opacity: 0; } 20% { opacity: .9; } to { transform: translateY(-105vh) translateX(28px); opacity: 0; } }
+
+/* Garden */
+.bg3d-sun { position: absolute; right: 6%; top: 8%; width: 120px; height: 120px; border-radius: 50%; background: radial-gradient(circle at 36% 32%, #FFF7D6, #FFD447 60%, rgba(255,196,61,.2) 100%); box-shadow: 0 0 60px rgba(255,196,61,.35); animation: bgSun 8s ease-in-out infinite alternate; }
+@keyframes bgSun { from { transform: scale(1); } to { transform: scale(1.06); } }
+.bg3d-leaves { position: absolute; inset: 0; }
+.bg3d-leaf { position: absolute; top: -30px; width: 26px; height: 26px; animation: bgLeaf linear infinite; }
+@keyframes bgLeaf { 0% { transform: translateY(0) rotate(0); opacity: 0; } 10% { opacity: .9; } 100% { transform: translateY(112vh) rotate(420deg); opacity: 0; } }
+
+/* Aurora */
+.bg3d-aurora { position: absolute; width: 70vw; height: 46vh; border-radius: 50%; filter: blur(48px); opacity: .5; }
+.bg3d-aurora-1 { left: -10%; top: -8%; background: linear-gradient(90deg, rgba(15,110,110,.5), rgba(47,166,224,.35)); animation: bgAurora 14s ease-in-out infinite alternate; }
+.bg3d-aurora-2 { right: -12%; top: 18%; background: linear-gradient(90deg, rgba(167,139,250,.35), rgba(244,196,120,.35)); animation: bgAurora 18s ease-in-out infinite alternate-reverse; }
+@keyframes bgAurora { from { transform: translateX(0) rotate(-8deg) scale(1); } to { transform: translateX(6vw) rotate(6deg) scale(1.12); } }
+
+/* Campus clouds & skyline */
+.bg3d-skyline { position: absolute; bottom: 0; left: 0; width: 100%; height: 220px; }
+.bg3d-cloud { position: absolute; height: 48px; border-radius: 40px; background: rgba(255,255,255,.75); filter: blur(1px); box-shadow: 36px 8px 0 -6px rgba(255,255,255,.75), -36px 8px 0 -8px rgba(255,255,255,.7); animation: bgCloud 46s linear infinite; }
+.bg3d-cloud-1 { width: 130px; top: 12%; left: 10%; }
+.bg3d-cloud-2 { width: 100px; top: 22%; left: 58%; animation-duration: 60s; }
+@keyframes bgCloud { from { transform: translateX(-12vw); } to { transform: translateX(110vw); } }
+
+/* Tech particles */
+.bg3d-particles { position: absolute; inset: 0; }
+.bg3d-dot { position: absolute; width: 8px; height: 8px; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #FFFFFF, #0F6E6E); box-shadow: 0 0 14px rgba(15,110,110,.55); animation: bgDot 6s ease-in-out infinite; }
+@keyframes bgDot { 0%, 100% { transform: scale(.8); opacity: .35; } 50% { transform: scale(1.35); opacity: .95; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .bg3d-floor, .bg3d-orb, .bg3d-cube, .bg3d-wave, .bg3d-bubble, .bg3d-leaf,
+  .bg3d-aurora, .bg3d-cloud, .bg3d-dot, .bg3d-sun { animation: none !important; }
+}
+
+/* metric gon hon, chu de doc hon */
+.metric-value { font-size: 25px !important; }
+.metric-label { font-size: 10.5px !important; letter-spacing: .06em !important; }
+@keyframes vizTankBubble {
+  0% { transform: translateY(0); opacity: 0; }
+  30% { opacity: .7; }
+  100% { transform: translateY(-58px); opacity: 0; }
+}
+.viz-tank-bubble { animation: vizTankBubble 3.6s ease-in infinite; }
+@media (prefers-reduced-motion: reduce) { .viz-tank-bubble { animation: none !important; } }

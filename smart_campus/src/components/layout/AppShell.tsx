@@ -8,6 +8,7 @@ import { AlertToaster } from '@/components/campus/AlertToaster';
 import { Sidebar } from './Sidebar';
 import { cn } from '@/lib/utils';
 import { ModuleHero } from './ModuleHero';
+import { BackgroundLayer } from './BackgroundLayer';
 
 interface AppShellProps {
   userEmail: string;
@@ -68,8 +69,8 @@ export function AppShell({
         onToggleCollapse={toggleCollapse}
       />
       <div className={cn('transition-[padding] duration-150', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}>
-        {/* Lop nen trang rieng tung module (SVG/CSS pattern, rat nhe, khong tai anh) */}
-        <div aria-hidden className="module-page-bg pointer-events-none fixed inset-0 z-0" data-module={activeModule} />
+        {/* Background 3D dong — doi theo lua chon nguoi dung / theo module */}
+        <BackgroundLayer module={activeModule} />
         <Header
           onOpenMobileMenu={() => setMobileOpen(true)}
           userEmail={userEmail}

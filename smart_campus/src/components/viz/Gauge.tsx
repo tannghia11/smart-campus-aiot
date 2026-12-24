@@ -79,6 +79,24 @@ export function SemiCircularGauge({
           </linearGradient>
         </defs>
         <path d={arc} fill="none" stroke="#E9E2D1" strokeWidth="14" strokeLinecap="round" />
+        {/* vach chia do (tick) — chi de doc, khong phai du lieu */}
+        {Array.from({ length: 11 }).map((_, i) => {
+          const deg = (i / 10) * 180;
+          const p1 = polar(cx, cy, r - 13, deg);
+          const p2 = polar(cx, cy, r - (i % 5 === 0 ? 21 : 18), deg);
+          return (
+            <line
+              key={`t-${i}`}
+              x1={p1.x}
+              y1={p1.y}
+              x2={p2.x}
+              y2={p2.y}
+              stroke={i % 5 === 0 ? 'rgba(17,17,17,.40)' : 'rgba(17,17,17,.20)'}
+              strokeWidth={i % 5 === 0 ? 1.8 : 1}
+              strokeLinecap="round"
+            />
+          );
+        })}
         {thresholds.map((t, i) => {
           const ratioT = ratioOf(t.at, min, max);
           if (ratioT === null) return null;
@@ -97,6 +115,7 @@ export function SemiCircularGauge({
           strokeDasharray={len}
           strokeDashoffset={len * (1 - shown)}
           className="viz-gauge-arc"
+          style={{ filter: 'drop-shadow(0 2px 4px rgba(15,110,110,.25))' }}
         />
         {/* needle */}
         {ratio !== null && (
@@ -160,6 +179,7 @@ export function RadialGauge({
       <div className="relative" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
           <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={trackColor} strokeWidth={stroke} />
+          <circle cx={size / 2} cy={size / 2} r={r - stroke / 2 - 4} fill="none" stroke="rgba(17,17,17,.08)" strokeWidth="1.5" strokeDasharray="3 5" />
           <circle
             cx={size / 2}
             cy={size / 2}
@@ -171,6 +191,7 @@ export function RadialGauge({
             strokeDasharray={c}
             strokeDashoffset={c * (1 - ratio)}
             className="viz-gauge-arc"
+            style={{ filter: 'drop-shadow(0 2px 5px rgba(15,110,110,.28))' }}
           />
         </svg>
         {showValue && (

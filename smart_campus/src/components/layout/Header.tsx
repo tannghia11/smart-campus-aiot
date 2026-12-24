@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { AlertCircle, BellRing, Clock, LogOut, Menu, Search, Wifi, WifiOff } from 'lucide-react';
+import { AlertCircle, BellRing, Check, Clock, LogOut, Menu, Palette, Search, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
 import { WORKSPACE_MODULES, groupLabel, moduleMeta, type WorkspaceModuleId } from '@/lib/workspace';
 import { api } from '@/lib/api';
 import type { AlertsResponse, SystemStatus } from '@/types/campus';
+import { BACKGROUND_PRESETS, readPreset, writePreset, type BackgroundPresetId } from '@/lib/backgroundPresets';
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -46,6 +47,18 @@ export function Header({
   const [showQuickNav, setShowQuickNav] = useState(false);
   const [nowString, setNowString] = useState('');
   const [signOutError, setSignOutError] = useState<string | null>(null);
+  const [bgOpen, setBgOpen] = useState(false);
+  const [bgPreset, setBgPreset] = useState<BackgroundPresetId>('auto');
+
+  useEffect(() => {
+    setBgPreset(readPreset());
+  }, []);
+
+  const chooseBackground = (id: BackgroundPresetId) => {
+    writePreset(id);
+    setBgPreset(id);
+    setBgOpen(false);
+  };
   const searchRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
@@ -181,6 +194,52 @@ export function Header({
           <span className={mqttOk ? 'text-[#1F7A4D]' : 'text-[#8A2B1B]'}>
             MQTT {!mqttKnown ? '…' : mqttOk ? 'Online' : 'Offline'}
           </span>
+        </div>
+
+        <div className="relative">
+          <button
+            type="button"
+            onClick={() => setBgOpen((v) => !v)}
+            className="grid h-9 w-9 place-items-center rounded-[10px] border border-[rgba(17,17,17,.14)] bg-white text-[#4A4638] transition-colors hover:border-[#111111] hover:text-[#111111] active:scale-[.96]"
+            title="Đổi nền 3D"
+            aria-label="Đổi nền 3D"
+            aria-expanded={bgOpen}
+          >
+            <Palette className="h-4 w-4" />
+          </button>
+          {bgOpen && (
+            <>
+              <button
+                type="button"
+                aria-label="Đóng chọn nền"
+                className="fixed inset-0 cursor-default"
+                onClick={() => setBgOpen(false)}
+              />
+              <div className="absolute right-0 mt-1.5 w-64 overflow-hidden rounded-[12px] border border-[rgba(17,17,17,.14)] bg-white p-1.5 shadow-[0_10px_28px_rgba(17,17,17,.12)]">
+                <p className="px-2.5 pb-1.5 pt-1 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
+                  Nền 3D động
+                </p>
+                {BACKGROUND_PRESETS.map((preset) => (
+                  <button
+                    key={preset.id}
+                    type="button"
+                    onClick={() => chooseBackground(preset.id)}
+                    className={`flex w-full items-center justify-between gap-2 rounded-[8px] px-2.5 py-2 text-left transition-colors ${
+                      bgPreset === preset.id ? 'bg-[#111111] text-[#F2ECDC]' : 'text-[#111111] hover:bg-[#FBF8F0]'
+                    }`}
+                  >
+                    <span>
+                      <span className="block text-[12.5px] font-bold">{preset.label}</span>
+                      <span className={`block text-[10.5px] font-semibold ${bgPreset === preset.id ? 'text-[#F2ECDC]/80' : 'text-[#6B6455]'}`}>
+                        {preset.hint}
+                      </span>
+                    </span>
+                    {bgPreset === preset.id && <Check className="h-4 w-4 shrink-0" />}
+                  </button>
+                ))}
+              </div>
+            </>
+          )}
         </div>
 
         <button

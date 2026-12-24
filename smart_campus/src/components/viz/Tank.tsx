@@ -51,6 +51,24 @@ export function VerticalWaterTank({ level, valueText, label = 'Mực nước', l
               </g>
             )}
           </g>
+          {/* Bong bong nuoc + anh sang mat kinh */}
+          {pct !== null && pct > 0 && (
+            <g clipPath={`url(#clip-${uid})`}>
+              {[0, 1, 2, 3].map((i) => (
+                <circle
+                  key={i}
+                  cx={26 + i * 16}
+                  cy={102 - ((i * 23) % 70)}
+                  r={2 + (i % 2)}
+                  fill="#FFFFFF"
+                  opacity="0.55"
+                  className="viz-tank-bubble"
+                  style={{ animationDelay: `${i * 0.7}s` }}
+                />
+              ))}
+            </g>
+          )}
+          <path d="M19 14c0 26 0 54 0 78" stroke="#FFFFFF" strokeOpacity="0.45" strokeWidth="4" strokeLinecap="round" />
           {/* vach muc */}
           {[20, 40, 60, 80, 100].map((v) => {
             const y = 102 - (v / 100) * 94;

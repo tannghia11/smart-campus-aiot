@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot F: background 3D dong chon duoc + bo cuc gon + viz chi tiet
+
+- BackgroundLayer 3D dong (campus skyline, ocean waves+bubbles, garden leaves+sun, tech cubes+particles,
+  aurora) + preset "Tự động theo module"; nút Palette trên Header cho người dùng đổi nền
+  (lưu localStorage, đổi tức thì, đồng bộ nhiều tab).
+- Card/PageHeader/ModuleHero tinh gọn; metric size giảm để trang đỡ rối mắt.
+- SemiCircularGauge thêm tick chia độ + glow; RadialGauge thêm vòng dấu chấm; VerticalWaterTank
+  thêm bong bóng nước + vệt sáng kính.
+- tsc + build OK; giu nguyen API/handler/firmware.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot E: background moi module + AI waveform + Analytics donut
 
 - `AppShell`: lop `module-page-bg[data-module]` cho TAT CA 14 module (pattern SVG/CSS rieng,

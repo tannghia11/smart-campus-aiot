@@ -205,3 +205,34 @@
 - Hiện dùng pattern SVG/CSS để không tăng bundle và không phụ thuộc ảnh ngoài.
 - Nếu muốn ảnh hero raster (WebP) cho 5 module chính, đặt tại `smart_campus/public/images/heroes/`
   và thay lớp pattern trong `ModuleHero` bằng `<Image fill priority={false} />`.
+
+
+---
+
+## Đợt F — Background 3D động chọn theo người dùng + tinh gọn bố cục + chi tiết hóa viz
+
+### Background 3D động, người dùng tự đổi
+- `lib/backgroundPresets.ts` + `components/layout/BackgroundLayer.tsx`: 6 cảnh **SVG/CSS 3D động**:
+  - **Tự động theo module** (mặc định): Dashboard/Master → Campus 3D; Pool → Đại dương 3D;
+    Garden → Vườn 3D; Parking/Tech/Telemetry/Analytics → Tech 3D; Alerts → Aurora; Users/Settings → Tối giản.
+  - Chọn thủ công: Campus 3D (skyline + mây trôi + lưới sân phối cảnh), Đại dương 3D (sóng + bong bóng),
+    Vườn 3D (nắng + lá rơi), Tech 3D (khối lập phương 3D xoay + hạt sáng), Aurora 3D (dải sáng),
+    Tối giản.
+- Nút **Palette “Đổi nền 3D”** trên Header (gần chuông): chọn cảnh → lưu `localStorage`
+  (`campus.background.preset`) + phát event đổi ngay không reload; đồng bộ giữa các tab.
+- Tất cả animation CSS 3D (perspective floor, cube 6 mặt xoay, orb nổi, wave, leaf, bubble, aurora)
+  — thuần SVG/CSS, không tải ảnh; tự tắt theo `prefers-reduced-motion`.
+
+### Tinh gọn bố cục & chữ
+- `Card`: giảm padding (`p-4`), tiêu đề 13.5px, bo góc 14px; `PageHeader` gọn hơn;
+  `ModuleHero` thu nhỏ (1 dòng mô tả, sticker 38px) → trang bớt rối, mỗi section rõ ràng.
+- `.metric-value` 25px, `.metric-label` 10.5px / letter-spacing .06em → số liệu gọn, dễ quét.
+
+### Visualization chi tiết hơn
+- `SemiCircularGauge`: thêm **11 vạch chia độ (tick)**, glow trên cung, kim + trục.
+- `RadialGauge`: thêm vòng dấu chấm trong + glow.
+- `VerticalWaterTank`: thêm **bong bóng nước nổi**, vệt sáng mặt kính, sóng 2 lớp.
+- `LcdPanel/Lcd20x4/TftPanel/OledPanel`: đã có scanline/hiệu ứng màu theo trạng thái.
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.

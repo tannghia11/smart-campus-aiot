@@ -206,3 +206,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Parking: thêm card LCD 20×4 (parking-01) + TFT ILI9341 (parking-02) preview từ dữ liệu thật
 - [x] Đợt D (tiếp): Devices overview + Telemetry gauges + Network topology/donut + Rules flow + Alerts donut/sparkline
 - [x] Đợt E: background mọi module (page layer + hero), Analytics donut, AI voice waveform, báo cáo ThingsBoard 3 repo
+- [x] Đợt F: background 3D động 6 cảnh + người dùng tự đổi (Header Palette), tinh gọn Card/Hero/metric, gauge/tank chi tiết hơn
