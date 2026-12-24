@@ -398,3 +398,13 @@ button:active .sticker,
 .module-hero-pattern[data-module='settings'] {
   background-image: repeating-linear-gradient(45deg, rgba(17,17,17,.05) 0 2px, transparent 2px 12px);
 }
+
+/* LCD scanline nhe (tu tat khi reduced-motion) */
+.lcd-scan {
+  background: repeating-linear-gradient(
+    0deg,
+    rgba(31, 42, 22, .07) 0 1px,
+    transparent 1px 3px
+  );
+  pointer-events: none;
+}

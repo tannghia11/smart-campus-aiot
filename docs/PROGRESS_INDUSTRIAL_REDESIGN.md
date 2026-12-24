@@ -12,7 +12,7 @@
 | A | Thư viện visualization SVG + hệ background/hero riêng từng module | ✅ Xong |
 | B | Dashboard (Radial/Semi Gauge, Donut, Topology, Timeline) + Parking | 🟡 Dashboard xong, Parking chờ đợt sau |
 | C | Pool (Vertical Water Tank, OLED, equipment animation, donut) + Garden (gauge/thermometer/tank/flow) | ✅ Xong |
-| D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | ⏳ Chờ |
+| D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | 🟡 Parking + LCD/OLED xong, còn lại chờ |
 | E | AI Assistant waveform + Admin/Settings + responsive QA + báo cáo ThingsBoard 3 repo | ⏳ Chờ |
 
 ---
@@ -103,3 +103,29 @@
 
 ## Việc tiếp theo (Đợt D)
 - Classroom, Device Registry, Live Telemetry, Network, Automation Rules, Alerts, Analytics.
+
+---
+
+## Đợt D (đang làm) — Smart Parking visualization + LCD/OLED
+
+### Smart Parking
+- 4 card visualization (thay cho ô KPI đơn giản, mỗi card có sticker 3D + biểu tượng):
+  - **Xe trong bãi / sức chứa**: `RadialGauge` tỉ lệ lấp đầy (đổi màu theo ngưỡng) + số xe/tổng/trống.
+  - **Công suất sử dụng**: `SemiCircularGauge` 0–100% với threshold 70/90% và nhãn trạng thái (thoáng/đông/sắp đầy).
+  - **Phân bố chỗ đỗ**: `DonutChart` đang sử dụng / còn trống.
+  - **Lượt xe hôm nay**: VÀO / RA / TỪ CHỐI (màu trạng thái).
+- Biểu đồ **BarChart VÀO/RA theo giờ** (từ 100 bản ghi `/api/parking/logs` hiện có).
+- **EventTimeline** dòng sự kiện bãi xe (8 lượt gần nhất, màu theo kết quả).
+- Sửa lỗi thẩm mỹ: 2 card node (parking-01/02) và card cảnh báo cháy đã có sticker 3D thay cho ô trống.
+- Giữ nguyên barie handler/payload, lịch sử có tìm kiếm/lọc/phân trang/CSV.
+
+### LCD & OLED dùng chung
+- Component mới `components/viz/Displays.tsx`: **LcdPanel** (LCD 16x2 nền xanh vàng, scanline nhẹ,
+  hiển thị đúng 16 ký tự/dòng, footnote rõ nguồn dữ liệu).
+- **Smart Garden**: khối LCD 16x2 thay bằng `LcdPanel` (giữ dữ liệu `lcd_line1/2`, `lcd_page`, badge trang).
+- **Smart Classroom**: OLED thay bằng `OledPanel` chuẩn, bổ sung thêm trường thật: không khí (MQ135),
+  khoảng cách HC-SR04, đèn/quạt/cửa, chế độ, node status; giữ nguyên toàn bộ cảnh OLED/voice/handler.
+- Pool dùng `OledPanel` từ Đợt C.
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK.

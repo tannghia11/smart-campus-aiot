@@ -36,6 +36,7 @@ import { Sticker } from '@/components/shared/Sticker';
 import { RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
 import { AutomationFlow, FanIndicator, PumpIndicator } from '@/components/viz/Panels';
+import { LcdPanel } from '@/components/viz/Displays';
 import type { CampusSettings, GardenHistoryResponse, GardenSummary } from '@/types/campus';
 
 interface GardenData {
@@ -323,15 +324,14 @@ export function GardenClient() {
           <CardContent>
             {hasLcdData ? (
               <>
-                <div className="rounded-[12px] border border-[#111111] bg-[#111111] px-4 py-4 font-mono text-[15px] leading-6 tracking-[0.12em] text-[#F2ECDC]">
-                  <div className="whitespace-pre">{lcdLine1 || ' '.repeat(16)}</div>
-                  <div className="whitespace-pre">{lcdLine2 || ' '.repeat(16)}</div>
-                </div>
-                <p className="mt-2 text-xs text-slate-500 dark:text-slate-400">
-                  Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD
-                  tự nhảy sang trang IR 4 giây).
-                  {latest?.recorded_at ? ` Cập nhật lúc ${formatTime(latest.recorded_at)}.` : ''}
-                </p>
+                <LcdPanel
+                  line1={lcdLine1}
+                  line2={lcdLine2}
+                  title={`LCD 16x2 · Trang ${lcdPage ?? 1}/4${lcdPageName ? ` (${lcdPageName})` : ''}`}
+                  footnote={`Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD tự nhảy sang trang IR 4 giây).${
+                    latest?.recorded_at ? ` Cập nhật lúc ${formatTime(latest.recorded_at)}.` : ''
+                  }`}
+                />
               </>
             ) : (
               <EmptyState

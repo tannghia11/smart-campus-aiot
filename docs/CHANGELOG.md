@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot D (Parking + LCD/OLED)
+
+### [Smart Parking]
+- Thay 6 ô KPI đơn giản bằng 4 card visualization có icon: RadialGauge tỉ lệ lấp đầy,
+  SemiCircularGauge công suất (ngưỡng 70/90%), DonutChart chỗ đỗ, cụm VÀO/RA/TỪ CHỐI.
+- Thêm BarChart VÀO/RA theo giờ (từ /api/parking/logs hiện có) + EventTimeline sự kiện bãi xe.
+- Thêm sticker cho 2 card node và card cảnh báo cháy (hết ô vuông không icon).
+
+### [LCD & OLED]
+- `viz/Displays.tsx`: LcdPanel (LCD 16x2 nền vàng-xanh, scanline) dùng cho Smart Garden.
+- Smart Classroom: OLED chuyển sang OledPanel chuẩn + bổ sung không khí/khoảng cách/đèn-quạt-cửa/chế độ.
+- Smart Pool: OledPanel (từ Đợt C).
+
+### [Kiem chung]
+- `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/MQTT/firmware.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot C: Pool + Garden visualization
 
 ### [Smart Swimming Pool]

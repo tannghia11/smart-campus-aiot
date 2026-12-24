@@ -21,6 +21,19 @@ import {
 import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
+import { useMemo as _useMemoBar } from 'react';
+import {
+  Bar,
+  BarChart,
+  CartesianGrid,
+  Legend,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from 'recharts';
+import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
+import { DonutChart, EventTimeline, Sparkline } from '@/components/viz/Panels';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
   OccupiedResponse,
@@ -128,24 +141,99 @@ export function ParkingClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-4 grid grid-cols-2 gap-4 xl:grid-cols-6">
-        {[
-          { label: 'Tổng sức chứa', value: formatValue(summary.capacity), sticker: 'gate' as const, hint: 'chỗ đỗ' },
-          { label: 'Xe hiện tại', value: formatValue(summary.inside_now), sticker: 'car' as const, hint: `còn ${formatValue(Math.max(0, summary.capacity - summary.inside_now))} chỗ trống` },
-          { label: 'Vị trí trống', value: formatValue(Math.max(0, summary.capacity - summary.inside_now)), sticker: 'chart' as const, hint: 'khả dụng' },
-          { label: 'Xe vào hôm nay', value: formatValue(summary.entries_today), sticker: 'car' as const, hint: 'lượt entry' },
-          { label: 'Xe ra hôm nay', value: formatValue(summary.exits_today), sticker: 'gate' as const, hint: 'lượt exit' },
-          { label: 'Lượt từ chối', value: formatValue(summary.denied_today), sticker: 'shield' as const, hint: 'không hợp lệ' },
-        ].map((item) => (
-          <div key={item.label} className="group rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:border-[rgba(17,17,17,.3)] hover:shadow-[0_6px_18px_rgba(17,17,17,.06)]">
-            <div className="flex items-start justify-between gap-2">
-              <p className="metric-label pt-1">{item.label}</p>
-              <Sticker name={item.sticker} size={26} idle />
+      <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="car" size={22} />
+              Xe trong bãi / sức chứa
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <RadialGauge
+              value={summary.capacity ? (summary.inside_now / summary.capacity) * 100 : 0}
+              size={116}
+              color={occupancy >= 90 ? '#8A2B1B' : occupancy >= 70 ? '#B7791F' : '#0F6E6E'}
+              label="Tỉ lệ lấp đầy"
+            />
+            <div className="space-y-1 text-[12px]">
+              <p className="font-extrabold text-[#111111]">
+                {formatValue(summary.inside_now)} <span className="font-semibold text-[#6B6455]">xe</span>
+              </p>
+              <p className="font-semibold text-[#6B6455]">Tổng: {formatValue(summary.capacity)} chỗ</p>
+              <p className="font-semibold text-[#6B6455]">
+                Trống: <span className="font-extrabold text-[#1F7A4D]">{formatValue(Math.max(0, summary.capacity - summary.inside_now))}</span> chỗ
+              </p>
             </div>
-            <p className="metric-value mt-2 text-[26px]">{item.value}</p>
-            <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">{item.hint}</p>
-          </div>
-        ))}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="gate" size={22} />
+              Công suất sử dụng
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center">
+            <SemiCircularGauge
+              value={occupancy}
+              min={0}
+              max={100}
+              unit="%"
+              label={
+                occupancy >= 90 ? 'Sắp đầy — cảnh báo' : occupancy >= 70 ? 'Bãi xe đông' : 'Bãi xe thoáng'
+              }
+              decimals={1}
+              size={182}
+              thresholds={[
+                { at: 70, color: '#B7791F' },
+                { at: 90, color: '#8A2B1B' },
+              ]}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="chart" size={22} />
+              Phân bố chỗ đỗ
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DonutChart
+              data={[
+                { label: 'Đang sử dụng', value: summary.inside_now, color: '#0F6E6E' },
+                { label: 'Còn trống', value: Math.max(0, summary.capacity - summary.inside_now), color: '#B7791F' },
+              ]}
+              centerLabel="chỗ"
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="shield" size={22} />
+              Lượt xe hôm nay
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2.5 text-[12px]">
+            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] px-3 py-2">
+              <span className="font-bold text-[#4A4638]">VÀO</span>
+              <span className="text-lg font-extrabold tabular-nums text-[#1F7A4D]">{formatValue(summary.entries_today)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] px-3 py-2">
+              <span className="font-bold text-[#4A4638]">RA</span>
+              <span className="text-lg font-extrabold tabular-nums text-[#2563A8]">{formatValue(summary.exits_today)}</span>
+            </div>
+            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2">
+              <span className="font-bold text-[#8A2B1B]">TỪ CHỐI</span>
+              <span className="text-lg font-extrabold tabular-nums text-[#8A2B1B]">{formatValue(summary.denied_today)}</span>
+            </div>
+          </CardContent>
+        </Card>
       </div>
 
       <Card className="mb-4">
@@ -199,14 +287,17 @@ export function ParkingClient() {
               return (
                 <div
                   key={info.id}
-                  className="flex flex-col gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5"
+                  className="group flex flex-col gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5 transition-colors hover:border-[rgba(17,17,17,.3)]"
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="min-w-0">
+                    <div className="flex min-w-0 items-start gap-2.5">
+                      <Sticker name={info.id === 'parking-01' ? 'car' : 'flame'} size={26} idle />
+                      <div className="min-w-0">
                       <p className="text-sm font-extrabold text-[#111111]">
                         {info.id} <span className="font-semibold text-[#6B6455]">· {info.role}</span>
                       </p>
                       <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#6B6455]">{info.desc}</p>
+                      </div>
                     </div>
                     <Badge tone={node ? (online ? 'green' : 'red') : 'slate'} dot>
                       {node ? (online ? 'Trực tuyến' : 'Ngoại tuyến') : 'Chưa có dữ liệu'}
@@ -230,7 +321,7 @@ export function ParkingClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Flame className="h-4 w-4 text-[#8A2B1B]" />
+              <Sticker name="flame" size={20} />
               Cảnh báo cháy &amp; khí — parking-02
             </CardTitle>
           </CardHeader>
@@ -342,6 +433,76 @@ export function ParkingClient() {
                 ))}
               </div>
             )}
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="chart" size={20} />
+              Lượt xe VÀO/RA theo giờ (100 bản ghi gần nhất)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const buckets: Record<string, { hour: string; entry: number; exit: number }> = {};
+              for (const item of logs.items) {
+                const d = new Date(item.recorded_at);
+                if (Number.isNaN(d.getTime())) continue;
+                const key = d.toLocaleDateString('vi-VN') + ' ' + String(d.getHours()).padStart(2, '0');
+                const label = `${String(d.getHours()).padStart(2, '0')}h`;
+                buckets[key] = buckets[key] ?? { hour: label, entry: 0, exit: 0 };
+                if (item.event === 'entry') buckets[key].entry += 1;
+                else if (item.event === 'exit') buckets[key].exit += 1;
+              }
+              const data = Object.values(buckets).slice(-12);
+              if (data.length === 0) {
+                return <EmptyState title="Chưa có dữ liệu" description="Chưa có lượt xe để vẽ biểu đồ." />;
+              }
+              return (
+                <div className="h-[260px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
+                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={32} />
+                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
+                      <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
+                      <Bar dataKey="entry" name="VÀO" fill="#1F7A4D" radius={[4, 4, 0, 0]} />
+                      <Bar dataKey="exit" name="RA" fill="#2563A8" radius={[4, 4, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              );
+            })()}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="car" size={20} />
+              Dòng sự kiện bãi xe
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <EventTimeline
+              emptyText="Chưa có lượt xe nào được ghi nhận."
+              items={logs.items.slice(0, 8).map((item) => ({
+                title: `${item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : item.event} · ${item.plate_number || item.rfid_uid || 'Không rõ xe'}`,
+                time: formatDate(item.recorded_at),
+                detail: [
+                  item.full_name || item.user_code || null,
+                  item.auth_result ? `Kết quả: ${item.auth_result}` : null,
+                  item.face_recognized ? 'Khuôn mặt: Có' : null,
+                ]
+                  .filter(Boolean)
+                  .join(' · '),
+                tone: /den/i.test(item.auth_result ?? '') ? 'red' : item.event === 'entry' ? 'teal' : 'slate',
+              }))}
+            />
           </CardContent>
         </Card>
       </div>

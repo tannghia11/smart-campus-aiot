@@ -22,6 +22,7 @@ import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { api, toErrorMessage } from '@/lib/api';
 import { Sticker } from '@/components/shared/Sticker';
+import { OledPanel } from '@/components/viz/Panels';
 import { parseVoiceIntent, voiceAckReply, type VoiceAck, type VoiceIntent } from '@/lib/voice';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -279,44 +280,30 @@ export function ClassroomClient() {
               OLED {text(state.room_name)} • {state.node_id}
             </CardTitle>
           </CardHeader>
-          <CardContent>
-            <div className="rounded-[14px] border border-[#111111] bg-[#111111] p-5 text-[#D8D0BC]">
-              <div className="flex items-center justify-between gap-2">
-                <span className="text-[11px] uppercase tracking-widest text-slate-400">ESP32 SSD1306</span>
-                <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
-                  <Radio className="mr-1 h-3 w-3" />
-                  {text(state.node_status)}
-                </Badge>
-              </div>
-              <div className="mt-4 flex items-center justify-between gap-2">
-                <p className="text-xl font-bold">{text(state.status)}</p>
-                <Badge tone={statusTone(text(state.status))}>{text(state.status)}</Badge>
-              </div>
-              <dl className="mt-4 space-y-2.5 font-mono text-xs leading-6 text-[#D8D0BC]">
-                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-[#A79F8B]">Môn học</dt>
-                  <dd className="text-right">{text(state.subject)}</dd>
-                </div>
-                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-[#A79F8B]">Giảng viên</dt>
-                  <dd className="text-right">{text(state.teacher)}</dd>
-                </div>
-                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-[#A79F8B]">Sĩ số</dt>
-                  <dd className="text-right">{text(state.students)}</dd>
-                </div>
-                <div className="flex justify-between gap-4 border-b border-[#3A372F] pb-1">
-                  <dt className="text-[#A79F8B]">Có người</dt>
-                  <dd className="text-right">{hasPerson ? 'Có người' : 'Không'}</dd>
-                </div>
-                <div className="flex justify-between gap-4">
-                  <dt className="text-[#A79F8B]">Báo cháy</dt>
-                  <dd className={hasFlame ? 'text-right font-bold text-[#8A2B1B]' : 'text-right'}>
-                    {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
-                  </dd>
-                </div>
-              </dl>
-              <p className="mt-4 text-[10px] text-slate-500">Cập nhật lúc {formatDate(state.updated_at)}</p>
+          <CardContent className="space-y-3">
+            <OledPanel
+              title={`OLED ${text(state.room_name)} · ${state.node_id ?? 'classroom_a101'}`}
+              lines={[
+                { label: 'Trạng thái', value: text(state.status) },
+                { label: 'Môn học', value: text(state.subject) },
+                { label: 'Giảng viên', value: text(state.teacher) },
+                { label: 'Sĩ số', value: text(state.students) },
+                { label: 'Có người (PIR)', value: hasPerson ? 'Có người' : 'Không' },
+                { label: 'Báo cháy', value: hasFlame ? 'CÓ CHÁY!' : 'An toàn' },
+                { label: 'Không khí', value: state.air_quality != null ? `${formatValue(state.air_quality, 0)}` : 'N/A' },
+                { label: 'Khoảng cách', value: state.distance_cm != null ? `${formatValue(state.distance_cm, 0)} cm` : 'N/A' },
+                { label: 'Đèn / Quạt / Cửa', value: `${text(state.light_state)} / ${text(state.fan_state)} / ${text(state.door_state)}` },
+                { label: 'Chế độ', value: text(state.device_mode) },
+              ]}
+              footnote={`Cập nhật lúc ${formatDate(state.updated_at)} · Node ${text(state.node_status)}. OLED preview dựa trên telemetry frontend đang nhận; lệnh/voice ACK vẫn gửi qua MQTT+topic hiện có.`}
+            />
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
+                <Radio className="mr-1 h-3 w-3" />
+                {text(state.node_status)}
+              </Badge>
+              <Badge tone={statusTone(text(state.status))}>{text(state.status)}</Badge>
+              {hasFlame && <Badge tone="red" dot>CẢNH BÁO CHÁY</Badge>}
             </div>
           </CardContent>
         </Card>
