@@ -7,6 +7,7 @@ import logging
 import os
 import secrets
 from datetime import datetime, timedelta, timezone
+from typing import Literal
 
 from fastapi import APIRouter, Depends, HTTPException, status
 from pydantic import BaseModel, Field
@@ -262,6 +263,121 @@ def resend_otp(payload: ResendIn, db: Session = Depends(get_db)) -> dict:
     if not sent:
         out["dev_code"] = code
     return out
+
+
+# ---------------------------------------------------------------------------
+# Quan ly tai khoan dang nhap (chi admin)
+# ---------------------------------------------------------------------------
+class AccountUpdateIn(BaseModel):
+    role: Literal["admin", "staff", "student"] | None = None
+    status: Literal["active", "blocked", "pending"] | None = None
+
+
+def require_admin(user: AuthAccount = Depends(get_current_user)) -> AuthAccount:
+    if user.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Chi tai khoan admin moi co quyen quan ly tai khoan",
+        )
+    return user
+
+
+def _account_row(a: AuthAccount) -> dict:
+    return {
+        **_user_info(a),
+        "created_at": a.created_at.isoformat() if a.created_at else None,
+        "updated_at": a.updated_at.isoformat() if a.updated_at else None,
+    }
+
+
+@router.get("/accounts")
+def list_accounts(
+    admin: AuthAccount = Depends(require_admin), db: Session = Depends(get_db)
+) -> dict:
+    rows = db.execute(select(AuthAccount).order_by(AuthAccount.id.desc())).scalars().all()
+    items = [_account_row(a) for a in rows]
+    return {
+        "items": items,
+        "total": len(items),
+        "admins": sum(1 for a in rows if a.role == "admin" and a.status == "active"),
+        "pending": sum(1 for a in rows if a.status == "pending"),
+        "blocked": sum(1 for a in rows if a.status == "blocked"),
+    }
+
+
+@router.patch("/accounts/{account_id}")
+def update_account(
+    account_id: int,
+    payload: AccountUpdateIn,
+    admin: AuthAccount = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    target = db.get(AuthAccount, account_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tai khoan khong ton tai")
+    if target.id == admin.id and payload.role is not None and payload.role != "admin":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Khong the tu ha quyen admin cua chinh minh",
+        )
+    if target.id == admin.id and payload.status is not None and payload.status != "active":
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Khong the tu khoa tai khoan cua chinh minh",
+        )
+    # bao ve admin cuoi cung
+    if target.role == "admin" and target.status == "active" and (
+        (payload.role is not None and payload.role != "admin")
+        or (payload.status is not None and payload.status != "active")
+    ):
+        active_admins = db.execute(
+            select(func.count(AuthAccount.id)).where(
+                AuthAccount.role == "admin", AuthAccount.status == "active"
+            )
+        ).scalar_one()
+        if active_admins <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Phai con it nhat 1 tai khoan admin dang hoat dong",
+            )
+    if payload.role is not None:
+        target.role = payload.role
+    if payload.status is not None:
+        target.status = payload.status
+    target.updated_at = _utcnow()
+    db.commit()
+    db.refresh(target)
+    return _account_row(target)
+
+
+@router.delete("/accounts/{account_id}")
+def delete_account(
+    account_id: int,
+    admin: AuthAccount = Depends(require_admin),
+    db: Session = Depends(get_db),
+) -> dict:
+    target = db.get(AuthAccount, account_id)
+    if target is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail="Tai khoan khong ton tai")
+    if target.id == admin.id:
+        raise HTTPException(
+            status_code=status.HTTP_400_BAD_REQUEST,
+            detail="Khong the tu xoa tai khoan cua chinh minh",
+        )
+    if target.role == "admin" and target.status == "active":
+        active_admins = db.execute(
+            select(func.count(AuthAccount.id)).where(
+                AuthAccount.role == "admin", AuthAccount.status == "active"
+            )
+        ).scalar_one()
+        if active_admins <= 1:
+            raise HTTPException(
+                status_code=status.HTTP_400_BAD_REQUEST,
+                detail="Phai con it nhat 1 tai khoan admin dang hoat dong",
+            )
+    db.delete(target)
+    db.commit()
+    return {"deleted": True, "id": account_id}
 
 
 @router.get("/me")

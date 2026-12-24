@@ -14,6 +14,7 @@ interface AppShellProps {
   userName: string;
   timezone: string;
   activeModule: WorkspaceModuleId;
+  role: string;
   onNavigate: (module: WorkspaceModuleId) => void;
   children: React.ReactNode;
 }
@@ -25,6 +26,7 @@ export function AppShell({
   userName,
   timezone,
   activeModule,
+  role,
   onNavigate,
   children,
 }: AppShellProps) {
@@ -63,6 +65,7 @@ export function AppShell({
         mobileOpen={mobileOpen}
         onCloseMobile={() => setMobileOpen(false)}
         activeModule={activeModule}
+        role={role}
         onNavigate={onNavigate}
         collapsed={collapsed}
         onToggleCollapse={toggleCollapse}

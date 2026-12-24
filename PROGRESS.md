@@ -217,3 +217,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt K (writing-block 2): bỏ Truy cập nhanh trùng, System Overview có updated time, Garden AreaChart gradient
 - [x] QA: Pool OLED chuyển vào cột phải, hết khoảng trống hàng riêng
 - [x] Feature: đăng ký tài khoản có xác nhận email OTP 6 số (bảng email_verifications, verify/resend, UI nhập mã, dev_code khi chưa có SMTP)
+- [x] Feature: quản lý tài khoản đăng ký/đăng nhập (chỉ admin) — list, khoá/mở khoá, xoá; ẩn với user thường

@@ -14,6 +14,24 @@ export interface AuthResponse {
   user: CampusUser;
 }
 
+export interface AuthAccountItem {
+  id: string | number;
+  email: string;
+  full_name: string;
+  role: 'admin' | 'staff' | 'student';
+  status: 'active' | 'blocked' | 'pending';
+  created_at?: string | null;
+  updated_at?: string | null;
+}
+
+export interface AuthAccountsResponse {
+  items: AuthAccountItem[];
+  total: number;
+  admins: number;
+  pending: number;
+  blocked: number;
+}
+
 export interface RegisterResponse {
   verification_required: boolean;
   email: string;

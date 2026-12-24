@@ -49,7 +49,7 @@ function buildUrl(path: string, params?: Record<string, string | number | boolea
 }
 
 async function request<T>(
-  method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+  method: 'GET' | 'POST' | 'PUT' | 'DELETE' | 'PATCH',
   path: string,
   options: { params?: Record<string, string | number | boolean | undefined | null>; body?: unknown } = {}
 ): Promise<T> {
@@ -104,6 +104,7 @@ export const api = {
     request<T>('GET', path, { params }),
   post: <T>(path: string, body?: unknown) => request<T>('POST', path, { body }),
   put: <T>(path: string, body?: unknown) => request<T>('PUT', path, { body }),
+  patch: <T>(path: string, body?: unknown) => request<T>('PATCH', path, { body }),
   delete: <T>(path: string) => request<T>('DELETE', path),
   classroom: {
     list: () => request<ClassroomListResponse>('GET', '/api/classroom'),

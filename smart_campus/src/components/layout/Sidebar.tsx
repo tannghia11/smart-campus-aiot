@@ -8,6 +8,7 @@ interface SidebarProps {
   mobileOpen: boolean;
   onCloseMobile: () => void;
   activeModule: WorkspaceModuleId;
+  role: string;
   onNavigate: (module: WorkspaceModuleId) => void;
   collapsed: boolean;
   onToggleCollapse: () => void;
@@ -17,6 +18,7 @@ export function Sidebar({
   mobileOpen,
   onCloseMobile,
   activeModule,
+  role,
   onNavigate,
   collapsed,
   onToggleCollapse,
@@ -68,7 +70,9 @@ export function Sidebar({
 
       <nav className="flex-1 overflow-y-auto px-2 py-4" aria-label="Điều hướng chính">
         {NAV_GROUPS.map((group) => {
-          const items = WORKSPACE_MODULES.filter((m) => m.group === group.id);
+          const items = WORKSPACE_MODULES.filter(
+            (m) => m.group === group.id && (!('adminOnly' in m && m.adminOnly) || role === 'admin')
+          );
           if (items.length === 0) return null;
           return (
             <div key={group.id} className="mb-4 last:mb-0">

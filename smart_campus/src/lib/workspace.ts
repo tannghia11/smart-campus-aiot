@@ -10,6 +10,7 @@ import {
   Network,
   Settings,
   SlidersHorizontal,
+  UserCog,
   Users,
   Waves,
   Workflow,
@@ -38,6 +39,7 @@ export const WORKSPACE_MODULES = [
   { id: 'alerts', label: 'Trung tâm Cảnh báo', shortLabel: 'Cảnh báo', icon: BellRing, group: 'monitoring' },
   { id: 'analytics', label: 'Thống kê & Báo cáo', shortLabel: 'Thống kê', icon: BarChart3, group: 'monitoring' },
   { id: 'master-control', label: 'Master & Thiết bị', shortLabel: 'Master', icon: SlidersHorizontal, group: 'admin' },
+  { id: 'accounts', label: 'Quản lý tài khoản', shortLabel: 'Tài khoản', icon: UserCog, group: 'admin', adminOnly: true },
   { id: 'users', label: 'Hồ sơ Sinh viên & Nhân sự', shortLabel: 'Hồ sơ', icon: Users, group: 'admin' },
   { id: 'settings', label: 'Cấu hình Hệ thống', shortLabel: 'Cấu hình', icon: Settings, group: 'admin' },
 ] as const;

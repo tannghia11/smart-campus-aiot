@@ -18,6 +18,7 @@ export function Workspace() {
       userName={user?.full_name ?? 'Người dùng Campus'}
       timezone="Asia/Ho_Chi_Minh"
       activeModule={activeModule}
+      role={user?.role ?? 'student'}
       onNavigate={setActiveModule}
     >
       <WorkspaceView module={activeModule} onNavigate={setActiveModule} wsConnected={connected} />

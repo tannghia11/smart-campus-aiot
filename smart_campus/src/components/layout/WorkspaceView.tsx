@@ -14,6 +14,7 @@ import { LiveTelemetryClient } from '@/components/campus/LiveTelemetryClient';
 import { NetworkMonitorClient } from '@/components/campus/NetworkMonitorClient';
 import { AutomationRulesClient } from '@/components/campus/AutomationRulesClient';
 import { AnalyticsClient } from '@/components/campus/AnalyticsClient';
+import { AccountsClient } from '@/components/campus/AccountsClient';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 
 interface WorkspaceViewProps {
@@ -52,5 +53,7 @@ export function WorkspaceView({ module, onNavigate, wsConnected }: WorkspaceView
       return <AutomationRulesClient />;
     case 'analytics':
       return <AnalyticsClient />;
+    case 'accounts':
+      return <AccountsClient />;
   }
 }

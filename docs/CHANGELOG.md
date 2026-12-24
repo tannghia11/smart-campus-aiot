@@ -5,6 +5,27 @@
 
 ---
 
+## [2026-12-24] - Module Quan ly tai khoan (chi admin) + xoa/khoa tai khoan
+
+### [Backend] `api/auth.py`
+- `GET /api/auth/accounts` (admin): danh sach tai khoan + total/admins/pending/blocked.
+- `PATCH /api/auth/accounts/{id}` (admin): doi role/status (khoa/mo khoa).
+- `DELETE /api/auth/accounts/{id}` (admin): xoa tai khoan.
+- Chan: khong tu xoa/khoa/ha quyen chinh minh; phai con it nhat 1 admin active.
+  Khong phai admin -> 403.
+
+### [Frontend]
+- Module moi `accounts` ("Quan ly tai khoan") trong nhom Administration — chi hien voi role admin
+  (Sidebar loc theo role), trang co guard + backend kiem tra 403.
+- AccountsClient: 4 the thong ke, tim kiem, loc vai tro/trang thai, bang tai khoan,
+  nut Khoa/Mo khoa + Xoa (ConfirmDialog), danh dau "(ban)" cho chinh minh.
+- api.ts: them `api.patch`.
+
+### [Kiem chung]
+- backend parse OK; `tsc --noEmit` + `npm run build` OK.
+
+---
+
 ## [2026-12-24] - Xac nhan email khi dang ky (OTP 6 so)
 
 ### [Backend]
