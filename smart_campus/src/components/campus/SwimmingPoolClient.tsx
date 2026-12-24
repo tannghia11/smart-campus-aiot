@@ -22,12 +22,13 @@ import { Sticker } from '@/components/shared/Sticker';
 import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
 import { BinarySensor, DonutChart, DoorIndicator, OledPanel, ShowerIndicator } from '@/components/viz/Panels';
-import type { CampusNode, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
+import type { CampusNode, CampusSettings, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
 
 interface PoolData {
   summary: PoolSummary;
   logs: PoolLogsResponse;
   nodes: CampusNode[];
+  settings: CampusSettings;
 }
 
 const POOL_TYPE_LABEL: Record<string, string> = { small: 'Hồ nhỏ', large: 'Hồ lớn' };
@@ -64,12 +65,13 @@ export function SwimmingPoolClient() {
   const [entrySearch, setEntrySearch] = useState('');
 
   const query = useCampusQuery<PoolData>(['pool'], async () => {
-    const [summary, logs, nodes] = await Promise.all([
+    const [summary, logs, nodes, settings] = await Promise.all([
       api.get<PoolSummary>('/api/pool/summary'),
       api.get<PoolLogsResponse>('/api/pool/logs', { limit: 30 }),
       api.get<NodesResponse>('/api/nodes'),
+      api.get<CampusSettings>('/api/settings'),
     ]);
-    return { summary, logs, nodes: nodes.items };
+    return { summary, logs, nodes: nodes.items, settings };
   });
 
   const handleControl = async (payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off' }, label: string) => {
@@ -120,10 +122,10 @@ export function SwimmingPoolClient() {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
   }
 
-  const { summary, logs, nodes } = query.data;
+  const { summary, logs, nodes, settings } = query.data;
   const poolNode = nodes.find((n) => n.node_id === 'pool-01');
   const poolOnline = (poolNode?.status ?? '').toLowerCase() === 'online';
-  const threshold = 120; // 1 hồ duy nhất — ngưỡng vào hồ mặc định 120 cm
+  const threshold = settings.pool_small_min_cm ?? 120; // 1 hồ duy nhất — ngưỡng lấy từ Cấu hình Hệ thống
   const height = summary.last_height_cm ?? null;
   const heightNum = height ?? 0;
   const gauge = Math.max(0, Math.min(100, (heightNum / 200) * 100));

@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-24] - Doi chieu web <-> firmware 5 board + sua nguong pool
+
+- Them `docs/DOI_CHIEU_WEB_FIRMWARE.md`: kiem tra topic/payload/lenh dieu khien tung node
+  (garden, classroom+gateway, parking-01, parking-02, pool-01) -> tat ca khop voi firmware.
+- Sua Pool doc nguong vao ho tu `/api/settings.pool_small_min_cm` thay vi hardcode 120 cm.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Ho tro gui OTP qua Resend API + endpoint mail-status
 
 - `email_otp.py`: dung RESEND_API_KEY (chon Resend neu co, sau do SMTP, neu khong co -> dev_code).
