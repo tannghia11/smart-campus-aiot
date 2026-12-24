@@ -12,6 +12,7 @@ import { ErrorBanner, SuccessBanner } from '@/components/shared/Feedback';
 import { PageHeader } from '@/components/shared/PageHeader';
 import { ModuleError, ModuleLoading, ReadOnlyBadge, useCampusQuery } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import { useAuth } from '@/providers/AuthProvider';
 import type { CampusSettings } from '@/types/campus';
 
@@ -118,7 +119,7 @@ export function SettingsClient() {
             <Card key={group.title}>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <SettingsIcon className="h-4 w-4 text-[#111111]" />
+                  <Sticker name="gear" size={20} />
                   {group.title}
                 </CardTitle>
               </CardHeader>
@@ -148,6 +149,7 @@ export function SettingsClient() {
 
           <div className="flex flex-wrap items-center gap-2">
             <Button disabled={!canControl || busy} onClick={() => void handleSave()}>
+              <Sticker name="shield" size={16} />
               Lưu cấu hình
             </Button>
             <Button
@@ -170,7 +172,10 @@ export function SettingsClient() {
 
         <Card className="h-fit">
           <CardHeader>
-            <CardTitle>Tài khoản hiện tại</CardTitle>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="robot" size={22} />
+              Tài khoản hiện tại
+            </CardTitle>
           </CardHeader>
           <CardContent className="space-y-4">
             <div className="space-y-1.5 text-sm">

@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-24] - Dot 5: polish Master & Thiet bi / Ho so / Cau hinh (sticker + style dong bo)
+
+### [Frontend-only]
+- **Master & Thiết bị**: 4 card trạng thái (MQTT Broker, Database, Uptime, Dashboard đang mở) có sticker
+  3D động; tiêu đề Danh sách node, Lịch sử lệnh điều khiển, nút Khởi động lại node dùng sticker.
+- **Hồ sơ Sinh viên & Nhân sự**: sticker cho tiêu đề Danh sách hồ sơ, nút Thêm hồ sơ, Xuất CSV.
+- **Cấu hình Hệ thống**: tiêu đề nhóm cài đặt, nút Lưu cấu hình, card Tài khoản hiện tại dùng sticker.
+- Không đổi API/handler/logic/payload; `tsc --noEmit` + `npm run build` OK.
+
+---
+
 ## [2026-12-24] - Dot 4: Smart Parking KPI/occupancy + Alert Center polish (frontend-only)
 
 ### [Smart Parking]

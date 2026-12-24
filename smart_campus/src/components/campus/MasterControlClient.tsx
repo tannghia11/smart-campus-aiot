@@ -19,6 +19,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import { downloadCsv } from '@/lib/csv';
 import type { CampusNode, ControlLogResponse, NodesResponse, SystemStatus } from '@/types/campus';
 
@@ -157,7 +158,10 @@ export function MasterControlClient() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         <Card><CardContent className="p-5">
-          <p className="metric-label">MQTT Broker</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="metric-label pt-1">MQTT Broker</p>
+            <Sticker name="wifi" size={26} idle />
+          </div>
           <p className="mt-2 break-all font-mono text-sm font-bold">
             {showInfra ? status.mqtt.broker : maskAddress(status.mqtt.broker)}
           </p>
@@ -166,7 +170,10 @@ export function MasterControlClient() {
           </p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="metric-label">Database</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="metric-label pt-1">Database</p>
+            <Sticker name="cpu" size={26} idle />
+          </div>
           <p className="mt-2 text-lg font-extrabold">{status.database.name}</p>
           <p className="mt-1 break-all font-mono text-xs text-[#6B6455]">
             {showInfra
@@ -175,11 +182,17 @@ export function MasterControlClient() {
           </p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="metric-label">Uptime server</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="metric-label pt-1">Uptime server</p>
+            <Sticker name="chart" size={26} idle />
+          </div>
           <p className="mt-2 text-lg font-extrabold">{formatDuration(status.uptime_seconds)}</p>
         </CardContent></Card>
         <Card><CardContent className="p-5">
-          <p className="metric-label">Dashboard đang mở</p>
+          <div className="flex items-start justify-between gap-2">
+            <p className="metric-label pt-1">Dashboard đang mở</p>
+            <Sticker name="robot" size={26} idle />
+          </div>
           <p className="mt-2 text-lg font-extrabold">{formatValue(status.dashboards_connected)}</p>
           <p className="mt-1 text-xs font-semibold text-[#6B6455]">phiên WebSocket</p>
         </CardContent></Card>
@@ -188,7 +201,7 @@ export function MasterControlClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Cpu className="h-4 w-4 text-[#111111]" />
+            <Sticker name="cpu" size={20} />
             Danh sách node ({formatValue(nodes.items.length)})
           </CardTitle>
         </CardHeader>
@@ -245,7 +258,7 @@ export function MasterControlClient() {
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2">
-              <Radio className="h-4 w-4 text-[#111111]" />
+              <Sticker name="gear" size={20} />
               Lịch sử lệnh điều khiển
               <span className="text-xs font-semibold text-[#6B6455]">({formatValue(control.items.length)} mục gần nhất)</span>
             </CardTitle>
@@ -423,7 +436,7 @@ export function MasterControlClient() {
                 disabled={!selectedNode.last_seen}
                 onClick={() => setConfirmReboot(true)}
               >
-                <Power className="h-4 w-4" />
+                <Sticker name="flame" size={16} />
                 Khởi động lại node
               </Button>
             </div>

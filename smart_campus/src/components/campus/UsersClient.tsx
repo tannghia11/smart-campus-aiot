@@ -18,6 +18,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import { downloadCsv } from '@/lib/csv';
 import { useAuth } from '@/providers/AuthProvider';
 import type { UsersResponse } from '@/types/campus';
@@ -96,11 +97,11 @@ export function UsersClient() {
                 )
               }
             >
-              <Download className="h-4 w-4" />
+              <Sticker name="chart" size={15} />
               Xuất CSV
             </Button>
             <Button size="sm" disabled={!canControl} onClick={() => setOpen(true)}>
-              <UserPlus className="h-4 w-4" />
+              <Sticker name="grade" size={17} />
               Thêm hồ sơ
             </Button>
           </>
@@ -111,7 +112,10 @@ export function UsersClient() {
 
       <Card>
         <CardHeader>
-          <CardTitle>Danh sách hồ sơ</CardTitle>
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="grade" size={22} />
+            Danh sách hồ sơ
+          </CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="relative max-w-sm">

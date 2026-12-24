@@ -79,7 +79,11 @@
   chiều VÀO/RA, lọc kết quả, cột Chiều, phân trang 10/trang (tối đa 100 bản ghi) và xuất CSV.
 - **Alert Center**: sticker 3D động cho tiêu đề và các nút thao tác; giữ nguyên filter/ack/delete/CSV.
 
-## G. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
+## G. Đợt 5 (bổ sung)
+- Polish Master & Thiết bị / Hồ sơ / Cấu hình với sticker 3D động (card trạng thái, tiêu đề bảng,
+  nút Khởi động lại node, thêm hồ sơ, xuất CSV, lưu cấu hình, tài khoản hiện tại) — giữ nguyên API/logic/.
+
+## H. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
 - Đợt 3: Smart Garden Decision Engine visualization + Smart Classroom UI (giữ nguyên voice/ACK).
 - Đợt 4: Smart Parking KPI/occupancy refactor + Alert Center nâng cao.
 - Đợt 5: bổ sung Dashboard Builder nếu backend có API tương ứng (hiện chưa có).
