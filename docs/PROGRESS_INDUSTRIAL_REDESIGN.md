@@ -251,3 +251,6 @@
 - Nút Palette ở Header giữ nguyên — người dùng đổi cảnh và lưu localStorage.
 - Tất cả animation tắt khi `prefers-reduced-motion`.
 - `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.
+
+- [Fix UI] Bỏ `ModuleHero` khỏi AppShell để mỗi module chỉ còn **1 thanh tiêu đề duy nhất** (PageHeader);
+  nền 3D động (BackgroundLayer) vẫn giữ nguyên. `ModuleHero.tsx` giữ lại trong code nhưng không render.

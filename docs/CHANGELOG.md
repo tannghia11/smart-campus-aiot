@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Fix: bo hero banner trung lap (moi module chi con 1 thanh tieu de)
+
+- AppShell khong render `ModuleHero` nua -> chi con `PageHeader` (tieu de + mo ta + nut thao tac)
+  duy nhat cho moi module. Background 3D dong van hoat dong.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Dot G: anh nen 3D raster (AI) + Ken Burns cho 5 canh background
 
 - Them `smart_campus/public/images/backgrounds/{campus,ocean,garden,tech,aurora}.jpg`
