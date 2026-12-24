@@ -351,3 +351,7 @@
 ### Kiểm thử
 - `tsc --noEmit` OK; `npm run build` OK; không đổi backend/API/MQTT/firmware/RBAC/timing.
 - Tham khảo ThingsBoard: `docs/THINGSBOARD_REFERENCE_RESEARCH.md` (chỉ học ý tưởng UI).
+
+- [QA] Pool: khối OLED trước đây đứng riêng 1 hàng (max-w 340px) để trống bên phải → đã chuyển vào
+  **cột phải của Remote Control Panel**, xếp trên Sensor Monitoring; hàng 3 cột (2+1) lấp kín, không còn khoảng trống.
+  Kiểm tra các module khác: không còn hàng orphan (Garden LCD+IR 2+1, Parking LCD/TFT 1+1, Dashboard viz 1+1).

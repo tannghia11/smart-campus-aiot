@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - QA fix: Pool OLED vao cot phai, het khoang trong
+
+- Chuyen card OLED tu hang rieng (max-w 340) vao cot phai Remote Control Panel (tren Sensor Monitoring)
+  -> hang 3 cot lap kin, khong con khoang trang ben phai.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Dot K: theo writing-block (2) - clean dashboard + AreaChart + updated time
 
 - Dashboard: bo khoi Truy cap nhanh trung sidebar; System Overview them thoi diem cap nhat + MQTT/WS.

@@ -274,26 +274,6 @@ export function SwimmingPoolClient() {
         </Card>
       </div>
 
-      <div className="mt-2.5 max-w-[340px]">
-        {/* OLED DISPLAY */}
-        <Card>
-          <CardHeader>
-            <CardTitle className="text-[12.5px]">OLED Display (mô phỏng)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <OledPanel
-              title="POOL MONITOR"
-              lines={[
-                { label: 'Water', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
-                { label: 'Gate', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
-                { label: 'Shower', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
-              ]}
-              footnote={`OLED preview từ telemetry frontend (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}).`}
-            />
-          </CardContent>
-        </Card>
-      </div>
-
       {/* ============ REMOTE CONTROL PANEL ============ */}
       <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -398,6 +378,24 @@ export function SwimmingPoolClient() {
         </Card>
 
         <div className="space-y-2.5">
+          {/* OLED DISPLAY */}
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-[12.5px]">OLED Display (mô phỏng)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <OledPanel
+                title="POOL MONITOR"
+                lines={[
+                  { label: 'Water', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
+                  { label: 'Gate', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
+                  { label: 'Shower', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
+                ]}
+                footnote={`OLED preview từ telemetry frontend (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}).`}
+              />
+            </CardContent>
+          </Card>
+
           {/* SENSOR MONITORING */}
           <Card>
             <CardHeader>

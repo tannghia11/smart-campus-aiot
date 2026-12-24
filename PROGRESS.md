@@ -215,3 +215,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt I: compact density toàn module theo PROMPT_TOI_UU_BO_CUC_CARD.md + OLED pool max 340px
 - [x] Đợt J: audit 14 module (docs/COMPACT_UI_AUDIT.md) + bỏ card trùng Dashboard/Parking/Pool/Devices, OLED pool gọn 3 dòng
 - [x] Đợt K (writing-block 2): bỏ Truy cập nhanh trùng, System Overview có updated time, Garden AreaChart gradient
+- [x] QA: Pool OLED chuyển vào cột phải, hết khoảng trống hàng riêng
