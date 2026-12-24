@@ -5,6 +5,25 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot C: Pool + Garden visualization
+
+### [Smart Swimming Pool]
+- Water Level -> VerticalWaterTank (song animation, marker nguong) + RadialGauge thang 200cm.
+- Motor 2 PWM -> SemiCircularGauge voi value=null => N/A, khong ve kim gia.
+- Entry Gate -> DoorIndicator + BinarySensor E3F; Shower -> ShowerIndicator (gio nuoc khi ON) + E18.
+- OLED -> OledPanel chuan; lich su -> DonutChart accepted/rejected + chip hoat dong voi sen.
+- Giu nguyen Remote Control Panel (handler/payload/state).
+
+### [Smart Garden]
+- Do am dat -> SemiCircularGauge co threshold marker tu /api/settings; Nhiet do -> ThermometerGauge;
+  Do am KK -> RadialGauge; Muc nuoc -> VerticalWaterTank co low/high marker.
+- Them PumpIndicator + FanIndicator (animation chi khi ON that) va AutomationFlow trong Decision Engine.
+
+### [Kiem chung]
+- `tsc --noEmit` OK; `npm run build` OK; cap nhat `docs/PROGRESS_INDUSTRIAL_REDESIGN.md`.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot A+B(Dashboard): viz library + hero/background + Dashboard gauges
 
 ### [Moi — frontend only]

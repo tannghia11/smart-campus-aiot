@@ -11,7 +11,7 @@
 |---|---|---|
 | A | Thư viện visualization SVG + hệ background/hero riêng từng module | ✅ Xong |
 | B | Dashboard (Radial/Semi Gauge, Donut, Topology, Timeline) + Parking | 🟡 Dashboard xong, Parking chờ đợt sau |
-| C | Pool (Vertical Water Tank, OEM panel, equipment animation) + Garden (gauge/thermometer/flow) | ⏳ Chờ |
+| C | Pool (Vertical Water Tank, OLED, equipment animation, donut) + Garden (gauge/thermometer/tank/flow) | ✅ Xong |
 | D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | ⏳ Chờ |
 | E | AI Assistant waveform + Admin/Settings + responsive QA + báo cáo ThingsBoard 3 repo | ⏳ Chờ |
 
@@ -72,3 +72,34 @@
   PWM/setpoint/góc servo: **N/A** (API chưa có — không vẽ kim giả).
 - Smart Garden: `SemiCircularGauge` độ ẩm đất + threshold marker, `ThermometerGauge`,
   `RadialGauge` độ ẩm KK, `VerticalWaterTank` mực nước, Equipment pump/fan, `AutomationFlow`.
+
+---
+
+## Đợt C — Pool + Garden visualization (đã xong)
+
+### Smart Swimming Pool
+- `Water Level`: **VerticalWaterTank** (sóng nước animation, vạch ngưỡng 120/160 cm) + `RadialGauge`
+  thang 200 cm hiện có + nút chọn hồ nhỏ/lớn (giữ nguyên state/UI logic cũ).
+- `Motor 2 PWM 385`: **SemiCircularGauge** giá trị `null` → hiển thị **N/A, không vẽ kim giả**.
+- `Entry Gate`: **DoorIndicator** (OPEN/CLOSED) + **BinarySensor E3F** (Detected/Not Detected/Unknown).
+- `Shower`: **ShowerIndicator** (giọt nước animation CHỈ khi trạng thái thật ON) + **BinarySensor E18**.
+- `OLED`: dùng `OledPanel` chuẩn, ghi rõ là preview từ telemetry, không giả dữ liệu OLED thật.
+- Lịch sử: thêm **DonutChart** kết quả vào hồ (được phép/từ chối) + chip hoạt động vòi sen gần nhất.
+- Toàn bộ Remote Control Panel (gate/shower, payload/handler) giữ nguyên 100%.
+
+### Smart Garden
+- 4 cảm biến chuyển thành visualization chuyên biệt:
+  - `SemiCircularGauge` độ ẩm đất 0–100% có **threshold marker** ngưỡng tưới/min–max từ `/api/settings`.
+  - `ThermometerGauge` nhiệt độ 0–50°C (đổi màu theo ngưỡng).
+  - `RadialGauge` độ ẩm không khí + N/A khi node không gửi.
+  - `VerticalWaterTank` mực nước bồn có low/high marker từ settings.
+- Equipment: `PumpIndicator` + `FanIndicator` (quạt xoay chỉ khi bật thật).
+- Decision Engine: thêm **AutomationFlow** (Soil Moisture → Evaluate Threshold → Check Water Level
+  → Cooldown → Pump Action) phía trên 3 thẻ điều kiện (giữ nguyên).
+- Biểu đồ 24h, LCD 16x2, IR, form ngưỡng và mọi handler giữ nguyên.
+
+### Kiểm thử
+- `npx tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/MQTT.
+
+## Việc tiếp theo (Đợt D)
+- Classroom, Device Registry, Live Telemetry, Network, Automation Rules, Alerts, Analytics.

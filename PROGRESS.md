@@ -200,4 +200,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - Xem chi tiết: `docs/PROGRESS_INDUSTRIAL_REDESIGN.md`
 - [x] Đợt A: thư viện viz SVG + module hero/background pattern
 - [x] Đợt B (Dashboard): Radial/Semi gauge, Donut, Topology, EventTimeline
-- [ ] Đợt C: Pool + Garden visualization; Đợt D: Classroom/Devices/Telemetry/Network/Alerts/Analytics; Đợt E: AI/Admin/QA + báo cáo ThingsBoard
+- [x] Đợt C: Pool + Garden visualization (Tank, gauge, thermometer, equipment, AutomationFlow, Donut, OLED); Đợt D: Classroom/Devices/Telemetry/Network/Alerts/Analytics; Đợt E: AI/Admin/QA + báo cáo ThingsBoard

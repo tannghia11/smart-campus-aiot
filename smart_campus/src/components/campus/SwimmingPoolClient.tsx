@@ -19,6 +19,9 @@ import {
 import { api, toErrorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { Sticker } from '@/components/shared/Sticker';
+import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
+import { VerticalWaterTank } from '@/components/viz/Tank';
+import { BinarySensor, DonutChart, DoorIndicator, OledPanel, ShowerIndicator } from '@/components/viz/Panels';
 import type { CampusNode, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
 
 interface PoolData {
@@ -169,49 +172,49 @@ export function SwimmingPoolClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            {height === null ? (
-              <NaValue note="Chưa có lượt đo mực nước" />
-            ) : (
-              <div>
-                <p className="metric-value text-[30px]">
-                  {formatValue(height, 1)}
-                  <span className="ml-1 text-sm font-semibold text-[#6B6455]">cm</span>
-                </p>
-                <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">
-                  Khu vực: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'N/A'}
-                </p>
+            <div className="flex flex-col items-center gap-3 sm:flex-row sm:items-start sm:justify-center">
+              <VerticalWaterTank
+                level={height === null ? null : gauge}
+                valueText={height === null ? undefined : `${formatValue(height, 1)} cm`}
+                label={`Bồn nước · ngưỡng ${threshold} cm`}
+                highMark={marker}
+                height={168}
+              />
+              <div className="w-full space-y-2 sm:max-w-[190px]">
+                <RadialGauge
+                  value={height === null ? 0 : gauge}
+                  size={96}
+                  label="Theo thang 200cm"
+                  showValue={height !== null}
+                />
+                <div className="flex gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => setPoolType('small')}
+                    className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                      poolType === 'small' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
+                    }`}
+                  >
+                    Hồ nhỏ · 120
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setPoolType('large')}
+                    className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                      poolType === 'large' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
+                    }`}
+                  >
+                    Hồ lớn · 160
+                  </button>
+                </div>
               </div>
-            )}
-            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
-              <div className="h-full rounded-full bg-[#0F6E6E]" style={{ width: `${gauge}%` }} />
-              <div className="absolute top-0 h-full w-0.5 bg-[#8A2B1B]" style={{ left: `${marker}%` }} />
             </div>
             <p className="text-[11px] font-semibold text-[#6B6455]">
-              Ngưỡng {poolType === 'small' ? 'hồ nhỏ' : 'hồ lớn'}: {threshold} cm ·{' '}
+              Khu vực: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'N/A'} ·{' '}
               {height === null ? 'Chưa có dữ liệu' : heightNum >= threshold ? 'Đạt điều kiện' : 'Chưa đạt chiều cao'}
             </p>
-            <div className="flex gap-1.5">
-              <button
-                type="button"
-                onClick={() => setPoolType('small')}
-                className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                  poolType === 'small' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
-                }`}
-              >
-                Hồ nhỏ · 120 cm
-              </button>
-              <button
-                type="button"
-                onClick={() => setPoolType('large')}
-                className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
-                  poolType === 'large' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
-                }`}
-              >
-                Hồ lớn · 160 cm
-              </button>
-            </div>
             <p className="text-[10.5px] text-[#6B6455]">
-              Setpoint mực nước: N/A · quy ước firmware: chiều cao gửi lên = mực nước × 10 (HC-SR04)
+              Setpoint mực nước: N/A · quy ước firmware: chiều cao gửi lên = mực nước × 10 (HC-SR04). Thang % theo 200 cm hiện có.
             </p>
           </CardContent>
         </Card>
@@ -224,15 +227,16 @@ export function SwimmingPoolClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <NaValue note="Giá trị PWM (0–255) chưa có trong API hiện tại" />
-            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]" aria-hidden />
+            <div className="flex justify-center">
+              <SemiCircularGauge value={null} min={0} max={255} unit="PWM" label="0–255" size={176} emptyText="N/A" />
+            </div>
             <dl className="space-y-1 text-[11.5px]">
               <div className="flex justify-between">
-                <dt className="text-[#6B6455]">PWM</dt>
+                <dt className="text-[#6B6455]">PWM hiện tại</dt>
                 <dd className="font-semibold text-[#8A8371]">N/A</dd>
               </div>
               <div className="flex justify-between">
-                <dt className="text-[#6B6455]">Công suất</dt>
+                <dt className="text-[#6B6455]">Công suất (PWM/255)</dt>
                 <dd className="font-semibold text-[#8A8371]">N/A</dd>
               </div>
               <div className="flex justify-between">
@@ -240,6 +244,9 @@ export function SwimmingPoolClient() {
                 <dd className="font-semibold text-[#8A8371]">N/A</dd>
               </div>
             </dl>
+            <p className="text-[10.5px] text-[#6B6455]">
+              API hiện tại chưa trả PWM Motor 2 — hiển thị N/A, không vẽ kim giả.
+            </p>
           </CardContent>
         </Card>
 
@@ -251,21 +258,18 @@ export function SwimmingPoolClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div>
-              <p className="metric-value text-[28px]">{labelOf(GATE_LABEL, summary.gate_status)}</p>
-              <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">Góc servo: N/A (chưa có telemetry góc)</p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'} dot>
-                Servo: {summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A'}
-              </Badge>
-              <Badge tone={e3fDetected ? 'sky' : 'slate'} dot>
-                E3F: {e3fDetected ? 'Detected' : 'Not Detected'}
-              </Badge>
-            </div>
-            <p className="text-[10.5px] text-[#6B6455]">
-              Điều kiện E3F (firmware): chiều cao &gt; 5 cm → mở cửa; ≤ 5 cm → không mở. Giá trị đo thô không có trong API.
-            </p>
+            <DoorIndicator
+              open={summary.gate_status === 'open'}
+              hint={`${labelOf(GATE_LABEL, summary.gate_status)} · Góc servo: N/A (chưa có telemetry góc)`}
+            />
+            <BinarySensor
+              label="Sensor 1 — E3F"
+              detected={e3fDetected}
+              unknown={!summary.gate_status}
+              activeLabel="Detected"
+              idleLabel="Not Detected"
+              hint="Firmware: chiều cao > 5 cm → mở cửa; ≤ 5 cm → không mở (giá trị thô không có trong API)."
+            />
           </CardContent>
         </Card>
 
@@ -277,25 +281,18 @@ export function SwimmingPoolClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-3">
-            <div>
-              <p className={`metric-value text-[28px] ${summary.sprayer_state === 'on' ? 'text-[#0F6E6E]' : ''}`}>
-                {summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A'}
-              </p>
-              <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">
-                Chế độ: {mode ? labelOf(MODE_LABEL, mode) : 'N/A'}
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-1.5">
-              <Badge tone={summary.sprayer_state === 'on' ? 'green' : 'slate'} dot>
-                Motor 1: {summary.sprayer_state === 'on' ? 'Chạy' : 'Tắt'}
-              </Badge>
-              <Badge tone={e18Detected ? 'amber' : 'slate'} dot>
-                E18: {e18Detected ? 'Có vật cản' : 'Không vật cản'}
-              </Badge>
-            </div>
-            <p className="text-[10.5px] text-[#6B6455]">
-              Điều kiện E18 (firmware): có vật cản → bật vòi sen; không có → tắt vòi sen.
-            </p>
+            <ShowerIndicator
+              on={summary.sprayer_state === 'on'}
+              hint={`Chế độ: ${mode ? labelOf(MODE_LABEL, mode) : 'N/A'}`}
+            />
+            <BinarySensor
+              label="Sensor 2 — E18"
+              detected={e18Detected}
+              activeLabel="Có vật cản"
+              idleLabel="Không vật cản"
+              tone="amber"
+              hint="Firmware: có vật cản → bật vòi sen; không có → tắt vòi sen."
+            />
           </CardContent>
         </Card>
       </div>
@@ -446,26 +443,81 @@ export function SwimmingPoolClient() {
               <CardTitle>OLED Display (mô phỏng)</CardTitle>
             </CardHeader>
             <CardContent>
-              <div className="rounded-[10px] border border-[#22201A] bg-[#0B0B0A] p-3 font-mono text-[12px] leading-relaxed text-[#D8F3EF]">
-                <div className="flex justify-between border-b border-[#22201A] pb-1">
-                  <span>POOL MONITOR</span>
-                  <span>{poolNode ? (poolOnline ? 'ONLINE' : 'OFFLINE') : 'N/A'}</span>
-                </div>
-                <div className="mt-2 space-y-1">
-                  <div className="flex justify-between"><span>Water Level</span><span>{height === null ? 'N/A' : `${formatValue(height, 1)} cm`}</span></div>
-                  <div className="flex justify-between"><span>Setpoint</span><span>N/A</span></div>
-                  <div className="flex justify-between"><span>Gate (E3F)</span><span>{summary.gate_status === 'open' ? 'OPEN' : 'CLOSED'}</span></div>
-                  <div className="flex justify-between"><span>Shower (E18)</span><span>{summary.sprayer_state === 'on' ? 'ON' : 'OFF'}</span></div>
-                  <div className="flex justify-between"><span>Motor 2 PWM</span><span>N/A</span></div>
-                  <div className="flex justify-between"><span>Mode</span><span>{mode ? mode.toUpperCase() : 'N/A'}</span></div>
-                </div>
-              </div>
-              <p className="mt-2 text-[10.5px] text-[#6B6455]">
-                Nội dung mô phỏng từ dữ liệu frontend đang nhận; không tạo luồng gửi xuống OLED thật.
-              </p>
+              <OledPanel
+                title="POOL MONITOR"
+                lines={[
+                  { label: 'Water Level', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
+                  { label: 'Setpoint', value: 'N/A' },
+                  { label: 'Gate (E3F)', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
+                  { label: 'Shower (E18)', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
+                  { label: 'Motor 2 PWM', value: 'N/A' },
+                  { label: 'Mode', value: mode ? mode.toUpperCase() : 'N/A' },
+                ]}
+                footnote={`OLED preview dựa trên telemetry frontend đang nhận (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}) — không giả vờ là dữ liệu đọc trực tiếp từ màn hình.`}
+              />
             </CardContent>
           </Card>
         </div>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="chart" size={20} />
+              Kết quả vào hồ (30 lượt gần nhất)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {logs.entries.length === 0 ? (
+              <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu lượt vào hồ.</p>
+            ) : (
+              <DonutChart
+                data={[
+                  {
+                    label: 'Được phép',
+                    value: logs.entries.filter((e) => e.access_result === 'granted').length,
+                    color: '#1F7A4D',
+                  },
+                  {
+                    label: 'Từ chối',
+                    value: logs.entries.filter((e) => e.access_result !== 'granted').length,
+                    color: '#8A2B1B',
+                  },
+                ]}
+                centerLabel="lượt"
+              />
+            )}
+          </CardContent>
+        </Card>
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="shower" size={20} />
+              Hoạt động vòi sen gần nhất
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {logs.showers.length === 0 ? (
+              <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có bản ghi vòi sen.</p>
+            ) : (
+              <div className="flex flex-wrap gap-2">
+                {logs.showers.slice(0, 8).map((sh) => (
+                  <span
+                    key={sh.id}
+                    className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-bold ${
+                      sh.sprayer_state === 'on'
+                        ? 'border-[#0F6E6E] bg-[#E4F1EF] text-[#0F6E6E]'
+                        : 'border-[rgba(17,17,17,.14)] bg-[#FBF8F0] text-[#4A4638]'
+                    }`}
+                  >
+                    {formatDate(sh.recorded_at)} · {sh.sprayer_state === 'on' ? 'ON' : 'OFF'}
+                  </span>
+                ))}
+              </div>
+            )}
+          </CardContent>
+        </Card>
       </div>
 
       {/* ============ HISTORY ============ */}

@@ -33,6 +33,9 @@ import {
 import { api, toErrorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
 import { Sticker } from '@/components/shared/Sticker';
+import { RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
+import { VerticalWaterTank } from '@/components/viz/Tank';
+import { AutomationFlow, FanIndicator, PumpIndicator } from '@/components/viz/Panels';
 import type { CampusSettings, GardenHistoryResponse, GardenSummary } from '@/types/campus';
 
 interface GardenData {
@@ -137,25 +140,88 @@ export function GardenClient() {
       <ErrorBanner message={error} />
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        {sensors.map((sensor) => {
-          return (
-            <Card key={sensor.label} className="group p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(17,17,17,.06)]">
-              <div className="flex items-start justify-between gap-2">
-                <span className="metric-label pt-1">{sensor.label}</span>
-                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
-                  <Sticker name={sensor.sticker} size={26} idle />
-                </span>
-              </div>
-              <p className="metric-value mt-2.5 text-[26px]">
-                {formatValue(sensor.value, sensor.value !== null && sensor.value !== undefined && sensor.value < 100 ? 1 : 0)}
-                <span className="ml-1 text-sm font-bold text-[#6B6455]">{sensor.unit}</span>
-              </p>
-              {sensor.value === null || sensor.value === undefined ? (
-                <p className="mt-1 text-[11px] font-semibold text-[#6B6455]">Chưa có dữ liệu từ node</p>
-              ) : null}
-            </Card>
-          );
-        })}
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="drop" size={22} />
+              Độ ẩm đất
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center">
+            <SemiCircularGauge
+              value={latest?.soil_moisture ?? null}
+              min={0}
+              max={100}
+              unit="%"
+              label={`Ngưỡng tưới ${settings.garden_soil_min}%`}
+              decimals={1}
+              thresholds={[
+                { at: settings.garden_soil_min, color: '#B7791F' },
+                { at: settings.garden_soil_max, color: '#1F7A4D' },
+              ]}
+            />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="sun" size={22} />
+              Nhiệt độ
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-center">
+            <ThermometerGauge value={latest?.temperature ?? null} min={0} max={50} unit="°C" label="Nhiệt độ không khí" />
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="leaf" size={22} />
+              Độ ẩm không khí
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center">
+            <RadialGauge
+              value={latest?.humidity === null || latest?.humidity === undefined ? 0 : latest.humidity}
+              min={0}
+              max={100}
+              size={132}
+              label={latest?.humidity === null || latest?.humidity === undefined ? 'N/A' : undefined}
+              showValue={latest?.humidity !== null && latest?.humidity !== undefined}
+            />
+            <p className="mt-2 text-[11px] font-semibold text-[#6B6455]">
+              {latest?.humidity === null || latest?.humidity === undefined
+                ? 'N/A — chưa có dữ liệu từ node'
+                : `${formatValue(latest.humidity, 1)}%`}
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="pump" size={22} />
+              Mực nước bồn
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex flex-col items-center">
+            <VerticalWaterTank
+              level={latest?.water_level ?? null}
+              valueText={latest?.water_level === null || latest?.water_level === undefined ? undefined : `${formatValue(latest.water_level, 1)}%`}
+              label="Bồn nước tưới"
+              lowMark={settings.garden_water_low}
+              highMark={settings.garden_water_high}
+              height={168}
+            />
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+        <PumpIndicator on={isPumpOn} hint={`Chế độ ${zone?.mode ?? 'N/A'} · ngưỡng ${effectiveThreshold}%`} />
+        <FanIndicator on={isFanOn} hint={latest?.fan_state ? `Chế độ quạt: ${fanReason}` : 'Chưa có dữ liệu quạt'} />
       </div>
 
       <Card className="mt-4">
@@ -166,6 +232,20 @@ export function GardenClient() {
           </CardTitle>
         </CardHeader>
         <CardContent>
+          <div className="mb-4 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-white p-3">
+            <p className="mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
+              Automation Flow (logic hiện có)
+            </p>
+            <AutomationFlow
+              steps={[
+                { label: 'Soil Moisture', detail: latest?.soil_moisture != null ? `${formatValue(latest.soil_moisture, 1)}%` : 'N/A', state: 'done' },
+                { label: 'Evaluate Threshold', detail: `< ${settings.garden_soil_min}%`, state: 'active' },
+                { label: 'Check Water Level', detail: latest?.water_level != null ? `${formatValue(latest.water_level, 1)}%` : 'N/A', state: (latest?.water_level ?? 100) <= settings.garden_water_low ? 'error' : 'done' },
+                { label: 'Cooldown', detail: `${settings.garden_pump_cooldown}s`, state: 'idle' },
+                { label: 'Pump Action', detail: isPumpOn ? 'ON' : 'OFF', state: isPumpOn ? 'active' : 'idle' },
+              ]}
+            />
+          </div>
           <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
             {[
               {
