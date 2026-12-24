@@ -19,6 +19,7 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
   OccupiedResponse,
@@ -135,7 +136,7 @@ export function ParkingClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <Cpu className="h-4 w-4 text-[#111111]" />
+              <Sticker name="cpu" size={20} />
               Hai node bãi xe
               <span className="ml-2 normal-case tracking-normal text-[11px] font-semibold text-[#6B6455]">
                 2 ESP: giữ xe RFID + cảnh báo cháy/khí
@@ -245,7 +246,7 @@ export function ParkingClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
-              <CarFront className="h-4 w-4 text-[#111111]" />
+              <Sticker name="car" size={20} />
               Barie &amp; công suất bãi
               <span className="ml-2 normal-case tracking-normal text-[11px] font-semibold text-[#6B6455]">
                 gửi tới node parking-01 qua MQTT
@@ -260,13 +261,13 @@ export function ParkingClient() {
             )}
             <div className="flex flex-wrap gap-2">
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl('open')}>
-                <UnlockKeyhole className="h-4 w-4" /> Mở barie
+                <Sticker name="gate" size={16} /> Mở barie
               </Button>
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl('closed')}>
-                <LockKeyhole className="h-4 w-4" /> Đóng barie
+                <Sticker name="gate" size={16} /> Đóng barie
               </Button>
               <Button size="sm" variant="danger" disabled={!canControl || busy !== null} onClick={() => void handleControl('deny')}>
-                <Ban className="h-4 w-4" /> Từ chối
+                <Sticker name="shield" size={16} /> Từ chối
               </Button>
             </div>
             <div>

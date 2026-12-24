@@ -64,7 +64,16 @@
 | CRUD Rule Engine | Automation Rules | Chỉ xem luật hiện có từ settings + rules.py |
 | Doanh thu / thống kê ngoài dữ liệu thật | Analytics | Chỉ tổng hợp từ bản ghi API hiện có (<=200 bản ghi) |
 
-## E. Việc tiếp theo (nếu muốn hoàn tất đủ prompt)
+## E. Đợt 3 (bổ sung)
+- **Sticker 3D động**: `components/shared/Sticker.tsx` (18 sticker SVG gradient bóng khối,
+  highlight, shadow; hover/nhấn nảy + nghiêng; idle lơ lửng; quạt xoay; giảm chuyển động theo
+  `prefers-reduced-motion`). Gắn vào tile Truy cập nhanh, card cảm biến Garden, nút điều khiển
+  Garden/Pool/Classroom/Parking, tiêu đề Trợ lý giọng nói.
+- **Garden Decision Engine visualization**: 3 thẻ điều kiện tưới (đất khô → bật bơm; đủ ẩm →
+  tắt bơm; hết nước → dừng bơm) đánh giá theo ngưỡng `/api/settings` + dữ liệu hiện tại (chỉ đọc).
+- Vẫn giữ nguyên toàn bộ handler/API/logic (không đổi payload, không thêm kết nối).
+
+## F. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
 - Đợt 3: Smart Garden Decision Engine visualization + Smart Classroom UI (giữ nguyên voice/ACK).
 - Đợt 4: Smart Parking KPI/occupancy refactor + Alert Center nâng cao.
 - Đợt 5: bổ sung Dashboard Builder nếu backend có API tương ứng (hiện chưa có).

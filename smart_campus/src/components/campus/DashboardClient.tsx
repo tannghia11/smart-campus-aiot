@@ -16,6 +16,7 @@ import {
   formatValue,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 import type {
   AlertsResponse,
@@ -261,12 +262,29 @@ export function DashboardClient({
         <CardHeader>
           <CardTitle>Truy cập nhanh</CardTitle>
         </CardHeader>
-        <CardContent className="flex flex-wrap gap-2">
-          <Button variant="outline" onClick={() => onNavigate('parking')}>Smart Parking</Button>
-          <Button variant="outline" onClick={() => onNavigate('swimming-pool')}>Smart Swimming Pool</Button>
-          <Button variant="outline" onClick={() => onNavigate('garden')}>Smart Garden</Button>
-          <Button variant="outline" onClick={() => onNavigate('classroom')}>Smart Classroom</Button>
-          <Button variant="outline" onClick={() => onNavigate('alerts')}>Trung tâm Cảnh báo</Button>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+            {([
+              { id: 'parking', label: 'Smart Parking', sticker: 'car', hint: 'Bãi xe RFID' },
+              { id: 'swimming-pool', label: 'Smart Pool', sticker: 'drop', hint: 'Hồ bơi & vòi sen' },
+              { id: 'garden', label: 'Smart Garden', sticker: 'leaf', hint: 'Tưới & cảm biến' },
+              { id: 'classroom', label: 'Smart Classroom', sticker: 'grade', hint: 'Phòng A101' },
+              { id: 'alerts', label: 'Cảnh báo', sticker: 'bell', hint: 'Trung tâm cảnh báo' },
+            ] as const).map((item) => (
+              <button
+                key={item.id}
+                type="button"
+                onClick={() => onNavigate(item.id)}
+                className="group flex items-center gap-3 rounded-[14px] border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-3.5 py-3 text-left transition-[transform,border-color,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:border-[#111111] hover:bg-white hover:shadow-[0_6px_18px_rgba(17,17,17,.08)] active:translate-y-0 active:scale-[.97]"
+              >
+                <Sticker name={item.sticker} size={34} idle />
+                <span className="min-w-0">
+                  <span className="block truncate text-[13px] font-extrabold text-[#111111]">{item.label}</span>
+                  <span className="block truncate text-[11px] font-semibold text-[#6B6455]">{item.hint}</span>
+                </span>
+              </button>
+            ))}
+          </div>
         </CardContent>
       </Card>
     </>

@@ -32,11 +32,13 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
-import type { GardenHistoryResponse, GardenSummary } from '@/types/campus';
+import { Sticker } from '@/components/shared/Sticker';
+import type { CampusSettings, GardenHistoryResponse, GardenSummary } from '@/types/campus';
 
 interface GardenData {
   summary: GardenSummary;
   history: GardenHistoryResponse;
+  settings: CampusSettings;
 }
 
 export function GardenClient() {
@@ -48,11 +50,12 @@ export function GardenClient() {
   const [threshold, setThreshold] = useState<string>('');
 
   const query = useCampusQuery<GardenData>(['garden'], async () => {
-    const [summary, history] = await Promise.all([
+    const [summary, history, settings] = await Promise.all([
       api.get<GardenSummary>('/api/garden/summary'),
       api.get<GardenHistoryResponse>('/api/garden/history', { hours: 24 }),
+      api.get<CampusSettings>('/api/settings'),
     ]);
-    return { summary, history };
+    return { summary, history, settings };
   });
 
   const handleControl = async (payload: Record<string, unknown>, label: string) => {
@@ -94,7 +97,7 @@ export function GardenClient() {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
   }
 
-  const { summary, history } = query.data;
+  const { summary, history, settings } = query.data;
   const zone = summary.zones[0];
   const latest = zone?.latest ?? null;
   const effectiveThreshold = threshold || String(zone?.soil_threshold ?? summary.thresholds.soil_min ?? 30);
@@ -117,10 +120,10 @@ export function GardenClient() {
   }));
 
   const sensors = [
-    { label: 'Độ ẩm đất', value: latest?.soil_moisture, unit: '%', icon: Droplets, accent: '#111111' },
-    { label: 'Nhiệt độ', value: latest?.temperature, unit: '°C', icon: Thermometer, accent: '#8A2B1B' },
-    { label: 'Độ ẩm không khí', value: latest?.humidity, unit: '%', icon: Waves, accent: '#4A4638' },
-    { label: 'Mực nước bồn', value: latest?.water_level, unit: '%', icon: Leaf, accent: '#111111' },
+    { label: 'Độ ẩm đất', value: latest?.soil_moisture, unit: '%', sticker: 'drop' as const, accent: '#111111' },
+    { label: 'Nhiệt độ', value: latest?.temperature, unit: '°C', sticker: 'sun' as const, accent: '#8A2B1B' },
+    { label: 'Độ ẩm không khí', value: latest?.humidity, unit: '%', sticker: 'leaf' as const, accent: '#4A4638' },
+    { label: 'Mực nước bồn', value: latest?.water_level, unit: '%', sticker: 'pump' as const, accent: '#111111' },
   ];
 
   return (
@@ -135,13 +138,12 @@ export function GardenClient() {
 
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
         {sensors.map((sensor) => {
-          const Icon = sensor.icon;
           return (
-            <Card key={sensor.label} className="p-4">
+            <Card key={sensor.label} className="group p-4 transition-[transform,border-color,box-shadow] duration-150 hover:-translate-y-0.5 hover:shadow-[0_6px_18px_rgba(17,17,17,.06)]">
               <div className="flex items-start justify-between gap-2">
                 <span className="metric-label pt-1">{sensor.label}</span>
-                <span className="grid h-9 w-9 shrink-0 place-items-center rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
-                  <Icon className="h-4 w-4" style={{ color: sensor.accent }} />
+                <span className="grid h-10 w-10 shrink-0 place-items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
+                  <Sticker name={sensor.sticker} size={26} idle />
                 </span>
               </div>
               <p className="metric-value mt-2.5 text-[26px]">
@@ -155,6 +157,77 @@ export function GardenClient() {
           );
         })}
       </div>
+
+      <Card className="mt-4">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="robot" size={22} />
+            Decision Engine — điều kiện tưới tự động
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+            {[
+              {
+                title: 'Đất khô → bật bơm',
+                active:
+                  isAuto &&
+                  latest?.soil_moisture !== null &&
+                  latest?.soil_moisture !== undefined &&
+                  latest.soil_moisture < settings.garden_soil_min &&
+                  (latest?.water_level ?? 100) > settings.garden_water_low,
+                cond: `Độ ẩm đất < ${settings.garden_soil_min}% và mực nước > ${settings.garden_water_low}%`,
+                now: `Hiện tại: đất ${latest?.soil_moisture ?? '—'}% · nước ${latest?.water_level ?? '—'}%`,
+                sticker: 'drop' as const,
+              },
+              {
+                title: 'Đất đủ ẩm → tắt bơm',
+                active:
+                  isAuto &&
+                  latest?.soil_moisture !== null &&
+                  latest?.soil_moisture !== undefined &&
+                  latest.soil_moisture >= settings.garden_soil_max,
+                cond: `Độ ẩm đất ≥ ${settings.garden_soil_max}%`,
+                now: `Hiện tại: ${latest?.soil_moisture ?? '—'}%`,
+                sticker: 'leaf' as const,
+              },
+              {
+                title: 'Hết nước → dừng bơm',
+                active:
+                  latest?.water_level !== null &&
+                  latest?.water_level !== undefined &&
+                  latest.water_level <= settings.garden_water_low,
+                cond: `Mực nước ≤ ${settings.garden_water_low}%`,
+                now: `Hiện tại: ${latest?.water_level ?? '—'}%`,
+                sticker: 'shield' as const,
+              },
+            ].map((rule) => (
+              <div
+                key={rule.title}
+                className={`rounded-[12px] border p-3.5 transition-colors ${
+                  rule.active ? 'border-[#0F6E6E] bg-[#E4F1EF]' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'
+                }`}
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <p className="flex items-center gap-2 text-[13px] font-extrabold text-[#111111]">
+                    <Sticker name={rule.sticker} size={20} />
+                    {rule.title}
+                  </p>
+                  <Badge tone={rule.active ? 'green' : 'slate'} dot>
+                    {rule.active ? 'Đang đúng' : 'Chưa đúng'}
+                  </Badge>
+                </div>
+                <p className="mt-2 text-[12px] font-semibold text-[#111111]">IF: {rule.cond}</p>
+                <p className="mt-1 text-[11px] text-[#6B6455]">{rule.now}</p>
+              </div>
+            ))}
+          </div>
+          <p className="mt-3 text-[11px] text-[#6B6455]">
+            Thời lượng bơm tối đa {settings.garden_pump_max_seconds}s · cooldown {settings.garden_pump_cooldown}s.
+            Hiển thị điều kiện theo ngưỡng backend; quyết định thực tế do backend + firmware thực thi.
+          </p>
+        </CardContent>
+      </Card>
 
       <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
         <Card className="lg:col-span-2">
@@ -261,12 +334,15 @@ export function GardenClient() {
                   Auto
                 </Button>
                 <Button size="sm" variant={!isAuto ? 'default' : 'outline'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ auto_mode: false }, 'chuyển Manual')}>
+                  <Sticker name="gear" size={16} />
                   Manual
                 </Button>
                 <Button size="sm" variant="outline" disabled={!canControl || busy !== null || (isAuto && !isPumpOn)} onClick={() => void handleControl({ pump: isPumpOn ? 'off' : 'on', pump_duration: 30 }, isPumpOn ? 'tắt máy bơm' : 'bật máy bơm')}>
+                  <Sticker name="pump" size={16} />
                   {isPumpOn ? 'Tắt máy bơm' : 'Bật máy bơm'}
                 </Button>
                 <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl({ fan: isFanOn ? 'off' : 'on', fan_duration: 60 }, isFanOn ? 'tắt quạt' : 'bật quạt')}>
+                  <Sticker name="fan" size={16} />
                   {isFanOn ? 'Tắt quạt' : 'Bật quạt'}
                 </Button>
               </div>

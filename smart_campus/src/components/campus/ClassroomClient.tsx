@@ -21,6 +21,7 @@ import {
 import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import { parseVoiceIntent, voiceAckReply, type VoiceAck, type VoiceIntent } from '@/lib/voice';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -373,15 +374,15 @@ export function ClassroomClient() {
                 Manual
               </Button>
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'light', state: isLightOn ? 'off' : 'on' }, isLightOn ? 'tắt đèn' : 'bật đèn')}>
-                <Lightbulb className="h-3.5 w-3.5" />
+                <Sticker name="bulb" size={16} />
                 {isLightOn ? 'Tắt đèn' : 'Bật đèn'}
               </Button>
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null || isAuto} onClick={() => void handleDevice({ device: 'fan', state: isFanOn ? 'off' : 'on' }, isFanOn ? 'tắt quạt' : 'bật quạt')}>
-                <Fan className="h-3.5 w-3.5" />
+                <Sticker name="fan" size={16} />
                 {isFanOn ? 'Tắt quạt' : 'Bật quạt'}
               </Button>
               <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleDevice({ device: 'door', state: isDoorOpen ? 'close' : 'open' }, isDoorOpen ? 'đóng cửa' : 'mở cửa')}>
-                <DoorOpen className="h-3.5 w-3.5" />
+                <Sticker name="gate" size={16} />
                 {isDoorOpen ? 'Đóng cửa' : 'Mở cửa'}
               </Button>
             </div>
@@ -462,7 +463,7 @@ export function ClassroomClient() {
       <Card className="mt-4">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
-            <Mic className="h-4 w-4 text-[#8A2B1B]" />
+            <Sticker name="robot" size={22} />
             Trợ lý giọng nói trên web
           </CardTitle>
         </CardHeader>

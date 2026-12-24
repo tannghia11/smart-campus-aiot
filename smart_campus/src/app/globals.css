@@ -275,3 +275,39 @@
     font-weight: 700;
   }
 }
+
+/* ===== Sticker 3D động (xem components/shared/Sticker.tsx) ===== */
+.sticker {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  filter: drop-shadow(0 3px 2px rgba(17, 17, 17, .18));
+  transition: transform 180ms cubic-bezier(.34, 1.56, .64, 1), filter 180ms;
+  transform-origin: center bottom;
+  will-change: transform;
+}
+.group:hover .sticker,
+button:hover .sticker,
+a:hover .sticker,
+[role='button']:hover .sticker {
+  transform: translateY(-3px) scale(1.14) rotate(-6deg);
+  filter: drop-shadow(0 6px 4px rgba(17, 17, 17, .22));
+}
+button:active .sticker,
+[role='button']:active .sticker {
+  transform: scale(.92) rotate(2deg);
+}
+@keyframes stickerFloat {
+  0%, 100% { transform: translateY(0) rotate(0deg); }
+  50% { transform: translateY(-2.5px) rotate(-5deg); }
+}
+.sticker-idle { animation: stickerFloat 3.2s ease-in-out infinite; }
+@keyframes stickerSpin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+.sticker-spin { animation: stickerSpin 2.8s linear infinite; transform-origin: 20px 20px; }
+@media (prefers-reduced-motion: reduce) {
+  .sticker, .sticker-idle, .sticker-spin { animation: none !important; transition: none !important; }
+}

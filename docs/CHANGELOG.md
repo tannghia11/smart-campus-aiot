@@ -5,6 +5,23 @@
 
 ---
 
+## [2026-12-24] - Dot 3: sticker 3D dong + Decision Engine Garden + nut bam sinh dong
+
+### [Moi]
+- `components/shared/Sticker.tsx`: bộ **18 sticker SVG 3D động** (leaf, drop, car, grade,
+  robot, bell, chart, wifi, cpu, gear, gate, shower, fan, bulb, pump, flame, shield, sun):
+  gradient bóng khối + highlight + drop-shadow; hover/nhấn nút cha thì **nảy lên, nghiêng
+  nhẹ**; `idle` lơ lửng; quạt xoay `sticker-spin`; tự tắt khi `prefers-reduced-motion`.
+- `globals.css`: thêm CSS animation `.sticker`, `.sticker-idle`, `.sticker-spin`.
+- **Smart Garden**: thêm card **Decision Engine** (IF đất khô → bật bơm; đủ ẩm → tắt bơm;
+  hết nước → dừng bơm) đánh giá theo ngưỡng `/api/settings` + giá trị hiện tại, chỉ hiển thị.
+- Sticker được gắn vào: 4 card cảm biến Garden, nút Auto/Manual/Bơm/Quạt, 4 card + nút điều
+  khiển Pool, nút Auto/Manual/Đèn/Quạt/Cửa + Trợ lý giọng nói Classroom, nút barie Parking,
+  và 5 tile **Truy cập nhanh** ở Dashboard (tile sticker 3D có hiệu ứng hover/nhấn).
+- Chỉ frontend, không đổi API/handler/logic; `tsc --noEmit` + `npm run build` OK.
+
+---
+
 ## [2026-12-24] - UI/UX Redesign theo writing-block.md (Dot 1+2: khung platform + trang IoT Core + Smart Pool)
 
 ### [Moi] Frontend-only (khong sua backend/firmware/MQTT)

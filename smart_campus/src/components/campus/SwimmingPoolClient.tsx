@@ -18,6 +18,7 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import { useAuth } from '@/providers/AuthProvider';
+import { Sticker } from '@/components/shared/Sticker';
 import type { CampusNode, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
 
 interface PoolData {
@@ -163,7 +164,7 @@ export function SwimmingPoolClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Waves className="h-4 w-4 text-[#0F6E6E]" />
+              <Sticker name="drop" size={22} />
               WATER LEVEL
             </CardTitle>
           </CardHeader>
@@ -218,7 +219,7 @@ export function SwimmingPoolClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Gauge className="h-4 w-4 text-[#4A4638]" />
+              <Sticker name="pump" size={22} />
               MOTOR 2 — PUMP 385
             </CardTitle>
           </CardHeader>
@@ -245,7 +246,7 @@ export function SwimmingPoolClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
-              <PersonStanding className="h-4 w-4 text-[#2563A8]" />
+              <Sticker name="gate" size={22} />
               ENTRY GATE — SERVO MG90S
             </CardTitle>
           </CardHeader>
@@ -271,7 +272,7 @@ export function SwimmingPoolClient() {
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
-              <ShowerHead className="h-4 w-4 text-[#0F6E6E]" />
+              <Sticker name="shower" size={22} />
               SHOWER — MOTOR 1
             </CardTitle>
           </CardHeader>
@@ -343,6 +344,7 @@ export function SwimmingPoolClient() {
                   disabled={!canControl || busy !== null}
                   onClick={() => void handleControl({ gate: 'open' }, 'mở cửa hồ')}
                 >
+                  <Sticker name="gate" size={16} />
                   Mở cửa (OPEN)
                 </Button>
                 <Button
@@ -351,6 +353,7 @@ export function SwimmingPoolClient() {
                   disabled={!canControl || busy !== null}
                   onClick={() => void handleControl({ gate: 'closed' }, 'đóng cửa hồ')}
                 >
+                  <Sticker name="gate" size={16} />
                   Đóng cửa (CLOSED)
                 </Button>
               </div>
@@ -376,7 +379,7 @@ export function SwimmingPoolClient() {
                     )
                   }
                 >
-                  <Droplets className="h-4 w-4" />
+                  <Sticker name="shower" size={16} />
                   {summary.sprayer_state === 'on' ? 'Tắt vòi phun' : 'Bật vòi phun'}
                 </Button>
               </div>
