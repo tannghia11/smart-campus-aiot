@@ -615,3 +615,34 @@ button:active .sticker,
 }
 .viz-tank-bubble { animation: vizTankBubble 3.6s ease-in infinite; }
 @media (prefers-reduced-motion: reduce) { .viz-tank-bubble { animation: none !important; } }
+
+/* ===== Anh nen 3D (AI-rendered, /images/backgrounds) + Ken Burns ===== */
+.bg3d-photo {
+  position: absolute;
+  inset: -3%;
+  background-size: cover;
+  background-position: center;
+  background-repeat: no-repeat;
+  opacity: .92;
+  animation: bgKenBurns 38s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.bg3d-photo[data-scene='campus'] { background-image: url('/images/backgrounds/campus.jpg'); }
+.bg3d-photo[data-scene='ocean'] { background-image: url('/images/backgrounds/ocean.jpg'); }
+.bg3d-photo[data-scene='garden'] { background-image: url('/images/backgrounds/garden.jpg'); }
+.bg3d-photo[data-scene='tech'] { background-image: url('/images/backgrounds/tech.jpg'); }
+.bg3d-photo[data-scene='aurora'] { background-image: url('/images/backgrounds/aurora.jpg'); }
+@keyframes bgKenBurns {
+  0% { transform: scale(1.02) translate3d(0, 0, 0); }
+  100% { transform: scale(1.1) translate3d(-1.5%, -1.5%, 0); }
+}
+.bg-scene[data-scene='campus'] .bg3d-veil,
+.bg-scene[data-scene='ocean'] .bg3d-veil,
+.bg-scene[data-scene='garden'] .bg3d-veil,
+.bg-scene[data-scene='tech'] .bg3d-veil,
+.bg-scene[data-scene='aurora'] .bg3d-veil {
+  background: linear-gradient(180deg, rgba(242,236,220,.55) 0%, rgba(242,236,220,.70) 55%, rgba(242,236,220,.86) 100%);
+}
+@media (prefers-reduced-motion: reduce) {
+  .bg3d-photo { animation: none !important; }
+}

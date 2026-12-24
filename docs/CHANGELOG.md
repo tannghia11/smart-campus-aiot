@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Dot G: anh nen 3D raster (AI) + Ken Burns cho 5 canh background
+
+- Them `smart_campus/public/images/backgrounds/{campus,ocean,garden,tech,aurora}.jpg`
+  (anh 3D render sinh bang AI, 16:9, khong chu/logo).
+- BackgroundLayer: anh nen 3D + Ken Burns cham + veil sang de doc so lieu; accent 3D dong
+  (bong bong, la roi, hat sang, orb). Nguoi dung doi canh o nut Palette (localStorage).
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Industrial redesign Dot F: background 3D dong chon duoc + bo cuc gon + viz chi tiet
 
 - BackgroundLayer 3D dong (campus skyline, ocean waves+bubbles, garden leaves+sun, tech cubes+particles,

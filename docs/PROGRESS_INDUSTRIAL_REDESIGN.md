@@ -236,3 +236,18 @@
 
 ### Kiểm thử
 - `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.
+
+
+---
+
+## Đợt G — Ảnh nền 3D raster (AI-rendered) cho 5 cảnh
+
+- Sinh 5 ảnh nền 3D bằng AI (16:9, không chữ/logo/UI) lưu tại
+  `smart_campus/public/images/backgrounds/`: `campus.jpg`, `ocean.jpg`, `garden.jpg`,
+  `tech.jpg`, `aurora.jpg` (tổng ~2.3MB, chỉ tải cảnh đang chọn).
+- `BackgroundLayer.tsx`: 5 cảnh dùng **ảnh nền 3D + hiệu ứng Ken Burns chậm** (zoom/pan 38s),
+  phủ lớp veil sáng để chữ/số liệu luôn dễ đọc; giữ accent 3D động (orb nổi, bong bóng nước,
+  lá rơi, hạt sáng). Cảnh "Auto" vẫn map module → cảnh phù hợp; "Tối giản" nền kem trơn.
+- Nút Palette ở Header giữ nguyên — người dùng đổi cảnh và lưu localStorage.
+- Tất cả animation tắt khi `prefers-reduced-motion`.
+- `tsc --noEmit` OK; `npm run build` OK; không đổi API/handler/firmware.

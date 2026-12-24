@@ -8,11 +8,11 @@ export interface BackgroundPreset {
 
 export const BACKGROUND_PRESETS: BackgroundPreset[] = [
   { id: 'auto', label: 'Tự động theo module', hint: 'Mỗi trang một cảnh 3D riêng' },
-  { id: 'campus', label: 'Campus 3D', hint: 'Tòa nhà, mây trôi, lưới sân' },
-  { id: 'ocean', label: 'Đại dương 3D', hint: 'Sóng nước, bong bóng' },
-  { id: 'garden', label: 'Vườn 3D', hint: 'Lá cây, nắng, hạt phấn' },
-  { id: 'tech', label: 'Tech 3D', hint: 'Khối lập phương, lưới neon dịu' },
-  { id: 'aurora', label: 'Aurora 3D', hint: 'Dải sáng chuyển động' },
+  { id: 'campus', label: 'Campus 3D', hint: 'Ảnh 3D khuôn viên + bóng nổi' },
+  { id: 'ocean', label: 'Đại dương 3D', hint: 'Ảnh 3D hồ bơi + bong bóng' },
+  { id: 'garden', label: 'Vườn 3D', hint: 'Ảnh 3D nhà kính + lá rơi' },
+  { id: 'tech', label: 'Tech 3D', hint: 'Ảnh 3D công nghệ + hạt sáng' },
+  { id: 'aurora', label: 'Aurora 3D', hint: 'Ảnh 3D dải sáng mềm' },
   { id: 'minimal', label: 'Tối giản', hint: 'Nền kem trơn' },
 ];
 

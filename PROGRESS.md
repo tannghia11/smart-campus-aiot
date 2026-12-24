@@ -207,3 +207,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt D (tiếp): Devices overview + Telemetry gauges + Network topology/donut + Rules flow + Alerts donut/sparkline
 - [x] Đợt E: background mọi module (page layer + hero), Analytics donut, AI voice waveform, báo cáo ThingsBoard 3 repo
 - [x] Đợt F: background 3D động 6 cảnh + người dùng tự đổi (Header Palette), tinh gọn Card/Hero/metric, gauge/tank chi tiết hơn
+- [x] Đợt G: 5 ảnh nền 3D AI (campus/ocean/garden/tech/aurora) + Ken Burns, chọn ở Palette
