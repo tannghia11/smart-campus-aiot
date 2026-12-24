@@ -9,6 +9,11 @@ import { ParkingClient } from '@/components/campus/ParkingClient';
 import { SettingsClient } from '@/components/campus/SettingsClient';
 import { SwimmingPoolClient } from '@/components/campus/SwimmingPoolClient';
 import { UsersClient } from '@/components/campus/UsersClient';
+import { IoTDevicesClient } from '@/components/campus/IoTDevicesClient';
+import { LiveTelemetryClient } from '@/components/campus/LiveTelemetryClient';
+import { NetworkMonitorClient } from '@/components/campus/NetworkMonitorClient';
+import { AutomationRulesClient } from '@/components/campus/AutomationRulesClient';
+import { AnalyticsClient } from '@/components/campus/AnalyticsClient';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 
 interface WorkspaceViewProps {
@@ -37,5 +42,15 @@ export function WorkspaceView({ module, onNavigate, wsConnected }: WorkspaceView
       return <UsersClient />;
     case 'settings':
       return <SettingsClient />;
+    case 'iot-devices':
+      return <IoTDevicesClient />;
+    case 'telemetry':
+      return <LiveTelemetryClient />;
+    case 'network-monitor':
+      return <NetworkMonitorClient />;
+    case 'automation-rules':
+      return <AutomationRulesClient />;
+    case 'analytics':
+      return <AnalyticsClient />;
   }
 }

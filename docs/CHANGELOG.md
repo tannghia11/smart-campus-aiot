@@ -5,6 +5,37 @@
 
 ---
 
+## [2026-12-24] - UI/UX Redesign theo writing-block.md (Dot 1+2: khung platform + trang IoT Core + Smart Pool)
+
+### [Moi] Frontend-only (khong sua backend/firmware/MQTT)
+- Design tokens moi: `--app-teal #0F6E6E`, `--app-success #1F7A4D`, `--app-warning-amber`,
+  `--app-info #2563A8`, `--app-unknown`; giu palette kem–trang–den + gach `#8A2B1B`.
+- Sidebar 5 nhom: **Tong quan · Campus Modules · IoT Core · Monitoring · Administration**,
+  them nut thu gon/mo rong (luu localStorage), active teal.
+- Header: breadcrumb Nhóm/Trang, pill trang thai MQTT Online/Offline (tu /api/system/status),
+  chuong canh bao kem so chua xac nhan.
+- Dashboard: them khoi **System Overview** (Backend, MQTT, Database, WebSocket, Gateway).
+- 5 trang moi chi doc (chi dung API hien co):
+  `IoTDevicesClient` (Device Registry + filter/nhom/drawer), `LiveTelemetryClient`
+  (garden history chart 1–72h + snapshot classroom/pool/parking), `NetworkMonitorClient`
+  (MQTT metrics, worker/queue/lag, node connectivity, ESP-NOW N/A),
+  `AutomationRulesClient` (IF/THEN read-only tu settings + rules.py),
+  `AnalyticsClient` (bieu do theo gio + CSV xuat tu API hien co).
+- **Smart Swimming Pool** viet lai giao dien theo prompt: 4 card live (Water Level,
+  Motor 2 Pump 385 PWM N/A, Entry Gate MG90S + E3F, Shower Motor 1 + E18), Remote Control
+  Panel (mode hien thi, gate, shower — giu nguyen handler/payload), Sensor Monitoring E3F/E18,
+  OLED panel mo phong, lich su vao ho co tim kiem + loc ket qua.
+
+### [Bao toan]
+- Khong doi REST API, WebSocket, MQTT, JWT, DB schema, firmware, GPIO, PWM/servo/relay logic.
+- Giu nguyen debounce WS 250ms, cache patch node.status, polling an toan 15s, timeout voice 8s.
+- Report chi tiet: `docs/REPORT_UI_REDESIGN.md`.
+
+### [Kiem chung]
+- `npx tsc --noEmit` OK; `npm run build` OK (Next.js 216 kB page, static export OK).
+
+---
+
 ## [2026-12-22] - Fast-push chay ngay trong luong paho (lag MQTT->WS < 0.1s)
 
 ### [Sua]

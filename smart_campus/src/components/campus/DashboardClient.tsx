@@ -159,6 +159,44 @@ export function DashboardClient({
 
       
 
+            <Card className="mb-4">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Activity className="h-4 w-4 text-[#0F6E6E]" />
+            System Overview
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            {[
+              { label: 'Backend FastAPI', ok: true, note: status ? 'Đang phản hồi' : 'Chưa có dữ liệu' },
+              { label: 'MQTT Broker', ok: status?.mqtt.connected === true, note: status?.mqtt.connected ? `${status.mqtt.received} tin nhận` : 'Mất kết nối' },
+              { label: 'Database TiDB', ok: status?.nodes_total !== undefined, note: status?.database.name ?? 'N/A' },
+              { label: 'WebSocket', ok: wsConnected, note: wsConnected ? `${status?.dashboards_connected ?? 0} phiên` : 'Chưa kết nối' },
+              {
+                label: 'Gateway (master)',
+                ok: (nodes?.items ?? []).find((n) => n.node_id === 'master')?.status?.toLowerCase() === 'online',
+                note: formatAgo((nodes?.items ?? []).find((n) => n.node_id === 'master')?.last_seen),
+              },
+            ].map((item) => (
+              <div key={item.label} className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <p className="metric-label">{item.label}</p>
+                  <span
+                    aria-hidden
+                    className={`h-2 w-2 rounded-full ${item.ok ? 'bg-[#1F7A4D]' : 'bg-[#8A2B1B]'}`}
+                  />
+                </div>
+                <p className={`mt-1.5 text-sm font-extrabold ${item.ok ? 'text-[#1F7A4D]' : 'text-[#8A2B1B]'}`}>
+                  {item.ok ? 'Hoạt động' : 'Kiểm tra'}
+                </p>
+                <p className="mt-0.5 truncate text-[11px] text-[#6B6455]">{item.note}</p>
+              </div>
+            ))}
+          </div>
+        </CardContent>
+      </Card>
+
       <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <Card>
           <CardHeader>

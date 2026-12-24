@@ -41,6 +41,13 @@
   --app-success: #111111;
   --app-warning: #8A2B1B;
   --app-danger: #8A2B1B;
+  /* Mau nhan du lieu / thong tin (giu brick #8A2B1B lam mau thuong hieu canh bao) */
+  --app-teal: #0F6E6E;
+  --app-teal-soft: #E4F1EF;
+  --app-success: #1F7A4D;
+  --app-warning-amber: #B7791F;
+  --app-info: #2563A8;
+  --app-unknown: #8A8371;
 
   /* Motion + bo goc tokens (tranh khai bao roi rac trong component) */
   --dur-fast: 120ms;

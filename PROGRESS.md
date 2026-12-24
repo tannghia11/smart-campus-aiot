@@ -184,3 +184,10 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Debounce WS 1500ms → 250ms; vá trực tiếp cache `node.status` (online/offline đổi liền);
   map `system.*`; invalidate toàn bộ khi WS reconnect; polling an toàn 15s
 - [x] `tsc --noEmit` + `npm run build` OK
+
+### 2026-12-24 — UI/UX Redesign theo writing-block.md (Đợt 1+2)
+- [x] Design tokens + sidebar 5 nhóm (thu gọn) + header breadcrumb/MQTT/bell + Dashboard System Overview
+- [x] 5 trang mới: Device Registry, Live Telemetry, MQTT & Network, Automation Rules (read-only), Analytics
+- [x] Smart Swimming Pool redesign (4 card live, control panel, E3F/E18, OLED panel, history filter)
+- [x] `docs/REPORT_UI_REDESIGN.md`; tsc + next build OK
+- [ ] Đợt 3+: Garden Decision Engine visualization, Classroom/Parking/Alert polish (khi cần)

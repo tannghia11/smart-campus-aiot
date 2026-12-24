@@ -1,8 +1,8 @@
 'use client';
 
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Droplets, PersonStanding, RefreshCw, Waves } from 'lucide-react';
+import { Droplets, Gauge, PersonStanding, RefreshCw, ShowerHead, Waves } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -37,8 +37,17 @@ const MODE_LABEL: Record<string, string> = { auto: 'Tự động', manual: 'Th�
 const GATE_LABEL: Record<string, string> = { open: 'Đang mở', closed: 'Đang đóng' };
 
 function labelOf(map: Record<string, string>, value: string | null | undefined): string {
-  if (!value) return '—';
+  if (!value) return 'N/A';
   return map[value] ?? value;
+}
+
+function NaValue({ note = 'Telemetry chưa hỗ trợ' }: { note?: string }) {
+  return (
+    <div>
+      <p className="metric-value text-[30px] text-[#8A8371]">N/A</p>
+      <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">{note}</p>
+    </div>
+  );
 }
 
 export function SwimmingPoolClient() {
@@ -48,6 +57,8 @@ export function SwimmingPoolClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [resultFilter, setResultFilter] = useState('');
+  const [entrySearch, setEntrySearch] = useState('');
 
   const query = useCampusQuery<PoolData>(['pool'], async () => {
     const [summary, logs, nodes] = await Promise.all([
@@ -61,7 +72,16 @@ export function SwimmingPoolClient() {
   const handleControl = async (payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off' }, label: string) => {
     const prev = queryClient.getQueryData<PoolData>(['campus', 'pool']);
     queryClient.setQueryData<PoolData>(['campus', 'pool'], (old) =>
-      old ? { ...old, summary: { ...old.summary, ...(payload.gate ? { gate_status: payload.gate } : {}), ...(payload.sprayer ? { sprayer_state: payload.sprayer } : {}) } } : old
+      old
+        ? {
+            ...old,
+            summary: {
+              ...old.summary,
+              ...(payload.gate ? { gate_status: payload.gate } : {}),
+              ...(payload.sprayer ? { sprayer_state: payload.sprayer } : {}),
+            },
+          }
+        : old
     );
     setBusy(label);
     setSuccess(null);
@@ -78,6 +98,20 @@ export function SwimmingPoolClient() {
     }
   };
 
+  const filteredEntries = useMemo(() => {
+    const items = query.data?.logs.entries ?? [];
+    const q = entrySearch.trim().toLowerCase();
+    return items.filter((entry) => {
+      if (resultFilter && entry.access_result !== resultFilter) return false;
+      if (!q) return true;
+      return (
+        (entry.full_name ?? '').toLowerCase().includes(q) ||
+        String(entry.user_id ?? '').toLowerCase().includes(q) ||
+        String(entry.height_cm ?? '').includes(q)
+      );
+    });
+  }, [query.data, resultFilter, entrySearch]);
+
   if (query.isPending) return <ModuleLoading title="Smart Swimming Pool" />;
   if (query.isError || !query.data) {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
@@ -87,15 +121,20 @@ export function SwimmingPoolClient() {
   const poolNode = nodes.find((n) => n.node_id === 'pool-01');
   const poolOnline = (poolNode?.status ?? '').toLowerCase() === 'online';
   const threshold = poolType === 'small' ? 120 : 160;
-  const height = summary.last_height_cm ?? 0;
-  const gauge = Math.max(0, Math.min(100, (height / 200) * 100));
+  const height = summary.last_height_cm ?? null;
+  const heightNum = height ?? 0;
+  const gauge = Math.max(0, Math.min(100, (heightNum / 200) * 100));
   const marker = (threshold / 200) * 100;
+  const latestShower = logs.showers[0];
+  const mode = latestShower?.trigger_mode ?? null;
+  const e3fDetected = summary.gate_status === 'open';
+  const e18Detected = summary.person_detected;
 
   return (
     <>
       <PageHeader
         title="Smart Swimming Pool"
-        description="Kiểm tra chiều cao (node pool-01), điều khiển cửa hồ và hệ thống tắm tráng tự động."
+        description="Giám sát mực nước, cổng servo MG90S, vòi sen và cảm biến E3F/E18. Toàn bộ lệnh điều khiển giữ nguyên API và handler hiện có."
         action={
           <>
             <ReadOnlyBadge />
@@ -113,120 +152,351 @@ export function SwimmingPoolClient() {
         <Badge tone={poolNode ? (poolOnline ? 'green' : 'red') : 'slate'} dot>
           pool-01 {poolNode ? (poolOnline ? 'Trực tuyến' : 'Ngoại tuyến') : 'chưa có dữ liệu'}
         </Badge>
-        <span>ESP32-S3 · servo cổng · E3F/E18 · HC-SR04 · bơm R385 PWM · OLED · 4 nút</span>
-        <span>IP {poolNode?.ip_address || '—'}</span>
-        <span>FW {poolNode?.firmware || '—'}</span>
-        <span>Cập nhật: {poolNode?.last_seen ? formatDate(poolNode.last_seen) : '—'}</span>
+        <span>HC-SR04 · E3F · E18 · Servo MG90S · Motor 1 (5V) · Motor 2 (R385 PWM) · OLED</span>
+        <span>IP {poolNode?.ip_address || 'N/A'}</span>
+        <span>FW {poolNode?.firmware || 'N/A'}</span>
+        <span>Cập nhật: {poolNode?.last_seen ? formatDate(poolNode.last_seen) : 'N/A'}</span>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+      {/* ============ KPI - LIVE MONITORING (4 cards) ============ */}
+      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Waves className="h-4 w-4 text-[#111111]" />
-              Chiều cao đo được
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Waves className="h-4 w-4 text-[#0F6E6E]" />
+              WATER LEVEL
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex items-center gap-3">
-              <PersonStanding className="h-8 w-8 text-[#111111]" />
+          <CardContent className="space-y-3">
+            {height === null ? (
+              <NaValue note="Chưa có lượt đo mực nước" />
+            ) : (
               <div>
-                <p className="text-3xl font-bold tabular-nums">
-                  {summary.last_height_cm === null ? '—' : formatValue(summary.last_height_cm, 1)}
-                  <span className="ml-1 text-sm font-normal text-slate-500">cm</span>
-                </p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">
-                  Khu vực gần nhất: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'Chưa có'}
+                <p className="metric-value text-[30px]">
+                  {formatValue(height, 1)}
+                  <span className="ml-1 text-sm font-semibold text-[#6B6455]">cm</span>
                 </p>
                 <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">
-                  Cảm biến siêu âm HC-SR04 trong bình · quy ước firmware pool-01: chiều cao gửi lên = mực nước × 10
+                  Khu vực: {summary.last_pool_type ? labelOf(POOL_TYPE_LABEL, summary.last_pool_type) : 'N/A'}
                 </p>
               </div>
+            )}
+            <div className="relative h-2.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
+              <div className="h-full rounded-full bg-[#0F6E6E]" style={{ width: `${gauge}%` }} />
+              <div className="absolute top-0 h-full w-0.5 bg-[#8A2B1B]" style={{ left: `${marker}%` }} />
             </div>
-            <div className="grid grid-cols-2 gap-3">
+            <p className="text-[11px] font-semibold text-[#6B6455]">
+              Ngưỡng {poolType === 'small' ? 'hồ nhỏ' : 'hồ lớn'}: {threshold} cm ·{' '}
+              {height === null ? 'Chưa có dữ liệu' : heightNum >= threshold ? 'Đạt điều kiện' : 'Chưa đạt chiều cao'}
+            </p>
+            <div className="flex gap-1.5">
               <button
                 type="button"
                 onClick={() => setPoolType('small')}
-                className={`rounded-lg border p-3 text-left transition-colors ${
-                  poolType === 'small' ? 'border-[#111111] bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'
+                className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                  poolType === 'small' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
                 }`}
               >
-                <p className="text-sm font-medium">Hồ nhỏ</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Tối thiểu 120 cm</p>
+                Hồ nhỏ · 120 cm
               </button>
               <button
                 type="button"
                 onClick={() => setPoolType('large')}
-                className={`rounded-lg border p-3 text-left transition-colors ${
-                  poolType === 'large' ? 'border-[#111111] bg-[#111111]/10' : 'border-slate-200 dark:border-slate-800'
+                className={`flex-1 rounded-lg border px-2 py-1.5 text-[11px] font-bold transition-colors ${
+                  poolType === 'large' ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
                 }`}
               >
-                <p className="text-sm font-medium">Hồ lớn</p>
-                <p className="text-xs text-slate-500 dark:text-slate-400">Tối thiểu 160 cm</p>
+                Hồ lớn · 160 cm
               </button>
             </div>
-            <div className="relative h-3 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-              <div className="h-full rounded-full bg-[#111111]" style={{ width: `${gauge}%` }} />
-              <div className="absolute top-0 h-full w-0.5 bg-[#8A2B1B]" style={{ left: `${marker}%` }} />
-            </div>
-            <p className="text-xs text-slate-500 dark:text-slate-400">
-              Ngưỡng {poolType === 'small' ? 'hồ nhỏ' : 'hồ lớn'}: {threshold} cm •{' '}
-              {height >= threshold ? 'Đạt điều kiện' : 'Chưa đạt chiều cao'}
+            <p className="text-[10.5px] text-[#6B6455]">
+              Setpoint mực nước: N/A · quy ước firmware: chiều cao gửi lên = mực nước × 10 (HC-SR04)
             </p>
           </CardContent>
         </Card>
 
         <Card>
           <CardHeader>
-            <CardTitle>Trạng thái thiết bị</CardTitle>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Gauge className="h-4 w-4 text-[#4A4638]" />
+              MOTOR 2 — PUMP 385
+            </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
-            <div className="flex flex-wrap gap-2">
-              <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'} dot>Cửa hồ: {labelOf(GATE_LABEL, summary.gate_status)}</Badge>
-              <Badge tone={summary.person_detected ? 'amber' : 'slate'} dot>
-                Có người: {summary.person_detected ? 'Có' : 'Không'}
+          <CardContent className="space-y-3">
+            <NaValue note="Giá trị PWM (0–255) chưa có trong API hiện tại" />
+            <div className="h-2.5 w-full overflow-hidden rounded-full bg-[#EFE8D8]" aria-hidden />
+            <dl className="space-y-1 text-[11.5px]">
+              <div className="flex justify-between">
+                <dt className="text-[#6B6455]">PWM</dt>
+                <dd className="font-semibold text-[#8A8371]">N/A</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[#6B6455]">Công suất</dt>
+                <dd className="font-semibold text-[#8A8371]">N/A</dd>
+              </div>
+              <div className="flex justify-between">
+                <dt className="text-[#6B6455]">Trạng thái motor</dt>
+                <dd className="font-semibold text-[#8A8371]">N/A</dd>
+              </div>
+            </dl>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <PersonStanding className="h-4 w-4 text-[#2563A8]" />
+              ENTRY GATE — SERVO MG90S
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <p className="metric-value text-[28px]">{labelOf(GATE_LABEL, summary.gate_status)}</p>
+              <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">Góc servo: N/A (chưa có telemetry góc)</p>
+            </div>
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'} dot>
+                Servo: {summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A'}
               </Badge>
-              <Badge tone={summary.sprayer_state === 'on' ? 'sky' : 'slate'} dot>
-                Vòi phun: {labelOf(SPRAYER_LABEL, summary.sprayer_state)}
+              <Badge tone={e3fDetected ? 'sky' : 'slate'} dot>
+                E3F: {e3fDetected ? 'Detected' : 'Not Detected'}
               </Badge>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl({ gate: 'open' }, 'mở cửa hồ')}>
-                Mở cửa hồ
-              </Button>
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl({ gate: 'closed' }, 'đóng cửa hồ')}>
-                Đóng cửa hồ
-              </Button>
-              <Button size="sm" variant={summary.sprayer_state === 'on' ? 'danger' : 'default'} disabled={!canControl || busy !== null} onClick={() => void handleControl({ sprayer: summary.sprayer_state === 'on' ? 'off' : 'on' }, summary.sprayer_state === 'on' ? 'tắt vòi phun' : 'bật vòi phun')}>
-                <Droplets className="h-4 w-4" />
-                {summary.sprayer_state === 'on' ? 'Tắt vòi phun' : 'Bật vòi phun'}
-              </Button>
+            <p className="text-[10.5px] text-[#6B6455]">
+              Điều kiện E3F (firmware): chiều cao &gt; 5 cm → mở cửa; ≤ 5 cm → không mở. Giá trị đo thô không có trong API.
+            </p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <ShowerHead className="h-4 w-4 text-[#0F6E6E]" />
+              SHOWER — MOTOR 1
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-3">
+            <div>
+              <p className={`metric-value text-[28px] ${summary.sprayer_state === 'on' ? 'text-[#0F6E6E]' : ''}`}>
+                {summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A'}
+              </p>
+              <p className="mt-0.5 text-[11px] font-semibold text-[#6B6455]">
+                Chế độ: {mode ? labelOf(MODE_LABEL, mode) : 'N/A'}
+              </p>
             </div>
-            <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
-              {[
-                ['Lượt vào', summary.entries_today],
-                ['Được phép', summary.granted_today],
-                ['Từ chối', summary.denied_today],
-                ['Hồ nhỏ/lớn', `${summary.small_today}/${summary.large_today}`],
-              ].map(([label, value]) => (
-                <div key={String(label)} className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
-                  <p className="metric-label">{label}</p>
-                  <p className="metric-value mt-1.5 text-[22px]">{String(value)}</p>
-                </div>
-              ))}
+            <div className="flex flex-wrap gap-1.5">
+              <Badge tone={summary.sprayer_state === 'on' ? 'green' : 'slate'} dot>
+                Motor 1: {summary.sprayer_state === 'on' ? 'Chạy' : 'Tắt'}
+              </Badge>
+              <Badge tone={e18Detected ? 'amber' : 'slate'} dot>
+                E18: {e18Detected ? 'Có vật cản' : 'Không vật cản'}
+              </Badge>
             </div>
+            <p className="text-[10.5px] text-[#6B6455]">
+              Điều kiện E18 (firmware): có vật cản → bật vòi sen; không có → tắt vòi sen.
+            </p>
           </CardContent>
         </Card>
       </div>
 
+      {/* ============ REMOTE CONTROL PANEL ============ */}
+      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
+          <CardHeader>
+            <CardTitle>Remote Control Panel</CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-4">
+            <ErrorBanner message={canControl ? null : 'Tài khoản của bạn chỉ có quyền xem, không thể gửi lệnh điều khiển.'} />
+
+            {/* A. Operating mode */}
+            <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
+              <p className="metric-label mb-2">OPERATING MODE</p>
+              <div className="flex items-center gap-2">
+                <Badge tone={mode === 'manual' ? 'amber' : 'sky'} dot>
+                  {mode === 'manual' ? 'MANUAL' : mode === 'auto' ? 'AUTO' : 'Chưa rõ'}
+                </Badge>
+                <span className="text-[11.5px] font-semibold text-[#6B6455]">
+                  {mode === 'manual'
+                    ? 'Chế độ thủ công đang bật theo bản ghi vòi sen gần nhất.'
+                    : mode === 'auto'
+                      ? 'Hệ thống chạy theo cảm biến và logic firmware hiện có.'
+                      : 'Chưa có bản ghi chế độ từ pool-01.'}
+                </span>
+              </div>
+              <p className="mt-2 text-[10.5px] text-[#6B6455]">
+                API điều khiển hiện có chỉ hỗ trợ cổng (gate) và vòi sen (sprayer) — không có lệnh chuyển mode riêng, giữ nguyên.
+              </p>
+            </div>
+
+            {/* C. Gate servo */}
+            <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="metric-label">GATE SERVO — MG90S</p>
+                <Badge tone={summary.gate_status === 'open' ? 'green' : 'slate'} dot>
+                  {labelOf(GATE_LABEL, summary.gate_status)}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canControl || busy !== null}
+                  onClick={() => void handleControl({ gate: 'open' }, 'mở cửa hồ')}
+                >
+                  Mở cửa (OPEN)
+                </Button>
+                <Button
+                  size="sm"
+                  variant="outline"
+                  disabled={!canControl || busy !== null}
+                  onClick={() => void handleControl({ gate: 'closed' }, 'đóng cửa hồ')}
+                >
+                  Đóng cửa (CLOSED)
+                </Button>
+              </div>
+            </div>
+
+            {/* D. Motor 1 shower */}
+            <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+              <div className="mb-2 flex items-center justify-between gap-2">
+                <p className="metric-label">MOTOR 1 — 5V SHOWER PUMP</p>
+                <Badge tone={summary.sprayer_state === 'on' ? 'green' : 'slate'} dot>
+                  {labelOf(SPRAYER_LABEL, summary.sprayer_state)}
+                </Badge>
+              </div>
+              <div className="flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant={summary.sprayer_state === 'on' ? 'danger' : 'default'}
+                  disabled={!canControl || busy !== null}
+                  onClick={() =>
+                    void handleControl(
+                      { sprayer: summary.sprayer_state === 'on' ? 'off' : 'on' },
+                      summary.sprayer_state === 'on' ? 'tắt vòi phun' : 'bật vòi phun'
+                    )
+                  }
+                >
+                  <Droplets className="h-4 w-4" />
+                  {summary.sprayer_state === 'on' ? 'Tắt vòi phun' : 'Bật vòi phun'}
+                </Button>
+              </div>
+            </div>
+
+            {/* B + E: setpoint & PWM */}
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              <div className="rounded-[12px] border border-dashed border-[rgba(17,17,17,.18)] bg-[#FBF8F0] p-3.5">
+                <p className="metric-label">TARGET WATER LEVEL</p>
+                <p className="mt-1.5 text-[12.5px] font-semibold text-[#4A4638]">
+                  N/A — API hiện tại không có lệnh/setpoint mực nước và không có telemetry mực nước đặt.
+                </p>
+              </div>
+              <div className="rounded-[12px] border border-dashed border-[rgba(17,17,17,.18)] bg-[#FBF8F0] p-3.5">
+                <p className="metric-label">MOTOR 2 — PUMP 385 PWM (0–255)</p>
+                <p className="mt-1.5 text-[12.5px] font-semibold text-[#4A4638]">
+                  N/A — chưa có API điều khiển/đọc PWM Motor 2. Không gửi lệnh ngoài phạm vi hiện có.
+                </p>
+              </div>
+            </div>
+          </CardContent>
+        </Card>
+
+        <div className="space-y-4">
+          {/* SENSOR MONITORING */}
+          <Card>
+            <CardHeader>
+              <CardTitle>Sensor Monitoring</CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-3 text-sm">
+              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] p-3">
+                <p className="metric-label">SENSOR 1 — E3F</p>
+                <p className="mt-1 font-extrabold">
+                  {e3fDetected ? 'Detected' : 'Not Detected'} · Gate {summary.gate_status === 'open' ? 'OPEN' : 'CLOSED'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#6B6455]">Ngưỡng firmware: &gt; 5 cm mở cửa, ≤ 5 cm không mở.</p>
+              </div>
+              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] p-3">
+                <p className="metric-label">SENSOR 2 — E18</p>
+                <p className="mt-1 font-extrabold">
+                  {e18Detected ? 'Obstacle Detected' : 'No Obstacle'} · Shower {summary.sprayer_state === 'on' ? 'ON' : 'OFF'}
+                </p>
+                <p className="mt-0.5 text-[11px] text-[#6B6455]">Firmware: có vật cản bật vòi sen, không có thì tắt.</p>
+              </div>
+              <div className="grid grid-cols-2 gap-2">
+                {[
+                  ['Lượt vào', summary.entries_today],
+                  ['Được phép', summary.granted_today],
+                  ['Từ chối', summary.denied_today],
+                  ['Hồ nhỏ/lớn', `${summary.small_today}/${summary.large_today}`],
+                ].map(([label, value]) => (
+                  <div key={String(label)} className="rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
+                    <p className="metric-label">{label}</p>
+                    <p className="mt-1 text-lg font-extrabold">{String(value)}</p>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+
+          {/* OLED DISPLAY */}
+          <Card>
+            <CardHeader>
+              <CardTitle>OLED Display (mô phỏng)</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <div className="rounded-[10px] border border-[#22201A] bg-[#0B0B0A] p-3 font-mono text-[12px] leading-relaxed text-[#D8F3EF]">
+                <div className="flex justify-between border-b border-[#22201A] pb-1">
+                  <span>POOL MONITOR</span>
+                  <span>{poolNode ? (poolOnline ? 'ONLINE' : 'OFFLINE') : 'N/A'}</span>
+                </div>
+                <div className="mt-2 space-y-1">
+                  <div className="flex justify-between"><span>Water Level</span><span>{height === null ? 'N/A' : `${formatValue(height, 1)} cm`}</span></div>
+                  <div className="flex justify-between"><span>Setpoint</span><span>N/A</span></div>
+                  <div className="flex justify-between"><span>Gate (E3F)</span><span>{summary.gate_status === 'open' ? 'OPEN' : 'CLOSED'}</span></div>
+                  <div className="flex justify-between"><span>Shower (E18)</span><span>{summary.sprayer_state === 'on' ? 'ON' : 'OFF'}</span></div>
+                  <div className="flex justify-between"><span>Motor 2 PWM</span><span>N/A</span></div>
+                  <div className="flex justify-between"><span>Mode</span><span>{mode ? mode.toUpperCase() : 'N/A'}</span></div>
+                </div>
+              </div>
+              <p className="mt-2 text-[10.5px] text-[#6B6455]">
+                Nội dung mô phỏng từ dữ liệu frontend đang nhận; không tạo luồng gửi xuống OLED thật.
+              </p>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+
+      {/* ============ HISTORY ============ */}
       <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
         <Card>
-          <CardHeader><CardTitle>Lịch sử vào hồ</CardTitle></CardHeader>
+          <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
+            <CardTitle>Lịch sử vào hồ</CardTitle>
+            <div className="flex flex-wrap gap-2">
+              <input
+                type="search"
+                value={entrySearch}
+                onChange={(e) => setEntrySearch(e.target.value)}
+                placeholder="Tìm tên, chiều cao…"
+                aria-label="Tìm lịch sử vào hồ"
+                className="h-8 rounded-[10px] border border-[rgba(17,17,17,.18)] px-2.5 text-xs focus:border-[#111111] focus:outline-none"
+              />
+              <select
+                value={resultFilter}
+                onChange={(e) => setResultFilter(e.target.value)}
+                aria-label="Lọc kết quả"
+                className="h-8 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2 text-xs font-semibold"
+              >
+                <option value="">Mọi kết quả</option>
+                <option value="granted">Được phép</option>
+                <option value="denied_height">Từ chối (chiều cao)</option>
+                <option value="denied">Từ chối</option>
+              </select>
+            </div>
+          </CardHeader>
           <CardContent>
-            {logs.entries.length === 0 ? (
+            {filteredEntries.length === 0 ? (
               <EmptyState title="Chưa có lượt vào hồ" description="Dữ liệu đo chiều cao sẽ hiển thị tại đây." />
             ) : (
-              <div className="table-shell">
+              <div className="table-shell max-h-[380px] overflow-auto">
                 <table className="data-table w-full min-w-[620px] text-left">
                   <thead>
                     <tr>
@@ -238,10 +508,10 @@ export function SwimmingPoolClient() {
                     </tr>
                   </thead>
                   <tbody>
-                    {logs.entries.map((entry) => (
+                    {filteredEntries.map((entry) => (
                       <tr key={entry.id}>
                         <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
-                        <td>{entry.full_name || entry.user_id || '—'}</td>
+                        <td>{entry.full_name || entry.user_id || 'N/A'}</td>
                         <td>{formatValue(entry.height_cm, 1)} cm</td>
                         <td>{labelOf(POOL_TYPE_LABEL, entry.pool_type)}</td>
                         <td>
@@ -259,12 +529,14 @@ export function SwimmingPoolClient() {
         </Card>
 
         <Card>
-          <CardHeader><CardTitle>Lịch sử tắm tráng</CardTitle></CardHeader>
+          <CardHeader>
+            <CardTitle>Lịch sử tắm tráng</CardTitle>
+          </CardHeader>
           <CardContent>
             {logs.showers.length === 0 ? (
               <EmptyState title="Chưa có dữ liệu tắm tráng" description="Trạng thái cảm biến và vòi phun sẽ hiển thị tại đây." />
             ) : (
-              <div className="table-shell">
+              <div className="table-shell max-h-[380px] overflow-auto">
                 <table className="data-table w-full min-w-[520px] text-left">
                   <thead>
                     <tr>

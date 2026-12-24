@@ -1,9 +1,12 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
-import { AlertCircle, Clock, LogOut, Menu, Search } from 'lucide-react';
+import { useQuery } from '@tanstack/react-query';
+import { AlertCircle, BellRing, Clock, LogOut, Menu, Search, Wifi, WifiOff } from 'lucide-react';
 import { useAuth } from '@/providers/AuthProvider';
-import { WORKSPACE_MODULES, type WorkspaceModuleId } from '@/lib/workspace';
+import { WORKSPACE_MODULES, groupLabel, moduleMeta, type WorkspaceModuleId } from '@/lib/workspace';
+import { api } from '@/lib/api';
+import type { AlertsResponse, SystemStatus } from '@/types/campus';
 
 interface HeaderProps {
   onOpenMobileMenu: () => void;
@@ -19,9 +22,26 @@ export function Header({
   userEmail,
   userName,
   timezone,
+  activeModule,
   onNavigate,
 }: HeaderProps) {
   const { logout } = useAuth();
+  const statusQ = useQuery<SystemStatus>({
+    queryKey: ['campus', 'header-status'],
+    queryFn: () => api.get<SystemStatus>('/api/system/status'),
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+  });
+  const current = moduleMeta(activeModule);
+  const mqttOk = statusQ.data?.mqtt.connected === true;
+  const mqttKnown = statusQ.data !== undefined;
+  const alertsQ = useQuery<AlertsResponse>({
+    queryKey: ['campus', 'header-alerts'],
+    queryFn: () => api.get<AlertsResponse>('/api/alerts', { limit: 1 }),
+    staleTime: 15_000,
+    refetchInterval: 20_000,
+  });
+  const unack = alertsQ.data?.counts.unacknowledged ?? 0;
   const [searchQuery, setSearchQuery] = useState('');
   const [showQuickNav, setShowQuickNav] = useState(false);
   const [nowString, setNowString] = useState('');
@@ -91,6 +111,12 @@ export function Header({
           <Menu className="h-5 w-5" />
         </button>
 
+        <div className="hidden min-w-0 shrink-0 items-center gap-1.5 text-xs font-semibold text-[#6B6455] sm:flex">
+          <span className="truncate">{groupLabel(activeModule)}</span>
+          <span aria-hidden>/</span>
+          <span className="truncate font-extrabold text-[#111111]">{current.shortLabel}</span>
+        </div>
+
         <div className="relative max-w-xl flex-1">
           <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-[#6B6455]" />
           <input
@@ -143,6 +169,35 @@ export function Header({
       </div>
 
       <div className="flex items-center gap-3">
+        <div
+          className="hidden items-center gap-2 rounded-[10px] border border-[rgba(17,17,17,.14)] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4638] md:flex"
+          title="Trạng thái kết nối MQTT broker (từ /api/system/status)"
+        >
+          {mqttOk ? (
+            <Wifi className="h-3.5 w-3.5 text-[#1F7A4D]" />
+          ) : (
+            <WifiOff className="h-3.5 w-3.5 text-[#8A2B1B]" />
+          )}
+          <span className={mqttOk ? 'text-[#1F7A4D]' : 'text-[#8A2B1B]'}>
+            MQTT {!mqttKnown ? '…' : mqttOk ? 'Online' : 'Offline'}
+          </span>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => onNavigate('alerts')}
+          className="relative grid h-9 w-9 place-items-center rounded-[10px] border border-[rgba(17,17,17,.14)] bg-white text-[#4A4638] transition-colors hover:border-[#111111] hover:text-[#111111] active:scale-[.96]"
+          title="Trung tâm Cảnh báo"
+          aria-label="Trung tâm Cảnh báo"
+        >
+          <BellRing className="h-4 w-4" />
+          {unack > 0 && (
+            <span className="absolute -right-1 -top-1 grid h-4 min-w-4 place-items-center rounded-full bg-[#8A2B1B] px-1 text-[9px] font-extrabold text-white">
+              {unack}
+            </span>
+          )}
+        </button>
+
         <div className="hidden items-center gap-2 rounded-[10px] border border-[rgba(17,17,17,.14)] bg-white px-3 py-1.5 text-xs font-semibold text-[#4A4638] md:flex">
           <Clock className="h-3.5 w-3.5 text-[#111111]" />
           <span className="tabular-nums">{nowString || 'Đang tải giờ...'}</span>

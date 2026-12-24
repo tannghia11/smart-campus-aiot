@@ -1,11 +1,12 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import type { WorkspaceModuleId } from '@/lib/workspace';
 import { Header } from './Header';
 import { FloatingAssistant } from '@/components/campus/FloatingAssistant';
 import { AlertToaster } from '@/components/campus/AlertToaster';
 import { Sidebar } from './Sidebar';
+import { cn } from '@/lib/utils';
 
 interface AppShellProps {
   userEmail: string;
@@ -16,6 +17,8 @@ interface AppShellProps {
   children: React.ReactNode;
 }
 
+const COLLAPSE_KEY = 'campus.sidebar.collapsed';
+
 export function AppShell({
   userEmail,
   userName,
@@ -25,6 +28,27 @@ export function AppShell({
   children,
 }: AppShellProps) {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const [collapsed, setCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setCollapsed(window.localStorage.getItem(COLLAPSE_KEY) === '1');
+    } catch {
+      // ignore storage errors
+    }
+  }, []);
+
+  const toggleCollapse = () => {
+    setCollapsed((prev) => {
+      const next = !prev;
+      try {
+        window.localStorage.setItem(COLLAPSE_KEY, next ? '1' : '0');
+      } catch {
+        // ignore
+      }
+      return next;
+    });
+  };
 
   return (
     <div className="min-h-screen">
@@ -39,8 +63,10 @@ export function AppShell({
         onCloseMobile={() => setMobileOpen(false)}
         activeModule={activeModule}
         onNavigate={onNavigate}
+        collapsed={collapsed}
+        onToggleCollapse={toggleCollapse}
       />
-      <div className="lg:pl-64">
+      <div className={cn('transition-[padding] duration-150', collapsed ? 'lg:pl-[76px]' : 'lg:pl-64')}>
         <Header
           onOpenMobileMenu={() => setMobileOpen(true)}
           userEmail={userEmail}
