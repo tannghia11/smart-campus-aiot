@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-24] - Dot H: visualization 3D chi tiet
+
+- Gauge: bezel kim loai, ranh khum, tick, cung gradient + glow, kim 3D co bong, truc cau 3D.
+- RadialGauge: vong dau cham, tam cau noi 3D, gloss highlight.
+- Thermometer: ong thuy tinh + cot thuy ngan gradient + bong den 3D.
+- VerticalWaterTank: hinh tru thuy tinh 3D, nuoc gradient 3D 2 lop, song, bong bong, vet kinh, chan de bong.
+- DonutChart: mieng 3D co gloss + shadow, tam cau noi, legend cham mau 3D.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Fix: bo hero banner trung lap (moi module chi con 1 thanh tieu de)
 
 - AppShell khong render `ModuleHero` nua -> chi con `PageHeader` (tieu de + mo ta + nut thao tac)

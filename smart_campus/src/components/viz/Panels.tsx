@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import { Sticker } from '@/components/shared/Sticker';
 
 /* ============================== Donut ============================== */
@@ -12,8 +12,8 @@ export interface DonutDatum {
 
 export function DonutChart({
   data,
-  size = 132,
-  thickness = 16,
+  size = 136,
+  thickness = 18,
   centerLabel,
   centerValue,
 }: {
@@ -23,15 +23,29 @@ export function DonutChart({
   centerLabel?: string;
   centerValue?: string;
 }) {
+  const uid = useId().replace(/:/g, '');
   const total = data.reduce((sum, d) => sum + Math.max(0, d.value), 0);
   const r = (size - thickness) / 2;
   const c = 2 * Math.PI * r;
   let offset = 0;
   return (
     <div className="flex items-center gap-4">
-      <div className="relative shrink-0" style={{ width: size, height: size }}>
+      <div className="relative shrink-0 drop-shadow-[0_8px_10px_rgba(17,17,17,.14)]" style={{ width: size, height: size }}>
         <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
-          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke="#EFE8D8" strokeWidth={thickness} />
+          <defs>
+            <linearGradient id={`dn-${uid}`} x1="0" y1="0" x2="0" y2="1">
+              <stop offset="0" stopColor="#D4CCBA" />
+              <stop offset="0.5" stopColor="#EFE8D8" />
+              <stop offset="1" stopColor="#FBF7EC" />
+            </linearGradient>
+            <filter id={`dnSh-${uid}`} x="-25%" y="-25%" width="150%" height="150%">
+              <feDropShadow dx="0" dy="2.4" stdDeviation="1.8" floodColor="#111111" floodOpacity="0.28" />
+            </filter>
+          </defs>
+          {/* ranh khum */}
+          <circle cx={size / 2} cy={size / 2} r={r} fill="none" stroke={`url(#dn-${uid})`} strokeWidth={thickness} />
+          <circle cx={size / 2} cy={size / 2} r={r + thickness / 2 - 1.6} fill="none" stroke="rgba(255,255,255,.7)" strokeWidth="2" />
+          {/* cac mieng 3D */}
           {total > 0 &&
             data.map((d) => {
               const frac = Math.max(0, d.value) / total;
@@ -45,20 +59,45 @@ export function DonutChart({
                   fill="none"
                   stroke={d.color}
                   strokeWidth={thickness}
-                  strokeDasharray={`${dash} ${c - dash}`}
+                  strokeDasharray={`${Math.max(0, dash - 1.5)} ${c - dash + 1.5}`}
+                  strokeDashoffset={-offset}
+                  filter={`url(#dnSh-${uid})`}
+                />
+              );
+              // gloss highlight phia tren mieng
+              const gloss = total > 0 && (
+                <circle
+                  key={`g-${d.label}`}
+                  cx={size / 2}
+                  cy={size / 2}
+                  r={r - thickness * 0.22}
+                  fill="none"
+                  stroke="#FFFFFF"
+                  strokeOpacity="0.30"
+                  strokeWidth={thickness * 0.24}
+                  strokeDasharray={`${Math.max(0, dash - 3)} ${c - dash + 3}`}
                   strokeDashoffset={-offset}
                 />
               );
               offset += dash;
-              return el;
+              return (
+                <g key={`seg-${d.label}`}>
+                  {el}
+                  {gloss}
+                </g>
+              );
             })}
         </svg>
-        <div className="absolute inset-0 grid place-items-center text-center">
-          <div>
-            <p className="text-[19px] font-extrabold leading-none tabular-nums text-[#111111]">
-              {centerValue ?? total}
-            </p>
-            {centerLabel && <p className="mt-0.5 text-[10px] font-bold uppercase tracking-wide text-[#6B6455]">{centerLabel}</p>}
+        <div className="absolute inset-0 grid place-items-center">
+          <div
+            className="grid h-[52%] w-[52%] place-items-center rounded-full border border-white/80 bg-gradient-to-b from-white to-[#F0E9DA] shadow-[inset_0_2px_6px_rgba(17,17,17,.10),0_3px_8px_rgba(17,17,17,.10)]"
+          >
+            <div className="text-center">
+              <p className="text-[19px] font-extrabold leading-none tabular-nums text-[#111111]">
+                {centerValue ?? total}
+              </p>
+              {centerLabel && <p className="mt-0.5 text-[9.5px] font-extrabold uppercase tracking-wide text-[#6B6455]">{centerLabel}</p>}
+            </div>
           </div>
         </div>
       </div>
@@ -66,7 +105,11 @@ export function DonutChart({
         {data.map((d) => (
           <li key={d.label} className="flex items-center justify-between gap-3">
             <span className="flex min-w-0 items-center gap-1.5 font-semibold text-[#4A4638]">
-              <span aria-hidden className="h-2.5 w-2.5 shrink-0 rounded-full" style={{ backgroundColor: d.color }} />
+              <span
+                aria-hidden
+                className="h-3 w-3 shrink-0 rounded-full border border-white/70 shadow-[0_1px_2px_rgba(17,17,17,.25)]"
+                style={{ backgroundColor: d.color, backgroundImage: 'linear-gradient(150deg, rgba(255,255,255,.55), rgba(255,255,255,0) 55%)' }}
+              />
               <span className="truncate">{d.label}</span>
             </span>
             <span className="shrink-0 font-extrabold tabular-nums text-[#111111]">{d.value}</span>
@@ -141,7 +184,7 @@ function EquipmentShell({
           ? 'border-[#0F6E6E] bg-[#E4F1EF]'
           : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]';
   return (
-    <div className={`rounded-[12px] border p-3.5 transition-colors ${toneClass}`}>
+    <div className={`rounded-[12px] border p-3.5 shadow-[inset_0_1px_0_rgba(255,255,255,.7),0_2px_6px_rgba(17,17,17,.06)] transition-colors ${toneClass}`}>
       <div className="flex items-center justify-between gap-2">
         <div className="flex min-w-0 items-center gap-2.5">
           <span className={spin && active ? 'sticker-spin-wrap' : undefined}>

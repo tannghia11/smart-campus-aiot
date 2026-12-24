@@ -254,3 +254,23 @@
 
 - [Fix UI] Bỏ `ModuleHero` khỏi AppShell để mỗi module chỉ còn **1 thanh tiêu đề duy nhất** (PageHeader);
   nền 3D động (BackgroundLayer) vẫn giữ nguyên. `ModuleHero.tsx` giữ lại trong code nhưng không render.
+
+
+---
+
+## Đợt H — Visualization 2D → 3D chi tiết
+
+- **SemiCircularGauge**: bezel kim loại gradient, rãnh khum (inner shadow), vạch chia độ,
+  cung giá trị gradient + glow filter, vệt kính highlight, **kim 3D có bóng đổ**, trục kim
+  hình cầu 3D có highlight.
+- **RadialGauge**: rãnh khum gradient, vòng dấu chấm, cung gradient + glow, highlight kính,
+  **tâm cầu nổi 3D** chứa giá trị.
+- **ThermometerGauge**: ống thuỷ tinh gradient + vệt kính dọc, **cột thuỷ ngân gradient**
+  trong clip-path, vạch chia độ, **bóng đèn 3D radial highlight**, drop-shadow.
+- **VerticalWaterTank**: **hình trụ thuỷ tinh 3D** (miệng ellipse, thân trong suốt gradient),
+  nước gradient 3D 2 lớp sâu, sóng 2 lớp animation, bong bóng nổi, vệt sáng kính, vạch mức
+  low/high, bóng đổ chân đế, nhãn giá trị dạng chip nổi.
+- **DonutChart**: segments có bóng đổ, gloss highlight trên từng miếng, rãnh khum, **tâm cầu
+  nổi 3D** với viền trắng gradient, legend chấm màu 3D.
+- **Equipment indicators**: thêm inset highlight + shadow nổi khối.
+- `tsc --noEmit` OK; `npm run build` OK; không đổi dữ liệu/logic.
