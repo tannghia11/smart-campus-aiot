@@ -475,6 +475,40 @@ export function ClassroomClient() {
             <Badge tone={listening ? 'green' : 'slate'}>{listening ? 'Đang nghe...' : 'Sẵn sàng'}</Badge>
             <Badge tone="slate">Lần cuối: {formatDate(state.last_seen)}</Badge>
           </div>
+
+          {(() => {
+            const statusText = (voiceStatus ?? '').toLowerCase();
+            const failed = Boolean(voiceError) || statusText.includes('lỗi') || statusText.includes('không');
+            const done = Boolean(voiceStatus) && !failed && !listening;
+            const waitingAck = !listening && !voiceStatus && !voiceError && Boolean(transcript);
+            const steps = [
+              { label: 'Nghe lệnh', active: listening, done: !listening && (Boolean(transcript) || Boolean(voiceStatus)), sticker: 'robot' as const },
+              { label: 'Gửi lệnh', active: waitingAck, done: Boolean(voiceStatus) || failed, sticker: 'wifi' as const },
+              { label: 'Chờ ACK node', active: waitingAck, done: done || failed, sticker: 'cpu' as const },
+              { label: 'Kết quả', active: false, done, failed, sticker: 'shield' as const },
+            ];
+            return (
+              <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+                {steps.map((st) => (
+                  <div
+                    key={st.label}
+                    className={`flex items-center gap-2 rounded-[10px] border px-2.5 py-2 text-[11.5px] font-bold transition-colors ${
+                      st.failed
+                        ? 'border-[#8A2B1B] bg-[#8A2B1B]/10 text-[#8A2B1B]'
+                        : st.active
+                          ? 'border-[#0F6E6E] bg-[#E4F1EF] text-[#0F6E6E]'
+                          : st.done
+                            ? 'border-[#1F7A4D] bg-[#1F7A4D]/10 text-[#1F7A4D]'
+                            : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0] text-[#6B6455]'
+                    }`}
+                  >
+                    <Sticker name={st.sticker} size={18} idle={st.active} />
+                    <span className="truncate">{st.label}</span>
+                  </div>
+                ))}
+              </div>
+            );
+          })()}
           <div className="flex flex-wrap items-center gap-2">
             <Button
               size="sm"
@@ -484,11 +518,11 @@ export function ClassroomClient() {
                 startListening();
               }}
             >
-              <Mic className="h-3.5 w-3.5" />
+              <Sticker name="robot" size={16} />
               Nói lệnh
             </Button>
             <Button size="sm" variant="outline" disabled={!listening} onClick={stopListening}>
-              <MicOff className="h-3.5 w-3.5" />
+              <Sticker name="shield" size={15} />
               Dừng
             </Button>
             <Button
@@ -500,6 +534,7 @@ export function ClassroomClient() {
               Gửi lời nói
             </Button>
             <Button size="sm" variant="outline" onClick={() => setVoiceSpeaking((value) => !value)}>
+              <Sticker name="bell" size={15} />
               {voiceSpeaking ? 'Tắt phản hồi tiếng nói' : 'Bật phản hồi tiếng nói'}
             </Button>
           </div>
@@ -520,6 +555,7 @@ export function ClassroomClient() {
                 setVoiceText('');
               }}
             >
+              <Sticker name="chart" size={15} />
               Gửi chữ
             </Button>
           </div>

@@ -194,3 +194,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt 3: bộ Sticker 3D động (18 icon SVG animation) gắn nút/tile + Garden Decision Engine visualization
 - [x] Đợt 4: Smart Parking 6 KPI + occupancy progress + history search/filter/pagination/CSV; Alert Center sticker polish
 - [x] Đợt 5: polish Master & Thiết bị / Hồ sơ / Cấu hình với sticker 3D + đồng bộ style
+- [x] Đợt 6: AI Assistant (chip gợi ý + sticker) và Classroom voice (thanh 4 bước + sticker), giữ nguyên logic

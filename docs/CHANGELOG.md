@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-24] - Dot 6: AI Campus Assistant + tro ly giong noi Classroom (UI sinh dong, giu nguyen logic)
+
+### [AI Assistant]
+- Sticker robot dong o tieu de; 4 chip goi y nhanh (Tinh trang he thong, Vuon thong minh,
+  Canh bao chua xu ly, Bat den phong A101) — bam la goi dung `sendMessage` hien co.
+- Nut mic/nhan gui dung sticker 3D; giu nguyen Voice AI, TTS, fallback, quyen dieu khien.
+
+### [Smart Classroom — Voice Assistant]
+- Thanh **4 buoc truc quan**: Nghe lenh → Gui lenh → Cho ACK node → Ket qua (mau teal khi dang
+  chay, xanh khi xong, gach khi loi) — chi hien thi tu cac state `listening/voiceStatus/
+  voiceError/transcript` san co, KHONG doi logic ACK/timeout 8 giay/Web Speech API.
+- Sticker 3D cho nut Noi lenh / Dung / Tat phan hoi tieng noi / Gui chu.
+
+### [Kiem chung]
+- `npx tsc --noEmit` OK; `npm run build` OK; khong sua backend/API/handler.
+
+---
+
 ## [2026-12-24] - Dot 5: polish Master & Thiet bi / Ho so / Cau hinh (sticker + style dong bo)
 
 ### [Frontend-only]

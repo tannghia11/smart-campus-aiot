@@ -10,6 +10,7 @@ import { useVoiceRecognition } from "@/hooks/useVoiceRecognition";
 import { api, toErrorMessage } from "@/lib/api";
 import { cn } from "@/lib/utils";
 import { useAuth } from "@/providers/AuthProvider";
+import { Sticker } from "@/components/shared/Sticker";
 
 type ChatRole = "user" | "assistant";
 interface ChatItem {
@@ -153,8 +154,8 @@ export function AIAssistantPanel() {
       <CardHeader className="space-y-2">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <CardTitle className="flex items-center gap-2">
-            <span className="grid h-9 w-9 place-items-center rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
-              <Sparkles className="h-4 w-4 text-[#111111]" />
+            <span className="grid h-10 w-10 place-items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0]">
+              <Sticker name="robot" size={26} idle />
             </span>
             Trợ lý AI Campus (Gemini)
           </CardTitle>
@@ -231,6 +232,26 @@ export function AIAssistantPanel() {
           </div>
         )}
 
+        <div className="flex flex-wrap gap-1.5">
+          {[
+            'Tình trạng hệ thống hiện tại?',
+            'Vườn thông minh đang thế nào?',
+            'Có cảnh báo nào chưa xử lý?',
+            'Bật đèn phòng A101',
+          ].map((q) => (
+            <button
+              key={q}
+              type="button"
+              disabled={busy}
+              onClick={() => void sendMessage(q)}
+              className="group inline-flex items-center gap-1.5 rounded-full border border-[rgba(17,17,17,.14)] bg-white px-3 py-1.5 text-[11.5px] font-bold text-[#4A4638] transition-[transform,border-color,background-color] hover:-translate-y-0.5 hover:border-[#111111] hover:bg-[#FBF8F0] hover:text-[#111111] active:scale-[.97] disabled:opacity-50"
+            >
+              <Sticker name="bulb" size={14} />
+              {q}
+            </button>
+          ))}
+        </div>
+
         <div className="flex items-center gap-2">
           <Input
             value={input}
@@ -253,7 +274,7 @@ export function AIAssistantPanel() {
             title={voice.supported ? (voice.listening ? "Dừng nghe" : "Nói") : "Trình duyệt không hỗ trợ STT"}
             aria-label={voice.listening ? "Dừng nghe" : "Nói"}
           >
-            {voice.listening ? <MicOff className="h-4 w-4" /> : <Mic className="h-4 w-4" />}
+            {voice.listening ? <MicOff className="h-4 w-4" /> : <Sticker name="robot" size={18} />}
           </Button>
           <Button
             className="h-11 w-11 shrink-0 rounded-full"
@@ -263,7 +284,7 @@ export function AIAssistantPanel() {
             title="Gửi"
             aria-label="Gửi câu hỏi"
           >
-            <Send className="h-4 w-4" />
+            <Sticker name="chart" size={18} />
           </Button>
         </div>
         {!voice.supported && (

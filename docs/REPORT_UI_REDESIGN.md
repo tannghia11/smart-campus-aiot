@@ -83,7 +83,13 @@
 - Polish Master & Thiết bị / Hồ sơ / Cấu hình với sticker 3D động (card trạng thái, tiêu đề bảng,
   nút Khởi động lại node, thêm hồ sơ, xuất CSV, lưu cấu hình, tài khoản hiện tại) — giữ nguyên API/logic/.
 
-## H. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
+## H. Đợt 6 (bổ sung)
+- **AI Campus Assistant**: sticker robot, chip gợi ý câu hỏi nhanh (gọi đúng `sendMessage` cũ),
+  sticker cho nút mic/gửi; giữ nguyên Voice AI/TTS/fallback/RBAC.
+- **Smart Classroom voice**: thanh trạng thái 4 bước (Nghe lệnh → Gửi lệnh → Chờ ACK node → Kết quả)
+  suy ra từ state sẵn có, sticker cho các nút điều khiển giọng nói; không đổi ACK/timeout 8s.
+
+## I. Việc tiếp theo (nếu muốn hoàn tất đủ prompt) (nếu muốn hoàn tất đủ prompt)
 - Đợt 3: Smart Garden Decision Engine visualization + Smart Classroom UI (giữ nguyên voice/ACK).
 - Đợt 4: Smart Parking KPI/occupancy refactor + Alert Center nâng cao.
 - Đợt 5: bổ sung Dashboard Builder nếu backend có API tương ứng (hiện chưa có).
