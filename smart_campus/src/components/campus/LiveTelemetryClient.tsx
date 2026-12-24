@@ -115,7 +115,7 @@ export function LiveTelemetryClient() {
         }
       />
 
-      <Card className="mb-4">
+      <Card className="mb-3">
         <CardContent className="flex flex-col gap-3 pt-5 md:flex-row md:items-center">
           <div className="flex-1">
             <label htmlFor="telemetry-node" className="metric-label mb-1.5 block">
@@ -181,7 +181,7 @@ export function LiveTelemetryClient() {
 
       {node === 'garden-01' && (
         <>
-          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+          <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
             <Card>
               <CardHeader><CardTitle className="text-[13px]">Độ ẩm đất</CardTitle></CardHeader>
               <CardContent className="flex justify-center">
@@ -263,7 +263,7 @@ export function LiveTelemetryClient() {
             </CardContent>
           </Card>
 
-          <Card className="mt-4">
+          <Card className="mt-3">
             <CardHeader>
               <CardTitle>Bản ghi gần nhất</CardTitle>
             </CardHeader>
@@ -315,7 +315,7 @@ export function LiveTelemetryClient() {
               <EmptyState title="Chưa có dữ liệu" description="Node classroom_a101 chưa gửi telemetry." />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-4 lg:grid-cols-4">
+                <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
                   {[
                     ['Chất lượng không khí (MQ135)', classroom.air_quality === null ? 'N/A' : formatValue(classroom.air_quality, 1)],
                     ['Có người (PIR)', classroom.presence ? 'Có' : 'Không'],
@@ -332,7 +332,7 @@ export function LiveTelemetryClient() {
                     </div>
                   ))}
                 </div>
-                <p className="mt-4 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-3 py-2 text-[11.5px] font-semibold text-[#4A4638]">
+                <p className="mt-3 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-3 py-2 text-[11.5px] font-semibold text-[#4A4638]">
                   API hiện tại chỉ lưu trạng thái mới nhất của phòng học (chưa có endpoint lịch sử telemetry). Hiển thị đúng
                   dữ liệu hiện có, không thêm API mới.
                 </p>
@@ -344,7 +344,7 @@ export function LiveTelemetryClient() {
 
       {node === 'pool-01' && (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
+          <div className="mb-3 grid grid-cols-2 gap-3 lg:grid-cols-4">
             {[
               ['Chiều cao đo gần nhất', pool.entries[0]?.height_cm != null ? `${formatValue(pool.entries[0].height_cm, 1)} cm` : 'N/A'],
               ['Loại hồ', pool.entries[0]?.pool_type ?? 'N/A'],

@@ -140,7 +140,7 @@ export function GardenClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -220,12 +220,69 @@ export function GardenClient() {
         </Card>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+        <Card className="lg:col-span-2">
+          <CardHeader>
+            <CardTitle className="flex flex-wrap items-center gap-2">
+              <Monitor className="h-4 w-4 text-[#111111]" />
+              Màn hình LCD 16x2 trên thiết bị
+              {lcdPageName ? (
+                <Badge tone="slate">Trang {lcdPage}/4 · {lcdPageName}</Badge>
+              ) : null}
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {hasLcdData ? (
+              <>
+                <LcdPanel
+                  line1={lcdLine1}
+                  line2={lcdLine2}
+                  title={`LCD 16x2 · Trang ${lcdPage ?? 1}/4${lcdPageName ? ` (${lcdPageName})` : ''}`}
+                  footnote={`Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD tự nhảy sang trang IR 4 giây).${
+                    latest?.recorded_at ? ` Cập nhật lúc ${formatTime(latest.recorded_at)}.` : ''
+                  }`}
+                />
+              </>
+            ) : (
+              <EmptyState
+                title="Chưa có dữ liệu LCD"
+                description="Node sẽ gửi 2 dòng LCD kèm telemetry (10s/lần) khi tìm thấy module LCD I2C ở địa chỉ 0x27/0x3F."
+              />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Eye className="h-4 w-4 text-[#8A2B1B]" />
+              Cảm biến hồng ngoại (LM393)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="flex items-center justify-between">
+              <span className="text-xs text-slate-500 dark:text-slate-400">Phát hiện người / vật cản</span>
+              <Badge tone={irDetected === null ? 'slate' : irDetected ? 'amber' : 'green'} dot>
+                {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
+              </Badge>
+            </div>
+            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#6B6455]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
+              {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
+            </p>
+            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
+              Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi{' '}
+              <code className="mx-1 rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px] text-[#111111]">ir_detected = true</code>.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
         <PumpIndicator on={isPumpOn} hint={`Chế độ ${zone?.mode ?? 'N/A'} · ngưỡng ${effectiveThreshold}%`} />
         <FanIndicator on={isFanOn} hint={latest?.fan_state ? `Chế độ quạt: ${fanReason}` : 'Chưa có dữ liệu quạt'} />
       </div>
 
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sticker name="robot" size={22} />
@@ -233,7 +290,7 @@ export function GardenClient() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="mb-4 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-white p-3">
+          <div className="mb-3 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-white p-3">
             <p className="mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
               Automation Flow (logic hiện có)
             </p>
@@ -310,64 +367,7 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader>
-            <CardTitle className="flex flex-wrap items-center gap-2">
-              <Monitor className="h-4 w-4 text-[#111111]" />
-              Màn hình LCD 16x2 trên thiết bị
-              {lcdPageName ? (
-                <Badge tone="slate">Trang {lcdPage}/4 · {lcdPageName}</Badge>
-              ) : null}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {hasLcdData ? (
-              <>
-                <LcdPanel
-                  line1={lcdLine1}
-                  line2={lcdLine2}
-                  title={`LCD 16x2 · Trang ${lcdPage ?? 1}/4${lcdPageName ? ` (${lcdPageName})` : ''}`}
-                  footnote={`Bản sao nội dung LCD đang hiển thị trên node (đổi trang bằng nút nhấn GPIO39; vẫy tay trước IR thì LCD tự nhảy sang trang IR 4 giây).${
-                    latest?.recorded_at ? ` Cập nhật lúc ${formatTime(latest.recorded_at)}.` : ''
-                  }`}
-                />
-              </>
-            ) : (
-              <EmptyState
-                title="Chưa có dữ liệu LCD"
-                description="Node sẽ gửi 2 dòng LCD kèm telemetry (10s/lần) khi tìm thấy module LCD I2C ở địa chỉ 0x27/0x3F."
-              />
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Eye className="h-4 w-4 text-[#8A2B1B]" />
-              Cảm biến hồng ngoại (LM393)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="flex items-center justify-between">
-              <span className="text-xs text-slate-500 dark:text-slate-400">Phát hiện người / vật cản</span>
-              <Badge tone={irDetected === null ? 'slate' : irDetected ? 'amber' : 'green'} dot>
-                {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
-              </Badge>
-            </div>
-            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#6B6455]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
-              {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
-            </p>
-            <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
-              Vẫy tay cách module 2–10 cm: LED module bật, LCD nhảy trang IR, buzzer bíp ngắn và telemetry gửi{' '}
-              <code className="mx-1 rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 font-mono text-[11.5px] text-[#111111]">ir_detected = true</code>.
-            </p>
-          </CardContent>
-        </Card>
-      </div>
-
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader>
           <CardTitle>Lịch sử cảm biến 24 giờ</CardTitle>
         </CardHeader>
@@ -392,7 +392,7 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Droplets className="h-4 w-4 text-[#111111]" />
@@ -403,7 +403,7 @@ export function GardenClient() {
           {!zone ? (
             <EmptyState title="Chưa có khu vườn" description="Chưa tìm thấy node garden-01 trong hệ thống." />
           ) : (
-            <div className="space-y-4">
+            <div className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
                 <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {isPumpOn ? 'BẬT' : 'TẮT'}</Badge>

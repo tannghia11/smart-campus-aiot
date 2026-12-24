@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Thu gon khoang cach + dua man hinh len dau trang
+
+- Toan bo module: gap giua cac the giam con 12px, margin tren 12px, space-y 12px.
+- Parking: LCD 20x4 + TFT ILI9341 chuyen len ngay sau thanh cong suat.
+- Pool: OLED chuyen len truoc Remote Control Panel.
+- Garden: LCD 16x2 + IR chuyen len ngay sau 4 card cam bien.
+- Khong doi API/logic; tsc + build OK.
+
+---
+
 ## [2026-12-24] - Smart Swimming Pool chi con 1 ho boi
 
 - Bo chon ho nho/lon, 1 nguong vao ho 120 cm; bo cot Loai ho trong lich su; thong ke doi sang

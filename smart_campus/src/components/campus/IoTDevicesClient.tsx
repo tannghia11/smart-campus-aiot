@@ -100,7 +100,7 @@ export function IoTDevicesClient() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -108,7 +108,7 @@ export function IoTDevicesClient() {
               Tổng quan thiết bị
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
+          <CardContent className="flex items-center justify-between gap-3">
             <RadialGauge
               value={items.length ? (onlineCount / items.length) * 100 : 0}
               size={112}
@@ -265,7 +265,7 @@ export function IoTDevicesClient() {
             onClick={() => setSelected(null)}
           />
           <aside className="relative z-10 h-full w-full max-w-md overflow-y-auto border-l border-[rgba(17,17,17,.14)] bg-white p-5 shadow-xl">
-            <div className="mb-4 flex items-start justify-between gap-3">
+            <div className="mb-3 flex items-start justify-between gap-3">
               <div>
                 <p className="metric-label">Thiết bị</p>
                 <h2 className="mt-1 text-lg font-extrabold text-[#111111]">{selected.name || selected.node_id}</h2>
@@ -276,7 +276,7 @@ export function IoTDevicesClient() {
               </Button>
             </div>
 
-            <div className="mb-4 flex flex-wrap gap-2">
+            <div className="mb-3 flex flex-wrap gap-2">
               <Badge tone={selected.status.toLowerCase() === 'online' ? 'green' : 'red'} dot>
                 {selected.status}
               </Badge>
@@ -301,7 +301,7 @@ export function IoTDevicesClient() {
               ))}
             </dl>
 
-            <p className="mt-4 text-[11px] text-[#6B6455]">
+            <p className="mt-3 text-[11px] text-[#6B6455]">
               Thông tin hiển thị từ API <code>/api/nodes</code> hiện có. Không tạo API hay dữ liệu mới.
             </p>
           </aside>

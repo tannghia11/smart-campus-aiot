@@ -85,7 +85,7 @@ export function NetworkMonitorClient() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
           <p className="metric-label flex items-center gap-1.5">
             {mqtt.connected ? (
@@ -127,7 +127,7 @@ export function NetworkMonitorClient() {
         </div>
       </div>
 
-      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="mb-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -164,7 +164,7 @@ export function NetworkMonitorClient() {
         </Card>
       </div>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle>Thông số kết nối MQTT</CardTitle>
@@ -185,7 +185,7 @@ export function NetworkMonitorClient() {
           <CardHeader>
             <CardTitle>Kết nối node &amp; hạ tầng</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <div className="space-y-2">
               {nodes.items.map((node) => {
                 const isOnline = node.status.toLowerCase() === 'online';

@@ -106,7 +106,7 @@ export function DashboardClient({
         }
       />
 
-      <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
           label="ESP32 Online"
           value={`${formatValue(status?.nodes_online ?? 0)}/${formatValue(status?.nodes_total ?? 0)}`}
@@ -162,7 +162,7 @@ export function DashboardClient({
 
       
 
-            <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+            <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -170,7 +170,7 @@ export function DashboardClient({
               Tình trạng thiết bị
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
+          <CardContent className="flex items-center justify-between gap-3">
             <RadialGauge
               value={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
               size={116}
@@ -195,7 +195,7 @@ export function DashboardClient({
               Công suất bãi xe
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
+          <CardContent className="flex items-center justify-between gap-3">
             <SemiCircularGauge
               value={parking?.occupancy_pct ?? null}
               min={0}
@@ -249,7 +249,7 @@ export function DashboardClient({
         </Card>
       </div>
 
-      <Card className="mb-4">
+      <Card className="mb-3">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#0F6E6E]" />
@@ -301,7 +301,7 @@ export function DashboardClient({
         </CardContent>
       </Card>
 
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -355,7 +355,7 @@ export function DashboardClient({
         </Card>
       </div>
 
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader>
           <CardTitle>Truy cập nhanh</CardTitle>
         </CardHeader>

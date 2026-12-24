@@ -281,3 +281,7 @@
 - [Fix UI] Smart Swimming Pool: chỉ còn **1 hồ bơi** — bỏ nút chọn hồ nhỏ/lớn, dùng 1 ngưỡng
   120 cm, bỏ cột "Loại hồ" trong lịch sử, thẻ thống kê đổi sang "Đạt chuẩn"; Dashboard bỏ
   chi tiết hồ nhỏ/lớn. Không đổi API/firmware.
+
+- [Fix UI] Thu gọn khoảng cách toàn bộ module (gap-4→3, mt-4/6→3, mb-4→3, space-y-4→3) để giảm khoảng trống lớn.
+- [Fix UI] Đưa màn hình lên gần đầu trang: **Parking** LCD 20×4 + TFT ILI9341 lên ngay sau thanh công suất bể;
+  **Pool** OLED lên ngay trước Remote Control Panel; **Garden** LCD 16×2 + IR lên ngay sau 4 card cảm biến.

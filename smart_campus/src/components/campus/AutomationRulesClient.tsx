@@ -115,13 +115,13 @@ export function AutomationRulesClient() {
         }
       />
 
-      <div className="mb-4 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-4 py-3 text-[12.5px] font-semibold text-[#4A4638]">
+      <div className="mb-3 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-4 py-3 text-[12.5px] font-semibold text-[#4A4638]">
         Ngưỡng hiển thị lấy trực tiếp từ <code>Cấu hình Hệ thống</code> (/api/settings). Hành động thực tế do
         backend (<code>rules.py</code>) và firmware ESP32 quyết định; giao diện không can thiệp logic điều khiển, an
         toàn vẫn ưu tiên ở firmware.
       </div>
 
-      <Card className="mb-4">
+      <Card className="mb-3">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sticker name="gear" size={20} />
@@ -141,7 +141,7 @@ export function AutomationRulesClient() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
         <RuleCard
           name="Tưới tự động Smart Garden"
           device="garden-01"

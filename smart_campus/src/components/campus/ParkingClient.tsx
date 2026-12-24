@@ -142,7 +142,7 @@ export function ParkingClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -150,7 +150,7 @@ export function ParkingClient() {
               Xe trong bãi / sức chứa
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-4">
+          <CardContent className="flex items-center justify-between gap-3">
             <RadialGauge
               value={summary.capacity ? (summary.inside_now / summary.capacity) * 100 : 0}
               size={116}
@@ -237,7 +237,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <Card className="mb-4">
+      <Card className="mb-3">
         <CardContent className="space-y-3 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] font-extrabold text-[#111111]">Tỷ lệ sử dụng bãi xe</p>
@@ -258,8 +258,67 @@ export function ParkingClient() {
         </CardContent>
       </Card>
 
+      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="cpu" size={20} />
+              Màn hình LCD 20×4 — parking-01
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const last = logs.items[0];
+              const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
+              const line1 = `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`;
+              const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : 'CHUA CO';
+              const idLabel = last?.plate_number || last?.rfid_uid || '---';
+              const line2 = last ? `${evt} ${idLabel}` : 'CHUA CO LUOT XE';
+              const line3 = last
+                ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase().slice(0, 12)}`
+                : `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`;
+              const line4 = `${(node01?.status ?? 'N/A').toUpperCase()} ${(node01?.firmware ?? '').slice(0, 8)}`;
+              return (
+                <Lcd20x4Panel
+                  title="LCD 20×4 · parking-01"
+                  lines={[line1, line2, line3, line4]}
+                  footnote="Preview từ dữ liệu frontend đang nhận (/api/parking/summary + /api/parking/logs + /api/nodes). Firmware parking-01 luân phiên 3 màn trên LCD 20×4; API hiện chưa trả nội dung màn hình thật."
+                />
+              );
+            })()}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="flame" size={20} />
+              Màn hình TFT ILI9341 — parking-02
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const fire = summary.fire;
+              const unknown = !fire || fire.status === 'unknown';
+              const alarm = fire?.status === 'alarm';
+              const node02 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-02');
+              return (
+                <TftPanel
+                  alarm={alarm}
+                  unknown={unknown}
+                  heading={alarm ? 'CANH BAO CHAY / KHI!' : unknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
+                  message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
+                  updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
+                  nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
+                />
+              );
+            })()}
+          </CardContent>
+        </Card>
+      </div>
+
       {/* ---------- 2 NODE BÃI XE: parking-01 (giữ xe RFID) + parking-02 (báo cháy/khí) ---------- */}
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -372,66 +431,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="cpu" size={20} />
-              Màn hình LCD 20×4 — parking-01
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(() => {
-              const last = logs.items[0];
-              const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
-              const line1 = `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`;
-              const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : 'CHUA CO';
-              const idLabel = last?.plate_number || last?.rfid_uid || '---';
-              const line2 = last ? `${evt} ${idLabel}` : 'CHUA CO LUOT XE';
-              const line3 = last
-                ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase().slice(0, 12)}`
-                : `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`;
-              const line4 = `${(node01?.status ?? 'N/A').toUpperCase()} ${(node01?.firmware ?? '').slice(0, 8)}`;
-              return (
-                <Lcd20x4Panel
-                  title="LCD 20×4 · parking-01"
-                  lines={[line1, line2, line3, line4]}
-                  footnote="Preview từ dữ liệu frontend đang nhận (/api/parking/summary + /api/parking/logs + /api/nodes). Firmware parking-01 luân phiên 3 màn trên LCD 20×4; API hiện chưa trả nội dung màn hình thật."
-                />
-              );
-            })()}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="flame" size={20} />
-              Màn hình TFT ILI9341 — parking-02
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(() => {
-              const fire = summary.fire;
-              const unknown = !fire || fire.status === 'unknown';
-              const alarm = fire?.status === 'alarm';
-              const node02 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-02');
-              return (
-                <TftPanel
-                  alarm={alarm}
-                  unknown={unknown}
-                  heading={alarm ? 'CANH BAO CHAY / KHI!' : unknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
-                  message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
-                  updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
-                  nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
-                />
-              );
-            })()}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mt-6 grid grid-cols-1 gap-4 lg:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -442,7 +442,7 @@ export function ParkingClient() {
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             {(summary.nodes ?? []).find((n) => n.node_id === 'parking-01')?.status !== 'online' && (
               <p className="rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2 text-[11px] font-semibold text-[#8A2B1B]">
                 parking-01 đang ngoại tuyến — lệnh barie có thể không tới được thiết bị.
@@ -497,7 +497,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -567,7 +567,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <CardTitle className="flex items-center gap-2">
             <Sticker name="chart" size={20} />
@@ -685,7 +685,7 @@ export function ParkingClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-4">
+      <Card className="mt-3">
         <CardHeader>
           <SectionTitle>Danh sách người dùng nhanh</SectionTitle>
         </CardHeader>

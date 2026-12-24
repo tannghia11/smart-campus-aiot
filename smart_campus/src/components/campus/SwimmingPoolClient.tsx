@@ -151,7 +151,7 @@ export function SwimmingPoolClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-4 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#6B6455]">
+      <div className="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white px-4 py-2.5 text-[11px] font-semibold text-[#6B6455]">
         <Badge tone={poolNode ? (poolOnline ? 'green' : 'red') : 'slate'} dot>
           pool-01 {poolNode ? (poolOnline ? 'Trực tuyến' : 'Ngoại tuyến') : 'chưa có dữ liệu'}
         </Badge>
@@ -162,7 +162,7 @@ export function SwimmingPoolClient() {
       </div>
 
       {/* ============ KPI - LIVE MONITORING (4 cards) ============ */}
-      <div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -280,13 +280,38 @@ export function SwimmingPoolClient() {
         </Card>
       </div>
 
+      <div className="mt-3">
+        <Card>
+            {/* OLED DISPLAY */}
+            <Card>
+              <CardHeader>
+                <CardTitle>OLED Display (mô phỏng)</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <OledPanel
+                  title="POOL MONITOR"
+                  lines={[
+                    { label: 'Water Level', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
+                    { label: 'Setpoint', value: 'N/A' },
+                    { label: 'Gate (E3F)', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
+                    { label: 'Shower (E18)', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
+                    { label: 'Motor 2 PWM', value: 'N/A' },
+                    { label: 'Mode', value: mode ? mode.toUpperCase() : 'N/A' },
+                  ]}
+                  footnote={`OLED preview dựa trên telemetry frontend đang nhận (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}) — không giả vờ là dữ liệu đọc trực tiếp từ màn hình.`}
+                />
+              </CardContent>
+            </Card>
+        </Card>
+      </div>
+
       {/* ============ REMOTE CONTROL PANEL ============ */}
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-3">
         <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle>Remote Control Panel</CardTitle>
           </CardHeader>
-          <CardContent className="space-y-4">
+          <CardContent className="space-y-3">
             <ErrorBanner message={canControl ? null : 'Tài khoản của bạn chỉ có quyền xem, không thể gửi lệnh điều khiển.'} />
 
             {/* A. Operating mode */}
@@ -383,7 +408,7 @@ export function SwimmingPoolClient() {
           </CardContent>
         </Card>
 
-        <div className="space-y-4">
+        <div className="space-y-3">
           {/* SENSOR MONITORING */}
           <Card>
             <CardHeader>
@@ -420,30 +445,10 @@ export function SwimmingPoolClient() {
             </CardContent>
           </Card>
 
-          {/* OLED DISPLAY */}
-          <Card>
-            <CardHeader>
-              <CardTitle>OLED Display (mô phỏng)</CardTitle>
-            </CardHeader>
-            <CardContent>
-              <OledPanel
-                title="POOL MONITOR"
-                lines={[
-                  { label: 'Water Level', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
-                  { label: 'Setpoint', value: 'N/A' },
-                  { label: 'Gate (E3F)', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
-                  { label: 'Shower (E18)', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
-                  { label: 'Motor 2 PWM', value: 'N/A' },
-                  { label: 'Mode', value: mode ? mode.toUpperCase() : 'N/A' },
-                ]}
-                footnote={`OLED preview dựa trên telemetry frontend đang nhận (${poolNode ? (poolOnline ? 'pool-01 online' : 'pool-01 offline') : 'chưa có dữ liệu'}) — không giả vờ là dữ liệu đọc trực tiếp từ màn hình.`}
-              />
-            </CardContent>
-          </Card>
         </div>
       </div>
 
-      <div className="mt-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -504,7 +509,7 @@ export function SwimmingPoolClient() {
       </div>
 
       {/* ============ HISTORY ============ */}
-      <div className="mt-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
             <CardTitle>Lịch sử vào hồ</CardTitle>
