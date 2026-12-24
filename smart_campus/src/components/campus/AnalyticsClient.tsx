@@ -145,7 +145,7 @@ export function AnalyticsClient() {
         }
       />
 
-      <div className="mb-3 grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <div className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
           <p className="metric-label">Lượt xe ghi nhận</p>
           <p className="metric-value mt-1.5">{formatValue(parking.items.length)}</p>
@@ -170,7 +170,7 @@ export function AnalyticsClient() {
         </div>
       </div>
 
-      <Card className="mb-3">
+      <Card className="mb-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2 text-[13px]">
             <BarChart3 className="h-4 w-4 text-[#0F6E6E]" />
@@ -193,7 +193,7 @@ export function AnalyticsClient() {
         </CardContent>
       </Card>
 
-      <div className="grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-row items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2">

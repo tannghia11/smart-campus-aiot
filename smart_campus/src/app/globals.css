@@ -646,3 +646,9 @@ button:active .sticker,
 @media (prefers-reduced-motion: reduce) {
   .bg3d-photo { animation: none !important; }
 }
+
+/* ===== Compact density pass (PROMPT_TOI_UU_BO_CUC_CARD.md) ===== */
+.metric-value { font-size: 22px !important; }
+.metric-label { font-size: 10px !important; }
+.data-table tbody td { padding: 8px 12px !important; }
+.data-table thead th { padding: 8px 12px !important; }

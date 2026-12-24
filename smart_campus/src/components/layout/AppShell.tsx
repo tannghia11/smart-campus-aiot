@@ -78,7 +78,7 @@ export function AppShell({
           activeModule={activeModule}
           onNavigate={onNavigate}
         />
-        <main id="main-content" className="relative z-10 px-4 py-5 lg:px-8 lg:py-7">
+        <main id="main-content" className="relative z-10 px-4 py-4 lg:px-6 lg:py-5">
           <div className="mx-auto w-full max-w-[1440px]">{children}</div>
         </main>
         <AlertToaster />

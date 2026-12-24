@@ -113,8 +113,8 @@ export function SettingsClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-3">
-        <div className="space-y-3 lg:col-span-2">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-3">
+        <div className="space-y-2.5 lg:col-span-2">
           {GROUPS.map((group) => (
             <Card key={group.title}>
               <CardHeader>
@@ -124,7 +124,7 @@ export function SettingsClient() {
                 </CardTitle>
               </CardHeader>
               <CardContent>
-                <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
                   {group.fields.map((field) => (
                     <div key={field.key} className="space-y-1.5">
                       <Label htmlFor={field.key}>
@@ -177,7 +177,7 @@ export function SettingsClient() {
               Tài khoản hiện tại
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             <div className="space-y-1.5 text-sm">
               <p>
                 <span className="text-[#6B6455]">Họ tên:</span>{' '}

@@ -285,3 +285,15 @@
 - [Fix UI] Thu gọn khoảng cách toàn bộ module (gap-4→3, mt-4/6→3, mb-4→3, space-y-4→3) để giảm khoảng trống lớn.
 - [Fix UI] Đưa màn hình lên gần đầu trang: **Parking** LCD 20×4 + TFT ILI9341 lên ngay sau thanh công suất bể;
   **Pool** OLED lên ngay trước Remote Control Panel; **Garden** LCD 16×2 + IR lên ngay sau 4 card cảm biến.
+
+---
+
+## Đợt I — Compact density theo `PROMPT_TOI_UU_BO_CUC_CARD.md`
+
+- Tạo prompt chuẩn `PROMPT_TOI_UU_BO_CUC_CARD.md` (quy tắc gap, kích thước card, lưới,
+  giới hạn màn hình OLED/LCD, không card lồng card, không khoảng trống thừa).
+- Áp dụng toàn 14 module: grid gap 12→10px (`gap-2.5`), margin khối 10px, space-y 10px,
+  Card padding `p-3.5`, header `pb-1.5`, tiêu đề 13px, metric 22px, bảng padding 8px, main
+  padding gọn `px-4 py-4` / `lg:px-6 lg:py-5`.
+- **Pool OLED**: bỏ card lồng nhau, giới hạn `max-w-[340px]`, đặt gọn gần đầu trang.
+- `tsc --noEmit` OK; `npm run build` OK; không đổi API/logic/firmware.

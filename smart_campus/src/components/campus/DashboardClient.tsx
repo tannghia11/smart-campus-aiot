@@ -106,7 +106,7 @@ export function DashboardClient({
         }
       />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-6">
         <StatCard
           label="ESP32 Online"
           value={`${formatValue(status?.nodes_online ?? 0)}/${formatValue(status?.nodes_total ?? 0)}`}
@@ -162,7 +162,7 @@ export function DashboardClient({
 
       
 
-            <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+            <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -170,7 +170,7 @@ export function DashboardClient({
               Tình trạng thiết bị
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex items-center justify-between gap-2.5">
             <RadialGauge
               value={status?.nodes_total ? ((status.nodes_online ?? 0) / status.nodes_total) * 100 : 0}
               size={116}
@@ -195,7 +195,7 @@ export function DashboardClient({
               Công suất bãi xe
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex items-center justify-between gap-2.5">
             <SemiCircularGauge
               value={parking?.occupancy_pct ?? null}
               min={0}
@@ -249,7 +249,7 @@ export function DashboardClient({
         </Card>
       </div>
 
-      <Card className="mb-3">
+      <Card className="mb-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Activity className="h-4 w-4 text-[#0F6E6E]" />
@@ -257,7 +257,7 @@ export function DashboardClient({
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-5">
             {[
               { label: 'Backend FastAPI', ok: true, note: status ? 'Đang phản hồi' : 'Chưa có dữ liệu' },
               { label: 'MQTT Broker', ok: status?.mqtt.connected === true, note: status?.mqtt.connected ? `${status.mqtt.received} tin nhận` : 'Mất kết nối' },
@@ -284,7 +284,7 @@ export function DashboardClient({
               </div>
             ))}
           </div>
-          <div className="mt-3 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] p-3">
+          <div className="mt-2.5 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] p-3">
             <p className="mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
               Sơ đồ kết nối hệ thống
             </p>
@@ -301,7 +301,7 @@ export function DashboardClient({
         </CardContent>
       </Card>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -355,12 +355,12 @@ export function DashboardClient({
         </Card>
       </div>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle>Truy cập nhanh</CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 xl:grid-cols-5">
+          <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 xl:grid-cols-5">
             {([
               { id: 'parking', label: 'Smart Parking', sticker: 'car', hint: 'Bãi xe RFID' },
               { id: 'swimming-pool', label: 'Smart Pool', sticker: 'drop', hint: 'Hồ bơi & vòi sen' },
@@ -372,7 +372,7 @@ export function DashboardClient({
                 key={item.id}
                 type="button"
                 onClick={() => onNavigate(item.id)}
-                className="group flex items-center gap-3 rounded-[14px] border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-3.5 py-3 text-left transition-[transform,border-color,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:border-[#111111] hover:bg-white hover:shadow-[0_6px_18px_rgba(17,17,17,.08)] active:translate-y-0 active:scale-[.97]"
+                className="group flex items-center gap-2.5 rounded-[14px] border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-3.5 py-3 text-left transition-[transform,border-color,box-shadow,background-color] duration-150 hover:-translate-y-0.5 hover:border-[#111111] hover:bg-white hover:shadow-[0_6px_18px_rgba(17,17,17,.08)] active:translate-y-0 active:scale-[.97]"
               >
                 <Sticker name={item.sticker} size={34} idle />
                 <span className="min-w-0">

@@ -148,7 +148,7 @@ export function MasterControlClient() {
       />
 
       {notice && (
-        <div className="mb-3 flex items-center justify-between gap-3 rounded-[12px] border border-[#111111] bg-[#111111] px-4 py-2.5 text-sm font-semibold text-[#F2ECDC]">
+        <div className="mb-2.5 flex items-center justify-between gap-2.5 rounded-[12px] border border-[#111111] bg-[#111111] px-4 py-2.5 text-sm font-semibold text-[#F2ECDC]">
           <span>{notice}</span>
           <button type="button" onClick={() => setNotice(null)} className="text-xs font-bold underline">
             Đóng
@@ -156,8 +156,8 @@ export function MasterControlClient() {
         </div>
       )}
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
-        <Card><CardContent className="p-5">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+        <Card><CardContent className="p-3.5">
           <div className="flex items-start justify-between gap-2">
             <p className="metric-label pt-1">MQTT Broker</p>
             <Sticker name="wifi" size={26} idle />
@@ -169,7 +169,7 @@ export function MasterControlClient() {
             {status.mqtt.connected ? 'Đã kết nối' : 'Chưa kết nối'}
           </p>
         </CardContent></Card>
-        <Card><CardContent className="p-5">
+        <Card><CardContent className="p-3.5">
           <div className="flex items-start justify-between gap-2">
             <p className="metric-label pt-1">Database</p>
             <Sticker name="cpu" size={26} idle />
@@ -181,14 +181,14 @@ export function MasterControlClient() {
               : maskAddress(status.database.host)}
           </p>
         </CardContent></Card>
-        <Card><CardContent className="p-5">
+        <Card><CardContent className="p-3.5">
           <div className="flex items-start justify-between gap-2">
             <p className="metric-label pt-1">Uptime server</p>
             <Sticker name="chart" size={26} idle />
           </div>
           <p className="mt-2 text-lg font-extrabold">{formatDuration(status.uptime_seconds)}</p>
         </CardContent></Card>
-        <Card><CardContent className="p-5">
+        <Card><CardContent className="p-3.5">
           <div className="flex items-start justify-between gap-2">
             <p className="metric-label pt-1">Dashboard đang mở</p>
             <Sticker name="robot" size={26} idle />
@@ -198,7 +198,7 @@ export function MasterControlClient() {
         </CardContent></Card>
       </div>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sticker name="cpu" size={20} />
@@ -254,7 +254,7 @@ export function MasterControlClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <div className="flex flex-wrap items-center justify-between gap-2">
             <CardTitle className="flex items-center gap-2">
@@ -368,7 +368,7 @@ export function MasterControlClient() {
               </button>
             </div>
 
-            <div className="space-y-3 p-5">
+            <div className="space-y-2.5 p-5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={selectedNode.status?.toLowerCase() === 'online' ? 'green' : 'red'} dot>
                   {NODE_STATUS_LABEL[(selectedNode.status || '').toLowerCase()] ?? selectedNode.status}
@@ -377,7 +377,7 @@ export function MasterControlClient() {
                 {!selectedNode.last_seen && <Badge tone="amber">chưa từng kết nối</Badge>}
               </div>
 
-              <dl className="grid grid-cols-2 gap-3">
+              <dl className="grid grid-cols-2 gap-2.5">
                 {[
                   ['Vị trí', selectedNode.location || '—'],
                   ['Firmware', selectedNode.firmware || '—'],

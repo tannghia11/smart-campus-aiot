@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-24] - Dot I: compact density (PROMPT_TOI_UU_BO_CUC_CARD.md)
+
+- Them prompt chuan `PROMPT_TOI_UU_BO_CUC_CARD.md`.
+- Giam gap/margin/space-y con 10px, card p-3.5, tieu de 13px, metric 22px, bang padding 8px,
+  main padding gon; Pool OLED max-w 340px + bo card long nhau.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Thu gon khoang cach + dua man hinh len dau trang
 
 - Toan bo module: gap giua cac the giam con 12px, margin tren 12px, space-y 12px.

@@ -97,7 +97,7 @@ export function AlertsClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-3 grid grid-cols-2 gap-3 sm:grid-cols-4">
+      <div className="mb-2.5 grid grid-cols-2 gap-2.5 sm:grid-cols-4">
         {[
           { label: 'Tổng cảnh báo', value: counts.total, tone: 'slate' as const },
           { label: 'Chưa xác nhận', value: counts.unacknowledged, tone: 'indigo' as const },
@@ -117,7 +117,7 @@ export function AlertsClient() {
         ))}
       </div>
 
-      <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -162,7 +162,7 @@ export function AlertsClient() {
                 );
               }
               return (
-                <div className="flex items-center justify-between gap-3">
+                <div className="flex items-center justify-between gap-2.5">
                   <Sparkline values={buckets} width={260} height={54} color="#0F6E6E" />
                   <div className="text-[11px] text-[#6B6455]">
                     <p>12h gần nhất: {buckets.reduce((a, b) => a + b, 0)} cảnh báo</p>
@@ -182,8 +182,8 @@ export function AlertsClient() {
             Danh sách cảnh báo
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+        <CardContent className="space-y-2.5">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <Select value={level} onChange={(event) => setLevel(event.target.value)} aria-label="Lọc theo mức độ">
               <option value="">Tất cả mức độ</option>
               <option value="critical">Critical</option>
@@ -261,7 +261,7 @@ export function AlertsClient() {
               {items.map((alert) => (
                 <div
                   key={alert.id}
-                  className="flex flex-col gap-3 rounded-[12px] border border-[rgba(17,17,17,.12)] border-l-[3px] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
+                  className="flex flex-col gap-2.5 rounded-[12px] border border-[rgba(17,17,17,.12)] border-l-[3px] bg-white p-3.5 sm:flex-row sm:items-center sm:justify-between"
                   style={{ borderLeftColor: levelBorder(alert.level) }}
                 >
                   <div className="min-w-0">

@@ -212,3 +212,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Fix: SemiCircularGauge không còn đè chữ %/nhãn lên kim
 - [x] Fix: Smart Pool chỉ 1 hồ bơi (bỏ chọn hồ nhỏ/lớn, 1 ngưỡng 120cm, gọn bảng lịch sử)
 - [x] Fix UI: thu gọn khoảng cách toàn trang + đưa LCD/OLED/TFT lên đầu trang (Parking/Pool/Garden)
+- [x] Đợt I: compact density toàn module theo PROMPT_TOI_UU_BO_CUC_CARD.md + OLED pool max 340px

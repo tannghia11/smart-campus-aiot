@@ -272,7 +272,7 @@ export function ClassroomClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -280,7 +280,7 @@ export function ClassroomClient() {
               OLED {text(state.room_name)} • {state.node_id}
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             <OledPanel
               title={`OLED ${text(state.room_name)} · ${state.node_id ?? 'classroom_a101'}`}
               lines={[
@@ -315,8 +315,8 @@ export function ClassroomClient() {
               Cảm biến & thiết bị
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
-            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+          <CardContent className="space-y-2.5">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
               <div className={`rounded-[12px] border p-3.5 ${hasPerson ? 'border-[#111111] bg-[#111111]/5' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'}`}>
                 <p className="metric-label flex items-center gap-1.5">
                   <UserCheck className="h-3.5 w-3.5 text-[#111111]" />
@@ -394,7 +394,7 @@ export function ClassroomClient() {
         </Card>
       </div>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <BookOpen className="h-4 w-4 text-[#4A4638]" />
@@ -402,7 +402,7 @@ export function ClassroomClient() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3">
             <div className="space-y-1.5">
               <Label htmlFor="class-subject">Môn học</Label>
               <Input id="class-subject" value={effectiveSubject} onChange={(event) => setSubject(event.target.value)} disabled={!canControl} />
@@ -416,7 +416,7 @@ export function ClassroomClient() {
               <Input id="class-students" value={effectiveStudents} onChange={(event) => setStudents(event.target.value)} disabled={!canControl} />
             </div>
           </div>
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          <div className="mt-2.5 flex flex-wrap items-center gap-2">
             <Button
               size="sm"
               disabled={!canControl || busy !== null}
@@ -447,14 +447,14 @@ export function ClassroomClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sticker name="robot" size={22} />
             Trợ lý giọng nói trên web
           </CardTitle>
         </CardHeader>
-        <CardContent className="space-y-3 text-sm">
+        <CardContent className="space-y-2.5 text-sm">
           <div className="flex flex-wrap gap-2">
             <Badge tone={text(state.node_status).toLowerCase() === 'online' ? 'green' : 'red'}>
               Node: {text(state.node_status)}

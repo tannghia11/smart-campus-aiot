@@ -100,7 +100,7 @@ export function IoTDevicesClient() {
         }
       />
 
-      <div className="mb-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -108,7 +108,7 @@ export function IoTDevicesClient() {
               Tổng quan thiết bị
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex items-center justify-between gap-2.5">
             <RadialGauge
               value={items.length ? (onlineCount / items.length) * 100 : 0}
               size={112}
@@ -158,7 +158,7 @@ export function IoTDevicesClient() {
       </div>
 
       <Card>
-        <CardHeader className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+        <CardHeader className="flex flex-col gap-2.5 sm:flex-row sm:items-center sm:justify-between">
           <CardTitle className="flex items-center gap-2">
             <Cpu className="h-4 w-4 text-[#111111]" />
             Device Registry
@@ -188,7 +188,7 @@ export function IoTDevicesClient() {
           </div>
         </CardHeader>
         <CardContent>
-          <div className="mb-3 flex flex-wrap gap-1.5">
+          <div className="mb-2.5 flex flex-wrap gap-1.5">
             {GROUP_ORDER.map((g) => (
               <button
                 key={g}
@@ -265,7 +265,7 @@ export function IoTDevicesClient() {
             onClick={() => setSelected(null)}
           />
           <aside className="relative z-10 h-full w-full max-w-md overflow-y-auto border-l border-[rgba(17,17,17,.14)] bg-white p-5 shadow-xl">
-            <div className="mb-3 flex items-start justify-between gap-3">
+            <div className="mb-2.5 flex items-start justify-between gap-2.5">
               <div>
                 <p className="metric-label">Thiết bị</p>
                 <h2 className="mt-1 text-lg font-extrabold text-[#111111]">{selected.name || selected.node_id}</h2>
@@ -276,7 +276,7 @@ export function IoTDevicesClient() {
               </Button>
             </div>
 
-            <div className="mb-3 flex flex-wrap gap-2">
+            <div className="mb-2.5 flex flex-wrap gap-2">
               <Badge tone={selected.status.toLowerCase() === 'online' ? 'green' : 'red'} dot>
                 {selected.status}
               </Badge>
@@ -294,14 +294,14 @@ export function IoTDevicesClient() {
                 ['Free heap', formatBytes(selected.free_heap)],
                 ['Last seen', selected.last_seen ? `${formatDate(selected.last_seen)} (${formatAgo(selected.last_seen)})` : 'chưa từng kết nối'],
               ].map(([label, value]) => (
-                <div key={label} className="flex items-start justify-between gap-3 border-b border-[rgba(17,17,17,.08)] pb-2">
+                <div key={label} className="flex items-start justify-between gap-2.5 border-b border-[rgba(17,17,17,.08)] pb-2">
                   <dt className="shrink-0 text-[#6B6455]">{label}</dt>
                   <dd className="text-right font-semibold text-[#111111] break-all">{value}</dd>
                 </div>
               ))}
             </dl>
 
-            <p className="mt-3 text-[11px] text-[#6B6455]">
+            <p className="mt-2.5 text-[11px] text-[#6B6455]">
               Thông tin hiển thị từ API <code>/api/nodes</code> hiện có. Không tạo API hay dữ liệu mới.
             </p>
           </aside>

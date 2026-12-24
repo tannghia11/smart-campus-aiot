@@ -142,7 +142,7 @@ export function ParkingClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="mb-3 grid grid-cols-1 gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -150,7 +150,7 @@ export function ParkingClient() {
               Xe trong bãi / sức chứa
             </CardTitle>
           </CardHeader>
-          <CardContent className="flex items-center justify-between gap-3">
+          <CardContent className="flex items-center justify-between gap-2.5">
             <RadialGauge
               value={summary.capacity ? (summary.inside_now / summary.capacity) * 100 : 0}
               size={116}
@@ -237,8 +237,8 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <Card className="mb-3">
-        <CardContent className="space-y-3 pt-5">
+      <Card className="mb-2.5">
+        <CardContent className="space-y-2.5 pt-5">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <p className="text-[13px] font-extrabold text-[#111111]">Tỷ lệ sử dụng bãi xe</p>
             <p className="text-sm font-extrabold tabular-nums" style={{ color: occupancy >= 90 ? '#8A2B1B' : '#0F6E6E' }}>
@@ -258,7 +258,7 @@ export function ParkingClient() {
         </CardContent>
       </Card>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -318,7 +318,7 @@ export function ParkingClient() {
       </div>
 
       {/* ---------- 2 NODE BÃI XE: parking-01 (giữ xe RFID) + parking-02 (báo cháy/khí) ---------- */}
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -329,7 +329,7 @@ export function ParkingClient() {
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             {([
               {
                 id: 'parking-01',
@@ -385,7 +385,7 @@ export function ParkingClient() {
               Cảnh báo cháy &amp; khí — parking-02
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             {(() => {
               const fire = summary.fire;
               const isAlarm = fire?.status === 'alarm';
@@ -393,7 +393,7 @@ export function ParkingClient() {
               return (
                 <>
                   <div
-                    className={`flex items-center gap-3 rounded-[12px] border p-4 ${
+                    className={`flex items-center gap-2.5 rounded-[12px] border p-4 ${
                       isAlarm
                         ? 'border-[#8A2B1B] bg-[#8A2B1B]/10'
                         : isSafe
@@ -431,7 +431,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -442,7 +442,7 @@ export function ParkingClient() {
               </span>
             </CardTitle>
           </CardHeader>
-          <CardContent className="space-y-3">
+          <CardContent className="space-y-2.5">
             {(summary.nodes ?? []).find((n) => n.node_id === 'parking-01')?.status !== 'online' && (
               <p className="rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2 text-[11px] font-semibold text-[#8A2B1B]">
                 parking-01 đang ngoại tuyến — lệnh barie có thể không tới được thiết bị.
@@ -497,7 +497,7 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 xl:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
@@ -567,8 +567,8 @@ export function ParkingClient() {
         </Card>
       </div>
 
-      <Card className="mt-3">
-        <CardHeader className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <Card className="mt-2.5">
+        <CardHeader className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
           <CardTitle className="flex items-center gap-2">
             <Sticker name="chart" size={20} />
             Lịch sử xe ra vào
@@ -666,7 +666,7 @@ export function ParkingClient() {
                   </tbody>
                 </table>
               </div>
-              <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#6B6455]">
+              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#6B6455]">
                 <span>
                   Hiển thị {formatValue(pageLogs.length)} / {formatValue(filteredLogs.length)} bản ghi (tối đa 100 bản ghi gần nhất)
                 </span>
@@ -685,7 +685,7 @@ export function ParkingClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <SectionTitle>Danh sách người dùng nhanh</SectionTitle>
         </CardHeader>

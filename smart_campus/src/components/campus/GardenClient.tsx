@@ -140,7 +140,7 @@ export function GardenClient() {
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
 
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <Card>
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
@@ -220,7 +220,7 @@ export function GardenClient() {
         </Card>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 lg:grid-cols-3">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-3">
         <Card className="lg:col-span-2">
           <CardHeader>
             <CardTitle className="flex flex-wrap items-center gap-2">
@@ -266,7 +266,7 @@ export function GardenClient() {
                 {irDetected === null ? 'Chưa có dữ liệu' : irDetected ? 'Có người' : 'Không có'}
               </Badge>
             </div>
-            <p className={`mt-3 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#6B6455]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
+            <p className={`mt-2.5 text-[26px] font-extrabold tracking-tight ${irDetected === null ? 'text-[#6B6455]' : irDetected ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
               {irDetected === null ? '--' : irDetected ? 'CÓ NGƯỜI' : 'KHÔNG CÓ'}
             </p>
             <p className="mt-1 text-xs text-slate-500 dark:text-slate-400">
@@ -277,12 +277,12 @@ export function GardenClient() {
         </Card>
       </div>
 
-      <div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
         <PumpIndicator on={isPumpOn} hint={`Chế độ ${zone?.mode ?? 'N/A'} · ngưỡng ${effectiveThreshold}%`} />
         <FanIndicator on={isFanOn} hint={latest?.fan_state ? `Chế độ quạt: ${fanReason}` : 'Chưa có dữ liệu quạt'} />
       </div>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Sticker name="robot" size={22} />
@@ -290,7 +290,7 @@ export function GardenClient() {
           </CardTitle>
         </CardHeader>
         <CardContent>
-          <div className="mb-3 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-white p-3">
+          <div className="mb-2.5 rounded-[12px] border border-[rgba(17,17,17,.10)] bg-white p-3">
             <p className="mb-2 text-[10.5px] font-extrabold uppercase tracking-[0.1em] text-[#6B6455]">
               Automation Flow (logic hiện có)
             </p>
@@ -304,7 +304,7 @@ export function GardenClient() {
               ]}
             />
           </div>
-          <div className="grid grid-cols-1 gap-3 md:grid-cols-3">
+          <div className="grid grid-cols-1 gap-2.5 md:grid-cols-3">
             {[
               {
                 title: 'Đất khô → bật bơm',
@@ -360,14 +360,14 @@ export function GardenClient() {
               </div>
             ))}
           </div>
-          <p className="mt-3 text-[11px] text-[#6B6455]">
+          <p className="mt-2.5 text-[11px] text-[#6B6455]">
             Thời lượng bơm tối đa {settings.garden_pump_max_seconds}s · cooldown {settings.garden_pump_cooldown}s.
             Hiển thị điều kiện theo ngưỡng backend; quyết định thực tế do backend + firmware thực thi.
           </p>
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle>Lịch sử cảm biến 24 giờ</CardTitle>
         </CardHeader>
@@ -392,7 +392,7 @@ export function GardenClient() {
         </CardContent>
       </Card>
 
-      <Card className="mt-3">
+      <Card className="mt-2.5">
         <CardHeader>
           <CardTitle className="flex items-center gap-2">
             <Droplets className="h-4 w-4 text-[#111111]" />
@@ -403,7 +403,7 @@ export function GardenClient() {
           {!zone ? (
             <EmptyState title="Chưa có khu vườn" description="Chưa tìm thấy node garden-01 trong hệ thống." />
           ) : (
-            <div className="space-y-3">
+            <div className="space-y-2.5">
               <div className="flex flex-wrap items-center gap-2">
                 <Badge tone={isAuto ? 'indigo' : 'amber'} dot>{isAuto ? 'Chế độ Auto' : 'Chế độ Manual'}</Badge>
                 <Badge tone={isPumpOn ? 'green' : 'slate'} dot>Máy bơm: {isPumpOn ? 'BẬT' : 'TẮT'}</Badge>
