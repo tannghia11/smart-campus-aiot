@@ -216,3 +216,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đợt J: audit 14 module (docs/COMPACT_UI_AUDIT.md) + bỏ card trùng Dashboard/Parking/Pool/Devices, OLED pool gọn 3 dòng
 - [x] Đợt K (writing-block 2): bỏ Truy cập nhanh trùng, System Overview có updated time, Garden AreaChart gradient
 - [x] QA: Pool OLED chuyển vào cột phải, hết khoảng trống hàng riêng
+- [x] Feature: đăng ký tài khoản có xác nhận email OTP 6 số (bảng email_verifications, verify/resend, UI nhập mã, dev_code khi chưa có SMTP)

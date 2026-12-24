@@ -5,6 +5,28 @@
 
 ---
 
+## [2026-12-24] - Xac nhan email khi dang ky (OTP 6 so)
+
+### [Backend]
+- Bang moi `email_verifications` (email, code_hash sha256, expires_at, attempts, consumed) —
+  tu tao qua `Base.metadata.create_all` khi backend khoi dong.
+- `api/auth.py`: register tao account status `pending` + OTP 6 so (TTL 10 phut, toi da 5 lan thu),
+  tra `{verification_required, email, email_sent, dev_code?}` (khong tra token khi chua xac nhan).
+  Them `POST /api/auth/verify` (kich hoat + tra JWT) va `POST /api/auth/resend`.
+  Login account pending -> 403 kem thong bao chua xac nhan.
+- `email_otp.py`: gui OTP qua SMTP (env SMTP_HOST/PORT/USER/PASS/FROM/TLS, OTP_TTL_MINUTES).
+  Chua cau hinh SMTP -> tra `dev_code` trong response de test va hien thi tren UI.
+- `.env.example`: bo sung cac bien SMTP.
+
+### [Frontend]
+- AuthProvider: `register` tra ket qua xac thuc, them `verifyEmail`, `resendOtp`.
+- UnifiedAuth RegisterPanel: 2 buoc — form dang ky -> nhap OTP 6 so (o giua man hinh, chi nhan so),
+  nut Xac nhan, Gui lai ma, Quay lai; hien ma demo neu chua co SMTP.
+- api.ts: giu nguyen message detail tu backend cho loi 401/403 thay vi ghi de chung chung.
+- `tsc --noEmit` + `npm run build` OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - QA fix: Pool OLED vao cot phai, het khoang trong
 
 - Chuyen card OLED tu hang rieng (max-w 340) vao cot phai Remote Control Panel (tren Sensor Monitoring)

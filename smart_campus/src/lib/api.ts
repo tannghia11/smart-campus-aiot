@@ -72,12 +72,15 @@ async function request<T>(
 
   if (!response.ok) {
     let message = `Yêu cầu thất bại (${response.status}).`;
+    let hasDetail = false;
     try {
       const payload: unknown = await response.json();
       if (payload && typeof payload === 'object') {
         const detail = (payload as { detail?: unknown }).detail;
-        if (typeof detail === 'string') message = detail;
-        else if (Array.isArray(detail)) {
+        if (typeof detail === 'string') {
+          message = detail;
+          hasDetail = true;
+        } else if (Array.isArray(detail)) {
           message = detail
             .map((item) => (item && typeof item === 'object' ? String((item as { msg?: unknown }).msg ?? '') : String(item)))
             .filter(Boolean)
@@ -87,8 +90,8 @@ async function request<T>(
     } catch {
       // keep the status-based fallback message
     }
-    if (response.status === 401) message = 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.';
-    if (response.status === 403) message = 'Bạn không có quyền thực hiện thao tác này.';
+    if (!hasDetail && response.status === 401) message = 'Phiên đăng nhập hết hạn. Vui lòng đăng nhập lại.';
+    if (!hasDetail && response.status === 403) message = 'Bạn không có quyền thực hiện thao tác này.';
     throw new ApiError(message, response.status);
   }
 

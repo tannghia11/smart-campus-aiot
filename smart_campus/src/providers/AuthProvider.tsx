@@ -2,7 +2,7 @@
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 import { api, clearToken, getToken, setToken, toErrorMessage, USER_STORAGE_KEY } from '@/lib/api';
-import type { AuthResponse, CampusUser } from '@/types/campus';
+import type { AuthResponse, CampusUser, RegisterResponse } from '@/types/campus';
 
 interface AuthContextValue {
   user: CampusUser | null;
@@ -10,7 +10,9 @@ interface AuthContextValue {
   ready: boolean;
   canControl: boolean;
   login: (email: string, password: string) => Promise<void>;
-  register: (fullName: string, email: string, password: string) => Promise<void>;
+  register: (fullName: string, email: string, password: string) => Promise<RegisterResponse>;
+  verifyEmail: (email: string, code: string) => Promise<AuthResponse>;
+  resendOtp: (email: string) => Promise<RegisterResponse>;
   logout: () => void;
 }
 
@@ -75,20 +77,44 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   );
 
   const register = useCallback(
-    async (fullName: string, email: string, password: string) => {
+    async (fullName: string, email: string, password: string): Promise<RegisterResponse> => {
       try {
-        const response = await api.post<AuthResponse>('/api/auth/register', {
+        const response = await api.post<RegisterResponse>('/api/auth/register', {
           full_name: fullName,
           email,
           password,
         });
-        persistSession(response);
+        if (response.access_token && response.user) {
+          persistSession(response as AuthResponse);
+        }
+        return response;
       } catch (error) {
         throw new Error(toErrorMessage(error));
       }
     },
     [persistSession]
   );
+
+  const verifyEmail = useCallback(
+    async (email: string, code: string): Promise<AuthResponse> => {
+      try {
+        const response = await api.post<AuthResponse>('/api/auth/verify', { email, code });
+        persistSession(response);
+        return response;
+      } catch (error) {
+        throw new Error(toErrorMessage(error));
+      }
+    },
+    [persistSession]
+  );
+
+  const resendOtp = useCallback(async (email: string): Promise<RegisterResponse> => {
+    try {
+      return await api.post<RegisterResponse>('/api/auth/resend', { email });
+    } catch (error) {
+      throw new Error(toErrorMessage(error));
+    }
+  }, []);
 
   const logout = useCallback(() => {
     clearToken();
@@ -104,9 +130,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       canControl: user?.role === 'admin' || user?.role === 'staff',
       login,
       register,
+      verifyEmail,
+      resendOtp,
       logout,
     }),
-    [user, token, ready, login, register, logout]
+    [user, token, ready, login, register, verifyEmail, resendOtp, logout]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

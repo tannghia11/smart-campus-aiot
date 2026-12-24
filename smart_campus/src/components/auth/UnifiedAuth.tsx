@@ -143,9 +143,15 @@ function LoginPanel({ urlError, onSuccess }: { urlError: string | null; onSucces
 }
 
 function RegisterPanel({ onSuccess }: { onSuccess: () => void }) {
-  const { register: registerAccount } = useAuth();
+  const { register: registerAccount, verifyEmail, resendOtp } = useAuth();
   const [serverError, setServerError] = useState<string | null>(null);
   const [successMessage, setSuccessMessage] = useState<string | null>(null);
+  const [step, setStep] = useState<'form' | 'otp'>('form');
+  const [regEmail, setRegEmail] = useState('');
+  const [otp, setOtp] = useState('');
+  const [devCode, setDevCode] = useState<string | null>(null);
+  const [emailSent, setEmailSent] = useState(false);
+  const [busy, setBusy] = useState(false);
   const {
     register,
     handleSubmit,
@@ -156,13 +162,115 @@ function RegisterPanel({ onSuccess }: { onSuccess: () => void }) {
     setServerError(null);
     setSuccessMessage(null);
     try {
-      await registerAccount(values.fullName, values.email, values.password);
-      setSuccessMessage('Đã tạo tài khoản sinh viên. Chào mừng đến với Smart Campus AIoT OS!');
-      onSuccess();
+      const result = await registerAccount(values.fullName, values.email, values.password);
+      if (result.verification_required) {
+        setRegEmail(result.email || values.email);
+        setDevCode(result.dev_code ?? null);
+        setEmailSent(Boolean(result.email_sent));
+        setOtp('');
+        setStep('otp');
+        setSuccessMessage(result.message || 'Nhập mã OTP 6 số đã gửi tới email để kích hoạt tài khoản.');
+      } else {
+        setSuccessMessage('Đã tạo tài khoản sinh viên. Chào mừng đến với Smart Campus AIoT OS!');
+        onSuccess();
+      }
     } catch (error) {
       setServerError(error instanceof Error ? error.message : 'Không thể tạo tài khoản.');
     }
   };
+
+  const handleVerify = async () => {
+    setServerError(null);
+    if (!/^\d{6}$/.test(otp.trim())) {
+      setServerError('Vui lòng nhập đúng 6 chữ số.');
+      return;
+    }
+    setBusy(true);
+    try {
+      await verifyEmail(regEmail, otp.trim());
+      setSuccessMessage('Xác nhận email thành công! Đang đăng nhập…');
+      onSuccess();
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : 'Không thể xác nhận mã.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const handleResend = async () => {
+    setServerError(null);
+    setBusy(true);
+    try {
+      const result = await resendOtp(regEmail);
+      setDevCode(result.dev_code ?? null);
+      setEmailSent(Boolean(result.email_sent));
+      setSuccessMessage(result.message || 'Đã gửi lại mã OTP mới.');
+    } catch (error) {
+      setServerError(error instanceof Error ? error.message : 'Không thể gửi lại mã.');
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  if (step === 'otp') {
+    return (
+      <>
+        {serverError && <ErrorBanner message={serverError} />}
+        {successMessage && (
+          <div className="mb-4 flex items-start gap-2 rounded-lg border border-[#111111]/40 bg-[#111111]/10 p-3 text-sm text-[#111111]">
+            <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{successMessage}</span>
+          </div>
+        )}
+        <div className="space-y-3">
+          <p className="text-sm font-semibold text-[#4A4638]">
+            Mã xác nhận đã gửi tới <span className="font-extrabold text-[#111111]">{regEmail}</span>.
+            {emailSent ? ' Kiểm tra hộp thư (cả thư rác) và nhập mã 6 số.' : ' Chưa cấu hình SMTP — dùng mã demo bên dưới.'}
+          </p>
+          {devCode && (
+            <div className="rounded-lg border border-dashed border-[#0F6E6E]/50 bg-[#E4F1EF] px-3 py-2 text-center text-sm font-extrabold text-[#0F6E6E]">
+              Mã demo: <span className="font-mono text-lg tracking-[0.2em]">{devCode}</span>
+            </div>
+          )}
+          <div>
+            <Label htmlFor="register-otp">Mã xác nhận (6 số)</Label>
+            <Input
+              id="register-otp"
+              inputMode="numeric"
+              autoComplete="one-time-code"
+              maxLength={6}
+              placeholder="123456"
+              className="mt-1.5 font-mono text-center text-lg tracking-[0.35em]"
+              value={otp}
+              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
+            />
+          </div>
+          <Button type="button" disabled={busy || otp.trim().length !== 6} className="w-full" onClick={() => void handleVerify()}>
+            {busy && <Loader2 className="h-4 w-4 animate-spin" />}
+            Xác nhận email
+          </Button>
+          <div className="flex items-center justify-between gap-2 text-xs">
+            <button type="button" className="font-bold text-[#4A4638] underline disabled:opacity-50" disabled={busy} onClick={() => void handleResend()}>
+              Gửi lại mã
+            </button>
+            <button
+              type="button"
+              className="font-bold text-[#4A4638] underline disabled:opacity-50"
+              disabled={busy}
+              onClick={() => {
+                setStep('form');
+                setServerError(null);
+                setSuccessMessage(null);
+                setDevCode(null);
+              }}
+            >
+              Quay lại đăng ký
+            </button>
+          </div>
+        </div>
+      </>
+    );
+  }
 
   return (
     <>
@@ -193,6 +301,9 @@ function RegisterPanel({ onSuccess }: { onSuccess: () => void }) {
           {isSubmitting && <Loader2 className="h-4 w-4 animate-spin" />}
           Tạo tài khoản
         </Button>
+        <p className="text-center text-[11.5px] font-semibold text-[#6B6455]">
+          Tài khoản mới cần xác nhận mã OTP gửi qua email trước khi đăng nhập.
+        </p>
       </form>
     </>
   );

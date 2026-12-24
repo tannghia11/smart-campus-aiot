@@ -14,6 +14,17 @@ export interface AuthResponse {
   user: CampusUser;
 }
 
+export interface RegisterResponse {
+  verification_required: boolean;
+  email: string;
+  email_sent?: boolean;
+  dev_code?: string;
+  message?: string;
+  access_token?: string;
+  user?: CampusUser;
+  token_type?: string;
+}
+
 export interface MqttStatus {
   connected: boolean;
   broker: string;
