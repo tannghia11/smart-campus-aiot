@@ -21,7 +21,10 @@ import {
 } from '@/components/campus/shared';
 import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
 import { api, toErrorMessage } from '@/lib/api';
+import { Sticker } from '@/components/shared/Sticker';
 import type { CampusNode, NodesResponse } from '@/types/campus';
+import { RadialGauge } from '@/components/viz/Gauge';
+import { DonutChart, TopologyDiagram } from '@/components/viz/Panels';
 
 const GROUP_LABEL: Record<string, string> = {
   master: 'Gateway',
@@ -97,19 +100,61 @@ export function IoTDevicesClient() {
         }
       />
 
-      <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-3">
-        <div className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
-          <p className="metric-label">Tổng thiết bị</p>
-          <p className="metric-value mt-1.5">{formatValue(items.length)}</p>
-        </div>
-        <div className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
-          <p className="metric-label">Đang trực tuyến</p>
-          <p className="metric-value mt-1.5 text-[#1F7A4D]">{formatValue(onlineCount)}</p>
-        </div>
-        <div className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
-          <p className="metric-label">Ngoại tuyến</p>
-          <p className="metric-value mt-1.5 text-[#8A2B1B]">{formatValue(items.length - onlineCount)}</p>
-        </div>
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-3">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="cpu" size={20} />
+              Tổng quan thiết bị
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="flex items-center justify-between gap-4">
+            <RadialGauge
+              value={items.length ? (onlineCount / items.length) * 100 : 0}
+              size={112}
+              label="Tỉ lệ online"
+            />
+            <div className="space-y-1 text-[12px]">
+              <p className="font-bold text-[#111111]">Tổng: {formatValue(items.length)} node</p>
+              <p className="font-bold text-[#1F7A4D]">Trực tuyến: {formatValue(onlineCount)}</p>
+              <p className="font-bold text-[#8A2B1B]">Ngoại tuyến: {formatValue(items.length - onlineCount)}</p>
+            </div>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="chart" size={20} />
+              Phân bố theo nhóm
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DonutChart
+              data={[
+                { label: 'Online', value: onlineCount, color: '#1F7A4D' },
+                { label: 'Offline', value: items.length - onlineCount, color: '#8A2B1B' },
+              ]}
+              centerLabel="node"
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="wifi" size={20} />
+              Sơ đồ kết nối
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TopologyDiagram
+              nodes={{ online: onlineCount, total: items.length }}
+              mqttOnline={onlineCount > 0}
+              dbOk
+              wsOk
+              gatewayOnline={items.find((n) => n.node_id === 'master')?.status.toLowerCase() === 'online'}
+            />
+          </CardContent>
+        </Card>
       </div>
 
       <Card>

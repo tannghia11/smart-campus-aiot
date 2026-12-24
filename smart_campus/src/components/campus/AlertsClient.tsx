@@ -23,6 +23,7 @@ import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
 import { useAuth } from '@/providers/AuthProvider';
 import type { AlertsResponse } from '@/types/campus';
+import { DonutChart, Sparkline } from '@/components/viz/Panels';
 
 function levelTone(level: string) {
   if (level.toLowerCase() === 'critical') return 'red' as const;
@@ -114,6 +115,64 @@ export function AlertsClient() {
             </div>
           </div>
         ))}
+      </div>
+
+      <div className="mb-4 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="chart" size={20} />
+              Phân bố cảnh báo theo mức độ (trang hiện tại)
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {items.length === 0 ? (
+              <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu cảnh báo.</p>
+            ) : (
+              <DonutChart
+                centerLabel="cảnh báo"
+                data={[
+                  { label: 'Critical', value: items.filter((a) => a.level.toLowerCase() === 'critical').length, color: '#8A2B1B' },
+                  { label: 'Warning', value: items.filter((a) => a.level.toLowerCase() === 'warning').length, color: '#B7791F' },
+                  { label: 'Info', value: items.filter((a) => !['critical', 'warning'].includes(a.level.toLowerCase())).length, color: '#0F6E6E' },
+                ]}
+              />
+            )}
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2 text-[13px]">
+              <Sticker name="bell" size={20} />
+              Xu hướng cảnh báo 12 giờ
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            {(() => {
+              const buckets: number[] = [];
+              const now = Date.now();
+              for (let i = 11; i >= 0; i -= 1) {
+                const start = now - (i + 1) * 3600_000;
+                const end = now - i * 3600_000;
+                buckets.push(
+                  items.filter((a) => {
+                    const t = new Date(a.created_at).getTime();
+                    return !Number.isNaN(t) && t >= start && t < end;
+                  }).length
+                );
+              }
+              return (
+                <div className="flex items-center justify-between gap-4">
+                  <Sparkline values={buckets} width={260} height={54} color="#0F6E6E" />
+                  <div className="text-[11px] text-[#6B6455]">
+                    <p>12h gần nhất: {buckets.reduce((a, b) => a + b, 0)} cảnh báo</p>
+                    <p>Tổng chưa xác nhận: {formatValue(counts.unacknowledged)}</p>
+                  </div>
+                </div>
+              );
+            })()}
+          </CardContent>
+        </Card>
       </div>
 
       <Card>

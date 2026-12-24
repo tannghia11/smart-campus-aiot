@@ -13,6 +13,8 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { AutomationFlow } from '@/components/viz/Panels';
+import { Sticker } from '@/components/shared/Sticker';
 import type { CampusSettings, GardenSummary, ParkingSummary } from '@/types/campus';
 
 interface RulesData {
@@ -118,6 +120,26 @@ export function AutomationRulesClient() {
         backend (<code>rules.py</code>) và firmware ESP32 quyết định; giao diện không can thiệp logic điều khiển, an
         toàn vẫn ưu tiên ở firmware.
       </div>
+
+      <Card className="mb-4">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="gear" size={20} />
+            Rule Flow tổng quát
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          <AutomationFlow
+            steps={[
+              { label: 'INPUT', detail: 'Telemetry cảm biến', state: 'done' },
+              { label: 'CONDITION', detail: 'Ngưỡng / thời gian', state: 'done' },
+              { label: 'DECISION', detail: 'Backend rule / firmware', state: 'active' },
+              { label: 'ACTION', detail: 'Bơm · Quạt · Barie · Còi', state: 'idle' },
+              { label: 'DEVICE STATUS', detail: 'Cập nhật trạng thái thật', state: 'idle' },
+            ]}
+          />
+        </CardContent>
+      </Card>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">
         <RuleCard

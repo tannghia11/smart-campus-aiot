@@ -26,6 +26,8 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
+import { RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
+import { VerticalWaterTank } from '@/components/viz/Tank';
 import type {
   ClassroomListResponse,
   ClassroomState,
@@ -179,17 +181,42 @@ export function LiveTelemetryClient() {
 
       {node === 'garden-01' && (
         <>
-          <div className="mb-4 grid grid-cols-2 gap-4 lg:grid-cols-4">
-            {GARDEN_METRICS.map((m) => (
-              <div key={m.key} className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
-                <p className="metric-label">{m.label}</p>
-                <p className="metric-value mt-1.5" style={{ color: m.key === metric ? m.color : '#111111' }}>
-                  {latestGarden && latestGarden[m.key] !== null && latestGarden[m.key] !== undefined
-                    ? `${formatValue(latestGarden[m.key], 1)}${m.unit === '%' ? '%' : ` ${m.unit}`}`
-                    : 'N/A'}
-                </p>
-              </div>
-            ))}
+          <div className="mb-4 grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Độ ẩm đất</CardTitle></CardHeader>
+              <CardContent className="flex justify-center">
+                <SemiCircularGauge value={latestGarden?.soil_moisture ?? null} min={0} max={100} unit="%" decimals={1} label="Soil Moisture" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Nhiệt độ</CardTitle></CardHeader>
+              <CardContent className="flex justify-center">
+                <ThermometerGauge value={latestGarden?.temperature ?? null} min={0} max={50} unit="°C" label="Temperature" />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Độ ẩm không khí</CardTitle></CardHeader>
+              <CardContent className="flex justify-center">
+                <RadialGauge
+                  value={latestGarden?.humidity ?? 0}
+                  min={0}
+                  max={100}
+                  size={126}
+                  showValue={latestGarden?.humidity !== null && latestGarden?.humidity !== undefined}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Mực nước bồn</CardTitle></CardHeader>
+              <CardContent className="flex justify-center">
+                <VerticalWaterTank
+                  level={latestGarden?.water_level ?? null}
+                  valueText={latestGarden?.water_level != null ? `${formatValue(latestGarden.water_level, 1)}%` : undefined}
+                  label="Water Level"
+                  height={160}
+                />
+              </CardContent>
+            </Card>
           </div>
 
           <Card>

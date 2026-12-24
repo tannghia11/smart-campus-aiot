@@ -204,3 +204,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 
 - [x] Đợt D (Parking + LCD/OLED): Parking gauges/donut/bar/timeline + sticker node; LcdPanel Garden, OledPanel Classroom (chi tiết: docs/PROGRESS_INDUSTRIAL_REDESIGN.md)
 - [x] Parking: thêm card LCD 20×4 (parking-01) + TFT ILI9341 (parking-02) preview từ dữ liệu thật
+- [x] Đợt D (tiếp): Devices overview + Telemetry gauges + Network topology/donut + Rules flow + Alerts donut/sparkline

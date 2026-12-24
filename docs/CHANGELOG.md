@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Industrial redesign Dot D (tiep): Devices/Telemetry/Network/Rules/Alerts
+
+- Device Registry: RadialGauge online + DonutChart + TopologyDiagram.
+- Live Telemetry: SemiCircularGauge (độ ẩm đất), ThermometerGauge, RadialGauge (độ ẩm KK),
+  VerticalWaterTank (mực nước) cho snapshot Garden.
+- MQTT & Network: TopologyDiagram + DonutChart online/offline.
+- Automation Rules: card Rule Flow tổng quát (AutomationFlow 5 bước).
+- Alert Center: DonutChart theo mức độ + Sparkline xu hướng 12 giờ.
+- Giu nguyen toan bo API/handler/filter/CSV/loc/tim kiem; tsc + build OK.
+
+---
+
 ## [2026-12-24] - Parking displays: LCD 20x4 (parking-01) + TFT ILI9341 (parking-02)
 
 - `viz/Displays.tsx`: Lcd20x4Panel (20 cot x 4 dong) + TftPanel (ILI9341 320x240, doi mau theo

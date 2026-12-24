@@ -17,6 +17,8 @@ import {
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
 import type { NodesResponse, SystemStatus } from '@/types/campus';
+import { DonutChart, TopologyDiagram } from '@/components/viz/Panels';
+import { Sticker } from '@/components/shared/Sticker';
 
 type MqttExtra = SystemStatus['mqtt'] & {
   workers?: number;
@@ -123,6 +125,43 @@ export function NetworkMonitorClient() {
           </p>
           <p className="mt-1 text-[11px] text-[#6B6455]">{gateway ? formatAgo(gateway.last_seen) : 'Chưa có dữ liệu'}</p>
         </div>
+      </div>
+
+      <div className="mb-4 grid grid-cols-1 gap-4 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="wifi" size={20} />
+              Sơ đồ kết nối hệ thống
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TopologyDiagram
+              nodes={{ online, total: nodes.items.length }}
+              mqttOnline={mqtt.connected}
+              dbOk
+              wsOk={status.dashboards_connected > 0}
+              gatewayOnline={gateway?.status?.toLowerCase() === 'online'}
+            />
+          </CardContent>
+        </Card>
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="chart" size={20} />
+              Thiết bị trực tuyến / ngoại tuyến
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <DonutChart
+              data={[
+                { label: 'Online', value: online, color: '#1F7A4D' },
+                { label: 'Offline', value: nodes.items.length - online, color: '#8A2B1B' },
+              ]}
+              centerLabel="node"
+            />
+          </CardContent>
+        </Card>
       </div>
 
       <div className="grid grid-cols-1 gap-4 xl:grid-cols-2">

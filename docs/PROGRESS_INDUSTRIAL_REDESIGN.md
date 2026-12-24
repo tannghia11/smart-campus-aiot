@@ -12,7 +12,7 @@
 | A | Thư viện visualization SVG + hệ background/hero riêng từng module | ✅ Xong |
 | B | Dashboard (Radial/Semi Gauge, Donut, Topology, Timeline) + Parking | 🟡 Dashboard xong, Parking chờ đợt sau |
 | C | Pool (Vertical Water Tank, OLED, equipment animation, donut) + Garden (gauge/thermometer/tank/flow) | ✅ Xong |
-| D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | 🟡 Parking + LCD/OLED xong, còn lại chờ |
+| D | Classroom + Device Registry + Telemetry + Network + Rules + Alerts + Analytics | ✅ Gần xong (còn Analytics donut nhỏ) |
 | E | AI Assistant waveform + Admin/Settings + responsive QA + báo cáo ThingsBoard 3 repo | ⏳ Chờ |
 
 ---
@@ -144,3 +144,33 @@
   - Ghi rõ footnote là **preview từ dữ liệu API hiện có**, không giả là nội dung màn hình đọc trực tiếp.
 - Không thêm API, không đổi firmware/handler.
 - `tsc --noEmit` OK; `npm run build` OK.
+
+---
+
+## Đợt D (tiếp) — IoT Core / Monitoring visualization
+
+### Device Registry (`IoTDevicesClient.tsx`)
+- Thay 3 ô số đơn giản bằng 3 card visualization: `RadialGauge` tỉ lệ online + số liệu,
+  `DonutChart` online/offline, `TopologyDiagram` (Frontend → Backend → MQTT → Gateway → Nodes).
+- Giữ nguyên bảng, lọc nhóm/trạng thái, tìm kiếm, drawer chi tiết, event WS hiện có.
+
+### Live Telemetry (`LiveTelemetryClient.tsx`)
+- 4 card snapshot Garden chuyển thành visualization: `SemiCircularGauge` độ ẩm đất,
+  `ThermometerGauge` nhiệt độ, `RadialGauge` độ ẩm KK, `VerticalWaterTank` mực nước.
+- Giữ nguyên chọn node/key/khoảng thời gian, LineChart 1–72h, bảng bản ghi và các snapshot khác.
+
+### MQTT & Network (`NetworkMonitorClient.tsx`)
+- Thêm `TopologyDiagram` (trạng thái backend/MQTT/WS/gateway/nodes) và `DonutChart` online/offline.
+- Giữ nguyên bảng thông số MQTT, kết nối node, ghi chú ESP-NOW N/A.
+
+### Automation Rules (`AutomationRulesClient.tsx`)
+- Thêm card **Rule Flow tổng quát**: INPUT → CONDITION → DECISION → ACTION → DEVICE STATUS
+  bằng `AutomationFlow`; 6 rule card read-only giữ nguyên.
+
+### Alert Center (`AlertsClient.tsx`)
+- Thêm `DonutChart` phân bố theo mức độ (Critical/Warning/Info) và `Sparkline` xu hướng 12 giờ.
+- Giữ nguyên filter/ack/delete/CSV/realtime toast.
+
+### Kiểm thử
+- `tsc --noEmit` OK; `npm run build` OK.
+- Không đổi API/handler/MQTT/firmware.
