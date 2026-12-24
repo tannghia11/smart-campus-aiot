@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Fix Not Found: EmailVerification bi khai bao lap 4 lan
+
+- `backend/models.py` bi append lap class `EmailVerification` 4 lan -> SQLAlchemy bao
+  "Table 'email_verifications' is already defined" -> Render khong khoi dong duoc ban moi
+  -> cac route moi (xac nhan email, quan ly tai khoan) tra 404 Not Found.
+- Da xoa trung, chi con 1 class; da kiem chung live API `/api/auth/accounts` tra ve danh sach
+  (admin 200) va `/api/auth/verify` hoat dong.
+
+---
+
 ## [2026-12-24] - Module Quan ly tai khoan (chi admin) + xoa/khoa tai khoan
 
 ### [Backend] `api/auth.py`
