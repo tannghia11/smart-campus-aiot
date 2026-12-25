@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-24] - Pool_01: tich hop logic 3in-3out (E3F/E18/HC-SR04 + servo/relay/PWM PID) vao web
+
+- Thay `firmware/pool_01/pool_01.ino` bang ban gop: giu nguyen logic dieu khien 3in-3out
+  (PID + Feedforward + loc 3 tang HC-SR04 + hysteresis + setpoint 6-14cm + 4 nut + OLED + UDP Simulink),
+  them lai ha tang Smart Campus: WiFi tu config.local.h, EMQX TLS 8883, topic campus/pool/*,
+  control campus/control/pool-01 (gate/sprayer), ESP-NOW node (espnow_link), heartbeat 10s,
+  pool/entry khi E3F mo cua, pool/shower (kem distance/water/servo/PWM/setpoint), queue gui bu entry.
+- File tham chieu chuyen vao `firmware/pool_01/reference/*.txt` (tranh Arduino gop .ino trung).
+- Chan GPIO giu nguyen: E3F 4, E18 5, relay 6, servo 7, OLED 8/9, nut 10-13, TRIG 15, ECHO 16, PWM 17.
+- Khong doi backend/web.
+
+---
+
 ## [2026-12-24] - Garden: thu nho o Dieu khien may bom, sat ben phai
 
 - Luoi 3 cot: bieu do 24h chiem 2 cot (xl:col-span-2), Dieu khien may bom chiem 1 cot ben phai,
