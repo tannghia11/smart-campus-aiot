@@ -22,7 +22,8 @@ import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
 import { useVoiceRecognition } from '@/hooks/useVoiceRecognition';
 import { api, toErrorMessage } from '@/lib/api';
 import { Sticker } from '@/components/shared/Sticker';
-import { OledPanel } from '@/components/viz/Panels';
+import { BinarySensor, DoorIndicator, FanIndicator, LightIndicator, OledPanel } from '@/components/viz/Panels';
+import { LinearGauge, SemiCircularGauge } from '@/components/viz/Gauge';
 import { parseVoiceIntent, voiceAckReply, type VoiceAck, type VoiceIntent } from '@/lib/voice';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -317,31 +318,44 @@ export function ClassroomClient() {
           </CardHeader>
           <CardContent className="space-y-2.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
-              <div className={`rounded-[12px] border p-3.5 ${hasPerson ? 'border-[#111111] bg-[#111111]/5' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'}`}>
-                <p className="metric-label flex items-center gap-1.5">
-                  <UserCheck className="h-3.5 w-3.5 text-[#111111]" />
-                  Phát hiện có người
-                </p>
-                <p className={`mt-2 text-[19px] font-extrabold ${hasPerson ? 'text-[#111111]' : 'text-[#6B6455]'}`}>
-                  {hasPerson ? 'Có người' : 'Không'}
-                </p>
+              <div className="flex flex-col items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
+                <SemiCircularGauge
+                  value={state.air_quality == null ? null : Number(state.air_quality)}
+                  min={0}
+                  max={100}
+                  label="Không khí MQ135 (0–100)"
+                  size={140}
+                />
               </div>
-              <div className={`rounded-[12px] border p-3.5 ${hasFlame ? 'border-[#8A2B1B] bg-[#8A2B1B]/10' : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'}`}>
-                <p className="metric-label flex items-center gap-1.5">
-                  <Flame className="h-3.5 w-3.5 text-[#8A2B1B]" />
-                  Phát hiện cháy
-                </p>
-                <p className={`mt-2 text-[19px] font-extrabold ${hasFlame ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
-                  {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
-                </p>
+              <div className="flex flex-col justify-center gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
+                <LinearGauge
+                  label="Khoảng cách HC-SR04"
+                  value={state.distance_cm == null ? null : Number(state.distance_cm)}
+                  min={0}
+                  max={400}
+                  unit=" cm"
+                  color="#2563A8"
+                />
+                <BinarySensor
+                  label="Có người (PIR + HC-SR04)"
+                  detected={hasPerson}
+                  activeLabel="Có người"
+                  idleLabel="Không"
+                />
               </div>
-              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
-                <p className="metric-label">Chất lượng không khí</p>
-                <p className="metric-value mt-2 text-[22px]">{formatValue(state.air_quality, 0)}</p>
+              <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
+                <BinarySensor
+                  label="Cảm biến lửa"
+                  detected={hasFlame}
+                  activeLabel="CÓ CHÁY!"
+                  idleLabel="An toàn"
+                  tone="red"
+                />
               </div>
-              <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
-                <p className="metric-label">Khoảng cách trước cửa</p>
-                <p className="metric-value mt-2 text-[22px]">{formatValue(state.distance_cm, 0)} <span className="text-sm font-bold text-[#6B6455]">cm</span></p>
+              <div className="grid grid-cols-1 gap-2">
+                <LightIndicator on={isLightOn} hint="Đèn phòng A101" />
+                <FanIndicator on={isFanOn} hint="Quạt thông gió" />
+                <DoorIndicator open={isDoorOpen} hint="Cửa / servo MG996R" />
               </div>
             </div>
 

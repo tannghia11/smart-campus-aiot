@@ -144,6 +144,7 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
                 "light_level": _row.light_level,
                 "occupied": _row.occupied,
                 "available": _row.available,
+                **(_row.extras or {}),
                 "updated_at": iso(_row.updated_at),
             }
     except Exception:

@@ -310,6 +310,14 @@ def handle_parking_lcd(ctx: AppContext, db: Session, data: dict) -> None:
     row.light_level = str(data.get("mucSang") or "") or None
     row.occupied = data.get("occupied")
     row.available = data.get("available")
+    row.extras = {
+        "led_xanh": data.get("ledXanh"),
+        "led_do": data.get("ledDo"),
+        "coi": data.get("coi"),
+        "ir_vao": data.get("irVao"),
+        "ir_ra": data.get("irRa"),
+        "registered_cards": data.get("registeredCards"),
+    }
     db.commit()
 def _lcd_payload(data: dict) -> dict:
     return {
@@ -321,6 +329,12 @@ def _lcd_payload(data: dict) -> dict:
         "light_level": data.get("mucSang"),
         "occupied": data.get("occupied"),
         "available": data.get("available"),
+        "led_xanh": data.get("ledXanh"),
+        "led_do": data.get("ledDo"),
+        "coi": data.get("coi"),
+        "ir_vao": data.get("irVao"),
+        "ir_ra": data.get("irRa"),
+        "registered_cards": data.get("registeredCards"),
         "updated_at": now().isoformat(timespec="seconds"),
     }
 

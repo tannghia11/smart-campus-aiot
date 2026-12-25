@@ -5,6 +5,24 @@
 
 ---
 
+## [2026-12-24] - Visualization parking-01, Garden, Classroom
+
+### Backend
+- parking_lcd_state them cot `extras` JSON (migration add column): luu ledXanh, ledDo, coi, irVao, irRa,
+  registeredCards tu telemetry LCD; API summary tra kem cac truong nay.
+
+### Web
+- **Parking-01**: duoi LCD them 5 visualization: LED do, LED xanh, Coi bao, IR cong VAO/RA (BinarySensor),
+  RadialGauge cuong do anh sang LDR.
+- **Garden**: cum thiet bi mo rong 4 o: Pump, Fan, BinarySensor cam bien hong ngoai LM393,
+  LED bao quat (LedIndicator).
+- **Classroom**: thay 4 o cam bien chu bang visualization: SemiCircularGauge khi MQ135 (0-100),
+  LinearGauge khoang cach HC-SR04 + BinarySensor co nguoi, BinarySensor lua (do),
+  cum Light/Fan/Door Indicator.
+- tsc + build OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - Visualization LED do/xanh, coi, gauge gas cho parking-02
 
 - Them `LedIndicator` (den LED 3D phat sang + ping khi ON, mo khi TAT) va `BuzzerIndicator`

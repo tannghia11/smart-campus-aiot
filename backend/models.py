@@ -384,6 +384,7 @@ class ParkingLcdState(Base):
     light_level: Mapped[str | None] = mapped_column(String(32), nullable=True)
     occupied: Mapped[int | None] = mapped_column(Integer, nullable=True)
     available: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    extras: Mapped[dict | None] = mapped_column(JSON, nullable=True)
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )

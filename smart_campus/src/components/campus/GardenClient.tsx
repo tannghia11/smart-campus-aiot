@@ -35,7 +35,7 @@ import { useAuth } from '@/providers/AuthProvider';
 import { Sticker } from '@/components/shared/Sticker';
 import { RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
-import { AutomationFlow, FanIndicator, PumpIndicator } from '@/components/viz/Panels';
+import { AutomationFlow, BinarySensor, FanIndicator, LedIndicator, PumpIndicator } from '@/components/viz/Panels';
 import { LcdPanel } from '@/components/viz/Displays';
 import type { CampusSettings, GardenHistoryResponse, GardenSummary } from '@/types/campus';
 
@@ -277,9 +277,22 @@ export function GardenClient() {
         </Card>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
         <PumpIndicator on={isPumpOn} hint={`Chế độ ${zone?.mode ?? 'N/A'} · ngưỡng ${effectiveThreshold}%`} />
         <FanIndicator on={isFanOn} hint={latest?.fan_state ? `Chế độ quạt: ${fanReason}` : 'Chưa có dữ liệu quạt'} />
+        <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
+          <BinarySensor
+            label="Cảm biến hồng ngoại LM393"
+            detected={Boolean(irDetected)}
+            unknown={irDetected === null}
+            activeLabel="Có người"
+            idleLabel="Không có"
+            hint="Vẫy tay 2–10 cm: LCD nhảy trang IR, buzzer bíp"
+          />
+        </div>
+        <div className="flex flex-col items-center justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
+          <LedIndicator label="LED báo quạt" color="green" on={isFanOn} unknown={!latest?.fan_state} />
+        </div>
       </div>
 
       <Card className="mt-2.5">

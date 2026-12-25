@@ -169,6 +169,12 @@ export interface ParkingLcdState {
   light_level?: string | null;
   occupied?: number | null;
   available?: number | null;
+  led_xanh?: number | null;
+  led_do?: number | null;
+  coi?: number | null;
+  ir_vao?: number | null;
+  ir_ra?: number | null;
+  registered_cards?: number | null;
   updated_at?: string | null;
 }
 

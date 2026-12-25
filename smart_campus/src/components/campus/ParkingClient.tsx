@@ -22,7 +22,8 @@ import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
 import { Lcd20x4Panel, TftPanel } from '@/components/viz/Displays';
-import { BuzzerIndicator, LedIndicator } from '@/components/viz/Panels';
+import { BinarySensor, BuzzerIndicator, LedIndicator } from '@/components/viz/Panels';
+import { RadialGauge } from '@/components/viz/Gauge';
 import { SemiCircularGauge } from '@/components/viz/Gauge';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
@@ -542,6 +543,23 @@ export function ParkingClient() {
                     </span>
                     {lcd.light_level ? ` · ${lcd.light_level}` : ''}
                   </span>
+                </div>
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                  <LedIndicator label="LED đỏ" color="red" on={lcd.led_do == null ? undefined : Boolean(lcd.led_do)} unknown={lcd.led_do == null} />
+                  <LedIndicator label="LED xanh" color="green" on={lcd.led_xanh == null ? undefined : Boolean(lcd.led_xanh)} unknown={lcd.led_xanh == null} />
+                  <BuzzerIndicator on={lcd.coi == null ? undefined : Boolean(lcd.coi)} unknown={lcd.coi == null} />
+                  <div className="flex flex-col justify-center gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
+                    <BinarySensor label="IR cổng VÀO" detected={Boolean(lcd.ir_vao)} unknown={lcd.ir_vao == null} activeLabel="Có xe" idleLabel="Trống" />
+                    <BinarySensor label="IR cổng RA" detected={Boolean(lcd.ir_ra)} unknown={lcd.ir_ra == null} activeLabel="Có xe" idleLabel="Trống" />
+                  </div>
+                  <div className="flex flex-col items-center justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-2 py-2">
+                    <RadialGauge
+                      value={lcd.light_pct == null ? 0 : Number(lcd.light_pct)}
+                      size={92}
+                      label={`Ánh sáng${lcd.light_level ? ` · ${lcd.light_level}` : ''}`}
+                      showValue={lcd.light_pct != null}
+                    />
+                  </div>
                 </div>
               </>
             ) : (

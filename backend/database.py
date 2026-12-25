@@ -85,6 +85,9 @@ _COLUMNS_V2 = {
         "lcd_page": "TINYINT NULL",
     },
     "parking_logs": {"face_recognized": "VARCHAR(64) NULL"},
+    "parking_lcd_state": {
+        "extras": "JSON NULL",
+    },
     "classroom_states": {
         "light_state": "VARCHAR(6) NOT NULL DEFAULT 'off'",
         "fan_state": "VARCHAR(6) NOT NULL DEFAULT 'off'",

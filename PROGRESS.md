@@ -229,3 +229,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Smart Parking: form cấu hình 5 thông số (ngưỡng sáng/đổi, tg hiện/giữ, còi đêm) + firmware guiCauHinh
 - [x] parking-02: telemetry nhiệt độ/độ ẩm/gas/lửa/LED/còi + 4 card KPI trên web (cần nạp lại parking_02)
 - [x] Parking-02 visualization: LED đỏ/xanh 3D phát sáng, còi lan sóng, gauge gas có vạch ngưỡng
+- [x] Visualization parking-01 (LED/còi/IR/ánh sáng), Garden (IR + LED quạt), Classroom (gauge khí, khoảng cách, lửa, đèn/quạt/cửa)
