@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-24] - Parking: LCD 20x4 tren web luan phien 3 man nhu firmware
+
+- Web Parking hien thi LCD 20x4 tu dong chuyen 3 man moi 4s giong firmware parking-01:
+  1/3 XIN CHAO (gio VN, node online, IP, firmware), 2/3 BAI XE (so xe/cho, luot gan nhat,
+  ket qua), 3/3 ANH SANG (API chua co -> N/A, kem luot vao/tu choi hom nay).
+- Them nut chon Man 1/2/3 thu cong + nhan "Tu chuyen moi 4s". Du lieu that tu API hien co.
+- TFT ILI9341 firmware chi 1 man -> giu nguyen 1 man preview theo summary.fire.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Pool_01: tich hop logic 3in-3out (E3F/E18/HC-SR04 + servo/relay/PWM PID) vao web
 
 - Thay `firmware/pool_01/pool_01.ino` bang ban gop: giu nguyen logic dieu khien 3in-3out

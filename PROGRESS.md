@@ -221,3 +221,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Đối chiếu web ↔ firmware (docs/DOI_CHIEU_WEB_FIRMWARE.md) — tất cả lệnh/topic khớp; Pool lấy ngưỡng từ settings
 - [x] Garden: gộp Lịch sử cảm biến 24h + Điều khiển máy bơm cùng 1 hàng (2 cột)
 - [x] Pool_01: nạp logic 3in-3out (PID/FF/Servo/OLED) vào firmware + giữ MQTT campus/ESP-NOW/web contract
+- [x] Parking: LCD 20×4 web luân phiên 3 màn (Chào/Bãi xe/Ánh sáng) mỗi 4s giống firmware + nút chọn màn

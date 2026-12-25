@@ -1,6 +1,6 @@
 'use client';
 
-import { useMemo, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { Flame, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
@@ -68,6 +68,33 @@ export function ParkingClient() {
   const [logDirection, setLogDirection] = useState('');
   const [logResult, setLogResult] = useState('');
   const [logPage, setLogPage] = useState(1);
+  const [lcdPage, setLcdPage] = useState(0);
+  const [clock, setClock] = useState('');
+
+  // Luân phiên 3 màn LCD 20×4 giống firmware parking-01 (CHÀO -> BÃI XE -> ÁNH SÁNG)
+  useEffect(() => {
+    const tick = setInterval(() => setLcdPage((p) => (p + 1) % 3), 4000);
+    const clockTick = setInterval(() => {
+      try {
+        setClock(
+          new Intl.DateTimeFormat('vi-VN', {
+            timeZone: 'Asia/Ho_Chi_Minh',
+            hour: '2-digit',
+            minute: '2-digit',
+            day: '2-digit',
+            month: '2-digit',
+            hour12: false,
+          }).format(new Date())
+        );
+      } catch {
+        setClock(new Date().toLocaleTimeString('vi-VN'));
+      }
+    }, 1000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(clockTick);
+    };
+  }, []);
 
   const query = useCampusQuery<ParkingData>(['parking'], async () => {
     const [summary, logs, occupied, users] = await Promise.all([
@@ -244,20 +271,58 @@ export function ParkingClient() {
             {(() => {
               const last = logs.items[0];
               const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
-              const line1 = `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`;
-              const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : 'CHUA CO';
-              const idLabel = last?.plate_number || last?.rfid_uid || '---';
-              const line2 = last ? `${evt} ${idLabel}` : 'CHUA CO LUOT XE';
-              const line3 = last
-                ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase().slice(0, 12)}`
-                : `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`;
-              const line4 = `${(node01?.status ?? 'N/A').toUpperCase()} ${(node01?.firmware ?? '').slice(0, 8)}`;
+              const online = (node01?.status ?? '').toLowerCase() === 'online';
+              const pageName = ['1/3 · XIN CHÀO', '2/3 · BÃI XE', '3/3 · ÁNH SÁNG'][lcdPage];
+              let lines: string[];
+              if (lcdPage === 0) {
+                lines = [
+                  'SMART CAMPUS AIOT',
+                  `GIO: ${clock || '--:--'}`,
+                  online ? `NODE: ONLINE ${node01?.ip_address?.split('.').pop() ?? ''}`.slice(0, 20) : 'NODE: OFFLINE',
+                  `GW ${node01?.firmware || 'N/A'}`.slice(0, 20),
+                ];
+              } else if (lcdPage === 1) {
+                const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : '';
+                const idLabel = last?.plate_number || last?.rfid_uid || '---';
+                lines = [
+                  `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`,
+                  `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`,
+                  last ? `${evt} ${idLabel}`.slice(0, 20) : 'CHUA CO LUOT XE',
+                  last ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase()}`.slice(0, 20) : `VAO:${summary.entries_today} RA:${summary.exits_today}`.slice(0, 20),
+                ];
+              } else {
+                lines = [
+                  'ANH SANG: N/A (API chua co)',
+                  `NGUONG: N/A`,
+                  `VAO HOM NAY: ${summary.entries_today}`.slice(0, 20),
+                  `TU CHOI: ${summary.denied_today}`.slice(0, 20),
+                ];
+              }
               return (
-                <Lcd20x4Panel
-                  title="LCD 20×4 · parking-01"
-                  lines={[line1, line2, line3, line4]}
-                  footnote="Preview từ dữ liệu frontend đang nhận (/api/parking/summary + /api/parking/logs + /api/nodes). Firmware parking-01 luân phiên 3 màn trên LCD 20×4; API hiện chưa trả nội dung màn hình thật."
-                />
+                <>
+                  <Lcd20x4Panel
+                    title={`LCD 20×4 · parking-01 · Màn ${pageName}`}
+                    lines={lines}
+                    footnote="Preview luân phiên 3 màn giống firmware (4 giây/màn: CHÀO → BÃI XE → ÁNH SÁNG). Dữ liệu lấy từ API hiện có; thông số ánh sáng chưa có API nên hiển thị N/A."
+                  />
+                  <div className="mt-2 flex items-center justify-between gap-2">
+                    <div className="flex gap-1.5">
+                      {[0, 1, 2].map((i) => (
+                        <button
+                          key={i}
+                          type="button"
+                          onClick={() => setLcdPage(i)}
+                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors ${
+                            lcdPage === i ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
+                          }`}
+                        >
+                          Màn {i + 1}
+                        </button>
+                      ))}
+                    </div>
+                    <span className="text-[10px] font-semibold text-[#6B6455]">Tự chuyển mỗi 4s</span>
+                  </div>
+                </>
               );
             })()}
           </CardContent>
