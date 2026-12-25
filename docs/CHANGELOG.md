@@ -5,6 +5,17 @@
 
 ---
 
+## [2026-12-24] - Pool la BON NUOC CAP (sau 20 cm, HC-SR04 tren mieng) - nguong 10 cm
+
+- Pool page: doi nhan "Hồ bơi" -> "Bồn nước cấp"; hien thi muc nuoc thuc = gia tri HC-SR04/10
+  (firmware gui x10); thang % theo bon sau 20 cm; nguong cua E3F + servo MG90S = 10 cm;
+  lich su doi ten "cap nuoc", cot "Muc nuoc (cm)".
+- Backend: settings pool_small_min_cm/pool_large_min_cm = 100 (= 10 cm thuc x10) ca trong DB
+  va default config.py.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Fix LED do/xanh + coi parking-01 tren web bi mat trang thai (nhay roi tat)
 
 - `patchParkingLcd` (useCampusWebSocket): bo sung led_xanh, led_do, coi, ir_vao, ir_ra,

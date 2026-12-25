@@ -125,11 +125,14 @@ export function SwimmingPoolClient() {
   const { summary, logs, nodes, settings } = query.data;
   const poolNode = nodes.find((n) => n.node_id === 'pool-01');
   const poolOnline = (poolNode?.status ?? '').toLowerCase() === 'online';
-  const threshold = settings.pool_small_min_cm ?? 120; // 1 hồ duy nhất — ngưỡng lấy từ Cấu hình Hệ thống
+  const TANK_DEPTH_CM = 20;      // bồn chứa nước sâu 20 cm (HC-SR04 gắn trên miệng bồn)
+  const SCALE = 10;              // firmware gửi chiều cao = mực nước thực (cm) x 10
+  const threshold = 10;          // ngưỡng 10 cm cho cảm biến E3F + servo MG90S
   const height = summary.last_height_cm ?? null;
   const heightNum = height ?? 0;
-  const gauge = Math.max(0, Math.min(100, (heightNum / 200) * 100));
-  const marker = (threshold / 200) * 100;
+  const levelCm = height === null ? null : heightNum / SCALE;
+  const gauge = levelCm === null ? 0 : Math.max(0, Math.min(100, (levelCm / TANK_DEPTH_CM) * 100));
+  const marker = (threshold / TANK_DEPTH_CM) * 100;
   const latestShower = logs.showers[0];
   const mode = latestShower?.trigger_mode ?? null;
   const e3fDetected = summary.gate_status === 'open';
@@ -177,23 +180,23 @@ export function SwimmingPoolClient() {
               <VerticalWaterTank
                 level={height === null ? null : gauge}
                 valueText={height === null ? undefined : `${formatValue(height, 1)} cm`}
-                label={`Bồn nước · ngưỡng ${threshold} cm`}
+                label={`Bồn nước cấp (sâu ${TANK_DEPTH_CM} cm)`}
                 highMark={marker}
                 height={168}
               />
               <div className="w-full space-y-2 sm:max-w-[190px]">
                 <div className="rounded-lg border border-[rgba(17,17,17,.14)] bg-[#FBF8F0] px-2.5 py-1.5 text-center">
-                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#6B6455]">Ngưỡng vào hồ</p>
+                  <p className="text-[10px] font-extrabold uppercase tracking-wide text-[#6B6455]">Ngưỡng cửa E3F · servo MG90S</p>
                   <p className="text-[14px] font-extrabold text-[#111111]">{threshold} cm</p>
                 </div>
               </div>
             </div>
             <p className="text-[11px] font-semibold text-[#6B6455]">
-              Hồ bơi trung tâm ·{' '}
-              {height === null ? 'Chưa có dữ liệu' : heightNum >= threshold ? 'Đạt điều kiện' : 'Chưa đạt chiều cao'}
+              Bồn nước cấp ·{' '}
+              {levelCm === null ? 'Chưa có dữ liệu' : levelCm >= threshold ? 'Đạt ngưỡng' : 'Chưa đạt ngưỡng'}
             </p>
             <p className="text-[10.5px] text-[#6B6455]">
-              Setpoint mực nước: N/A · quy ước firmware: chiều cao gửi lên = mực nước × 10 (HC-SR04). Thang % theo 200 cm hiện có.
+              Mực nước thực = giá trị HC-SR04 (firmware gửi ×10) · thang % theo bồn sâu 20 cm · ngưỡng cửa E3F 10 cm.
             </p>
           </CardContent>
         </Card>
@@ -247,7 +250,7 @@ export function SwimmingPoolClient() {
               unknown={!summary.gate_status}
               activeLabel="Detected"
               idleLabel="Not Detected"
-              hint="Firmware: chiều cao > 5 cm → mở cửa; ≤ 5 cm → không mở (giá trị thô không có trong API)."
+              hint="Ngưỡng cửa E3F / servo MG90S: 10 cm → mở cửa; dưới ngưỡng → không mở."
             />
           </CardContent>
         </Card>
@@ -389,7 +392,7 @@ export function SwimmingPoolClient() {
               <OledPanel
                 title="POOL MONITOR"
                 lines={[
-                  { label: 'Water', value: height === null ? 'N/A' : `${formatValue(height, 1)} cm` },
+                  { label: 'Water', value: levelCm === null ? 'N/A' : `${formatValue(levelCm, 1)} cm` },
                   { label: 'Gate', value: summary.gate_status === 'open' ? 'OPEN' : summary.gate_status === 'closed' ? 'CLOSED' : 'N/A' },
                   { label: 'Shower', value: summary.sprayer_state === 'on' ? 'ON' : summary.sprayer_state === 'off' ? 'OFF' : 'N/A' },
                 ]}
@@ -409,7 +412,7 @@ export function SwimmingPoolClient() {
                 <p className="mt-1 font-extrabold">
                   {e3fDetected ? 'Detected' : 'Not Detected'} · Gate {summary.gate_status === 'open' ? 'OPEN' : 'CLOSED'}
                 </p>
-                <p className="mt-0.5 text-[11px] text-[#6B6455]">Ngưỡng firmware: &gt; 5 cm mở cửa, ≤ 5 cm không mở.</p>
+                <p className="mt-0.5 text-[11px] text-[#6B6455]">Ngưỡng cửa E3F / servo MG90S: 10 cm → mở cửa.</p>
               </div>
               <div className="rounded-[12px] border border-[rgba(17,17,17,.12)] p-3">
                 <p className="metric-label">SENSOR 2 — E18</p>
@@ -442,12 +445,12 @@ export function SwimmingPoolClient() {
           <CardHeader>
             <CardTitle className="flex items-center gap-2 text-[13px]">
               <Sticker name="chart" size={20} />
-              Kết quả vào hồ (30 lượt gần nhất)
+              Kết quả cấp nước (30 lượt gần nhất)
             </CardTitle>
           </CardHeader>
           <CardContent>
             {logs.entries.length === 0 ? (
-              <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu lượt vào hồ.</p>
+              <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu lượt cấp nước.</p>
             ) : (
               <DonutChart
                 data={[
@@ -501,14 +504,14 @@ export function SwimmingPoolClient() {
       <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
         <Card>
           <CardHeader className="flex flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
-            <CardTitle>Lịch sử vào hồ</CardTitle>
+            <CardTitle>Lịch sử cấp nước</CardTitle>
             <div className="flex flex-wrap gap-2">
               <input
                 type="search"
                 value={entrySearch}
                 onChange={(e) => setEntrySearch(e.target.value)}
                 placeholder="Tìm tên, chiều cao…"
-                aria-label="Tìm lịch sử vào hồ"
+                aria-label="Tìm lịch sử cấp nước"
                 className="h-8 rounded-[10px] border border-[rgba(17,17,17,.18)] px-2.5 text-xs focus:border-[#111111] focus:outline-none"
               />
               <select
@@ -526,7 +529,7 @@ export function SwimmingPoolClient() {
           </CardHeader>
           <CardContent>
             {filteredEntries.length === 0 ? (
-              <EmptyState title="Chưa có lượt vào hồ" description="Dữ liệu đo chiều cao sẽ hiển thị tại đây." />
+              <EmptyState title="Chưa có lượt cấp nước" description="Dữ liệu đo chiều cao sẽ hiển thị tại đây." />
             ) : (
               <div className="table-shell max-h-[380px] overflow-auto">
                 <table className="data-table w-full min-w-[620px] text-left">
@@ -534,7 +537,7 @@ export function SwimmingPoolClient() {
                     <tr>
                       <th>Thời gian</th>
                       <th>Họ tên</th>
-                      <th>Chiều cao</th>
+                      <th>Mực nước (cm)</th>
                       <th>Kết quả</th>
                     </tr>
                   </thead>
@@ -543,7 +546,7 @@ export function SwimmingPoolClient() {
                       <tr key={entry.id}>
                         <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
                         <td>{entry.full_name || entry.user_id || 'N/A'}</td>
-                        <td>{formatValue(entry.height_cm, 1)} cm</td>
+                        <td>{formatValue(entry.height_cm / SCALE, 1)} cm</td>
                         <td>
                           <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>
                             {labelOf(ACCESS_RESULT_LABEL, entry.access_result)}

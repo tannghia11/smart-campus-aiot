@@ -63,8 +63,8 @@ class Settings(BaseSettings):
     auth_token_minutes: int = 1440
 
     # ---------------- Smart Swimming Pool ----------------
-    pool_small_min_cm: float = 120.0
-    pool_large_min_cm: float = 160.0
+    pool_small_min_cm: float = 100.0
+    pool_large_min_cm: float = 100.0
 
     # ---------------- AI Assistant (Gemini) ----------------
     gemini_api_key: str = ""
