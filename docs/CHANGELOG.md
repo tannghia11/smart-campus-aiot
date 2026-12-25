@@ -5,6 +5,12 @@
 
 ---
 
+## [2026-12-24] - parking_02: doi setBufferSize(1024) -> setBufferSize(1024, 1024)
+
+- Theo yeu cau: `mqtt.setBufferSize(1024, 1024);` (buffer gui + doc 1024 byte) trong parking_02.
+
+---
+
 ## [2026-12-24] - Parking LCD realtime khong do tre (fast-push + va cache)
 
 - Backend: `fast_parking_lcd` chay ngay trong luong MQTT (truoc khi ghi DB) -> day WS

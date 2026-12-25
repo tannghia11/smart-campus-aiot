@@ -279,7 +279,7 @@ void setup() {
   WiFi.begin(WIFI_SSID, WIFI_PASSWORD);
   netClient.setInsecure();               // EMQX Cloud TLS 8883 (sau nay dan CA neu muon)
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
-  mqtt.setBufferSize(1024);
+  mqtt.setBufferSize(1024, 1024);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(3);
   espnow_link_init();                    // kênh dự phòng khi mất Internet
