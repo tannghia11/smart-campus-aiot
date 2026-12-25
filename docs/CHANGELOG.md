@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Smart Parking: dua parking-02 (chay/khi + TFT) len dau trang
+
+- Khoi 2 card "Trang thai node bai xe" va "Canh bao chay & khi — parking-02" (TFT ILI9341 +
+  ghi chu coi/LED do-xanh/ESP-NOW) chuyen tu cuoi trang len ngay duoi 4 KPI.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Smart Parking 1 (tiep): form cau hinh 5 thong so tu web
 
 - Firmware parking_01: `guiCauHinh()` phat retained `campus/parking/config`

@@ -317,6 +317,60 @@ export function ParkingClient() {
         </Card>
       </div>
 
+      {/* parking-02: 2 node + canh bao chay khi */}
+      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="cpu" size={20} />
+              Trạng thái node bãi xe
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {[
+              { id: 'parking-01', role: 'Giữ xe (RFID) — LCD 20×4' },
+              { id: 'parking-02', role: 'Cảnh báo cháy & khí — TFT + LED đỏ/xanh' },
+            ].map((n) => {
+              const node = (s.nodes ?? []).find((x) => x.node_id === n.id);
+              const on = (node?.status ?? '').toLowerCase() === 'online';
+              return (
+                <div key={n.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-extrabold text-[#111111]">{n.id} <span className="font-semibold text-[#6B6455]">· {n.role}</span></p>
+                    <p className="text-[10.5px] font-semibold text-[#6B6455]">
+                      {node?.ip_address || 'N/A'} · FW {node?.firmware || 'N/A'} · {node?.last_seen ? formatDate(node.last_seen) : 'chưa kết nối'}
+                    </p>
+                  </div>
+                  <Badge tone={on ? 'green' : 'red'} dot>{on ? 'Trực tuyến' : 'Ngoại tuyến'}</Badge>
+                </div>
+              );
+            })}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="flame" size={20} />
+              Cảnh báo cháy &amp; khí — parking-02
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <TftPanel
+              alarm={fireAlarm}
+              unknown={fireUnknown}
+              heading={fireAlarm ? 'CANH BAO CHAY / KHI!' : fireUnknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
+              message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
+              updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
+              nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
+            />
+            <p className="mt-2 text-[10.5px] text-[#6B6455]">
+              parking-02: TFT ILI9341 + còi + LED đỏ (cảnh báo) / LED xanh (an toàn). Khi mất Internet, cảnh báo gửi qua ESP-NOW tới gateway và tự bù lên web khi có mạng lại.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
       {/* LCD + Dang ky the */}
       <div className="mb-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
         <Card className="xl:col-span-2">
@@ -622,57 +676,6 @@ export function ParkingClient() {
           )}
         </CardContent>
       </Card>
-
-      {/* parking-02: 2 node + canh bao chay khi */}
-      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="cpu" size={20} />
-              Trạng thái node bãi xe
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2">
-            {[
-              { id: 'parking-01', role: 'Giữ xe (RFID) — LCD 20×4' },
-              { id: 'parking-02', role: 'Cảnh báo cháy & khí — TFT + LED đỏ/xanh' },
-            ].map((n) => {
-              const node = (s.nodes ?? []).find((x) => x.node_id === n.id);
-              const on = (node?.status ?? '').toLowerCase() === 'online';
-              return (
-                <div key={n.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-[12.5px] font-extrabold text-[#111111]">{n.id} <span className="font-semibold text-[#6B6455]">· {n.role}</span></p>
-                    <p className="text-[10.5px] font-semibold text-[#6B6455]">
-                      {node?.ip_address || 'N/A'} · FW {node?.firmware || 'N/A'} · {node?.last_seen ? formatDate(node.last_seen) : 'chưa kết nối'}
-                    </p>
-                  </div>
-                  <Badge tone={on ? 'green' : 'red'} dot>{on ? 'Trực tuyến' : 'Ngoại tuyến'}</Badge>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="flame" size={20} />
-              Màn hình TFT ILI9341 — parking-02
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <TftPanel
-              alarm={fireAlarm}
-              unknown={fireUnknown}
-              heading={fireAlarm ? 'CANH BAO CHAY / KHI!' : fireUnknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
-              message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
-              updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
-              nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
-            />
-          </CardContent>
-        </Card>
-      </div>
 
       <ConfirmDialog
         open={confirmDelete !== null}
