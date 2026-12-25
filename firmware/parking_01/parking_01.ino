@@ -40,6 +40,7 @@
 #define TOPIC_ENTRY     "campus/parking/entry"
 #define TOPIC_EXIT      "campus/parking/exit"
 #define TOPIC_ALERT     "campus/parking/alert"
+#define TOPIC_LCD       "campus/parking/lcd"
 #define TOPIC_CONTROL   "campus/control/parking-01"
 #define BAT_BUOC_CHE_IR true             // phải che cảm biến cổng mới quẹt được
 const int MAX_SLOTS = 3, MAX_XE = 50, MAX_LS = 10;
@@ -418,6 +419,8 @@ String buildTelemetry() {
 void sendTelemetry() {
   lastPayload = buildTelemetry();
   lastSentAt = millis();
+  // Phat trang thai man hinh LCD + anh sang LDR len web (retained) de web dong bo dung man that
+  if (mqtt.connected()) mqtt.publish(TOPIC_LCD, lastPayload.c_str(), true);
 }
 
 void guiCauHinh() {                              // (campus: cau hinh luu NVS, khong day len TB nua)

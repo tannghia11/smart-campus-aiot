@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-24] - Parking LCD dong bo that voi firmware + cuong do anh sang LDR
+
+- Firmware parking_01: publish telemetry LCD (`manHinh`, `lcd1..lcd4`, `anhSang` LDR, occupied/available)
+  len topic moi `campus/parking/lcd` (retained) moi khi man hinh/du lieu doi (nut nhan, co xe, anh sang).
+- Backend: them topic + handler `handle_parking_lcd` luu vao settings `parking_lcd_state`,
+  push WS `parking.lcd`; `/api/parking/summary` tra them `lcd` (page, lines, light_pct, light_level, updated_at).
+- Web Parking: LCD 20x4 hien dung man hinh that (4 dong tu firmware) + trang thai "Dong bo firmware - man x/3"
+  + hien cuong do anh sang LDR (% + muc Sang/Toi). Moi lan firmware doi man (nut/co xe) web cap nhat ngay
+  qua WebSocket. Neu chua nap firmware moi -> fallback preview nhu cu (co ghi chu).
+- tsc + build OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - Parking: LCD 20x4 tren web luan phien 3 man nhu firmware
 
 - Web Parking hien thi LCD 20x4 tu dong chuyen 3 man moi 4s giong firmware parking-01:

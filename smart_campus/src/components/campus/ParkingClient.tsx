@@ -269,10 +269,38 @@ export function ParkingClient() {
           </CardHeader>
           <CardContent>
             {(() => {
+              const PAGE_NAME = ['XIN CHÀO', 'BÃI XE', 'ÁNH SÁNG'];
+              const lcd = summary.lcd;
+              if (lcd && Array.isArray(lcd.lines) && lcd.lines.length > 0) {
+                const pageIdx = Math.max(1, Math.min(3, Number(lcd.page) || 1)) - 1;
+                return (
+                  <>
+                    <Lcd20x4Panel
+                      title={`LCD 20×4 · parking-01 · Màn ${pageIdx + 1}/3 · ${PAGE_NAME[pageIdx]}`}
+                      lines={lcd.lines}
+                      footnote={`Đồng bộ trực tiếp từ firmware parking-01${lcd.updated_at ? ` · cập nhật ${formatDate(lcd.updated_at)}` : ''}. Cường độ ánh sáng LDR: ${
+                        lcd.light_pct === null || lcd.light_pct === undefined ? 'N/A' : `${formatValue(lcd.light_pct)}%${lcd.light_level ? ` (${lcd.light_level})` : ''}`
+                      }. Màn tự chuyển khi nhấn nút trên thiết bị hoặc khi có xe qua cổng.`}
+                    />
+                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#6B6455]">
+                      <span>
+                        Ánh sáng: <span className="font-extrabold text-[#111111]">{lcd.light_pct === null || lcd.light_pct === undefined ? 'N/A' : `${formatValue(lcd.light_pct)}%`}</span>
+                        {lcd.light_level ? ` · ${lcd.light_level}` : ''}
+                      </span>
+                      <span className="inline-flex items-center gap-1.5">
+                        <span className="relative flex h-2 w-2">
+                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F6E6E] opacity-50" />
+                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0F6E6E]" />
+                        </span>
+                        Đồng bộ firmware · màn {pageIdx + 1}/3
+                      </span>
+                    </div>
+                  </>
+                );
+              }
               const last = logs.items[0];
               const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
               const online = (node01?.status ?? '').toLowerCase() === 'online';
-              const pageName = ['1/3 · XIN CHÀO', '2/3 · BÃI XE', '3/3 · ÁNH SÁNG'][lcdPage];
               let lines: string[];
               if (lcdPage === 0) {
                 lines = [
@@ -291,19 +319,14 @@ export function ParkingClient() {
                   last ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase()}`.slice(0, 20) : `VAO:${summary.entries_today} RA:${summary.exits_today}`.slice(0, 20),
                 ];
               } else {
-                lines = [
-                  'ANH SANG: N/A (API chua co)',
-                  `NGUONG: N/A`,
-                  `VAO HOM NAY: ${summary.entries_today}`.slice(0, 20),
-                  `TU CHOI: ${summary.denied_today}`.slice(0, 20),
-                ];
+                lines = ['ANH SANG: N/A (chua co firmware moi)', 'NGUONG: N/A', `VAO HOM NAY: ${summary.entries_today}`.slice(0, 20), `TU CHOI: ${summary.denied_today}`.slice(0, 20)];
               }
               return (
                 <>
                   <Lcd20x4Panel
-                    title={`LCD 20×4 · parking-01 · Màn ${pageName}`}
+                    title={`LCD 20×4 · parking-01 · Màn ${lcdPage + 1}/3 · ${PAGE_NAME[lcdPage]}`}
                     lines={lines}
-                    footnote="Preview luân phiên 3 màn giống firmware (4 giây/màn: CHÀO → BÃI XE → ÁNH SÁNG). Dữ liệu lấy từ API hiện có; thông số ánh sáng chưa có API nên hiển thị N/A."
+                    footnote="Chưa nhận được telemetry LCD từ firmware (cần nạp parking_01 bản mới) — đang hiển thị preview từ API."
                   />
                   <div className="mt-2 flex items-center justify-between gap-2">
                     <div className="flex gap-1.5">
@@ -320,7 +343,7 @@ export function ParkingClient() {
                         </button>
                       ))}
                     </div>
-                    <span className="text-[10px] font-semibold text-[#6B6455]">Tự chuyển mỗi 4s</span>
+                    <span className="text-[10px] font-semibold text-[#6B6455]">Preview (chưa sync firmware)</span>
                   </div>
                 </>
               );

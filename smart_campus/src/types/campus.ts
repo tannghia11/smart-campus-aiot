@@ -146,7 +146,20 @@ export interface ParkingFireStatus {
   acknowledged?: boolean | null;
 }
 
+export interface ParkingLcdState {
+  node_id?: string;
+  page?: number;
+  lines?: string[];
+  light_pct?: number | null;
+  light_ok?: number | null;
+  light_level?: string | null;
+  occupied?: number | null;
+  available?: number | null;
+  updated_at?: string | null;
+}
+
 export interface ParkingSummary {
+  lcd?: ParkingLcdState | null;
   nodes?: ParkingNodeInfo[];
   fire?: ParkingFireStatus;
   inside_now: number;

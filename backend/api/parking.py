@@ -2,6 +2,8 @@
 
 from __future__ import annotations
 
+import json
+
 from typing import Literal
 
 from fastapi import APIRouter, Depends, Query
@@ -11,6 +13,7 @@ from sqlalchemy.orm import Session, joinedload
 
 from ..context import AppContext
 from ..database import get_db
+from ..settings_store import get_raw_setting
 from ..handlers.common import day_start, iso
 from ..models import Alert, AuthAccount, Node, ParkingLog, User
 from ..rules import send_command
@@ -120,7 +123,13 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
             "acknowledged": bool(last_fire.acknowledged),
         }
 
+    try:
+        _lcd = json.loads(get_raw_setting(db, "parking_lcd_state") or "null")
+    except Exception:
+        _lcd = None
+
     return {
+        "lcd": _lcd,
         "nodes": nodes,
         "fire": fire,
         "inside_now": inside_now,

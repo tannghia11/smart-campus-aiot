@@ -17,6 +17,8 @@ Payload MQTT (campus/parking/entry | campus/parking/exit):
 
 from __future__ import annotations
 
+import json
+
 import logging
 from decimal import Decimal
 
@@ -25,6 +27,7 @@ from sqlalchemy.orm import Session
 
 from ..context import AppContext
 from ..models import ParkingLog, User
+from ..settings_store import set_setting
 from .common import (
     iso,
     now,
@@ -286,3 +289,21 @@ __all__ = [
     "find_user",
     "count_inside",
 ]
+
+
+def handle_parking_lcd(ctx: AppContext, db: Session, data: dict) -> None:
+    """Luu trang thai man hinh LCD 20x4 + cuong do anh sang LDR cua parking-01."""
+    payload = {
+        "node_id": str(data.get("node_id") or "parking-01"),
+        "page": int(data.get("manHinh") or 1),
+        "lines": [str(data.get(f"lcd{i}") or "") for i in range(1, 5)],
+        "light_pct": data.get("anhSang"),
+        "light_ok": data.get("coAnhSang"),
+        "light_level": data.get("mucSang"),
+        "occupied": data.get("occupied"),
+        "available": data.get("available"),
+        "updated_at": now().isoformat(timespec="seconds"),
+    }
+    set_setting(db, "parking_lcd_state", json.dumps(payload, ensure_ascii=False))
+    db.commit()
+    ctx.push("parking.lcd", payload)

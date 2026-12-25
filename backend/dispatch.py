@@ -47,6 +47,10 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         with session_scope() as db:
             parking.handle_parking_register(ctx, db, data)
 
+    def _parking_lcd(topic: str, data: dict) -> None:
+        with session_scope() as db:
+            parking.handle_parking_lcd(ctx, db, data)
+
     # ---------------- Smart Swimming Pool ----------------
     def _pool_entry(topic: str, data: dict) -> None:
         with session_scope() as db:
@@ -115,6 +119,7 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         T.PARKING_ENTRY: _entry,
         T.PARKING_EXIT: _exit,
         T.PARKING_ALERT: _parking_alert,
+        T.PARKING_LCD: _parking_lcd,
         T.PARKING_REGISTER: _parking_register,
         T.POOL_ENTRY: _pool_entry,
         T.POOL_SHOWER: _pool_shower,
