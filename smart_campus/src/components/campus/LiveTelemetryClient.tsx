@@ -3,7 +3,11 @@
 import { useMemo, useState } from 'react';
 import { Activity, RefreshCw } from 'lucide-react';
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
+  Cell,
+  Legend,
   Line,
   LineChart,
   ResponsiveContainer,
@@ -26,10 +30,18 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
-import { LinearGauge, RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
-import { BinarySensor, DoorIndicator, FanIndicator, LightIndicator } from '@/components/viz/Panels';
-import { ThermometerGauge } from '@/components/viz/Gauge';
+import { LinearGauge, RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
+import {
+  BinarySensor,
+  BuzzerIndicator,
+  DonutChart,
+  DoorIndicator,
+  FanIndicator,
+  LedIndicator,
+  LightIndicator,
+} from '@/components/viz/Panels';
+import { Lcd20x4Panel } from '@/components/viz/Displays';
 import type {
   ClassroomListResponse,
   ClassroomState,
@@ -45,17 +57,51 @@ type TelemetryNode = 'garden-01' | 'classroom_a101' | 'pool-01' | 'parking-01' |
 const NODE_OPTIONS: { id: TelemetryNode; label: string }[] = [
   { id: 'garden-01', label: 'garden-01 · Smart Garden' },
   { id: 'classroom_a101', label: 'classroom_a101 · Smart Classroom' },
-  { id: 'pool-01', label: 'pool-01 · Smart Swimming Pool' },
+  { id: 'pool-01', label: 'pool-01 · Bồn nước cấp' },
   { id: 'parking-01', label: 'parking-01 · Smart Parking (RFID)' },
   { id: 'parking-02', label: 'parking-02 · Cảnh báo cháy & khí' },
 ];
 
-const GARDEN_METRICS: { key: 'soil_moisture' | 'temperature' | 'humidity' | 'water_level'; label: string; unit: string; color: string }[] = [
+const GARDEN_METRICS: {
+  key: 'soil_moisture' | 'temperature' | 'humidity' | 'water_level';
+  label: string;
+  unit: string;
+  color: string;
+}[] = [
   { key: 'soil_moisture', label: 'Độ ẩm đất', unit: '%', color: '#0F6E6E' },
   { key: 'temperature', label: 'Nhiệt độ', unit: '°C', color: '#8A2B1B' },
   { key: 'humidity', label: 'Độ ẩm không khí', unit: '%', color: '#2563A8' },
   { key: 'water_level', label: 'Mức nước', unit: '%', color: '#4A4638' },
 ];
+
+const BAR_COLORS = ['#0F6E6E', '#2563A8', '#B7791F', '#8A2B1B', '#4A4638'];
+
+function MiniBarChart({ data }: { data: { name: string; value: number | null }[] }) {
+  const rows = data.filter((d) => d.value !== null && d.value !== undefined && !Number.isNaN(d.value)) as {
+    name: string;
+    value: number;
+  }[];
+  if (rows.length === 0) {
+    return <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu để vẽ biểu đồ.</p>;
+  }
+  return (
+    <div className="h-[220px] w-full">
+      <ResponsiveContainer width="100%" height="100%">
+        <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+          <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
+          <XAxis dataKey="name" tick={{ fontSize: 10 }} />
+          <YAxis tick={{ fontSize: 10 }} width={36} />
+          <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
+          <Bar dataKey="value" radius={[5, 5, 0, 0]}>
+            {rows.map((_, i) => (
+              <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
+            ))}
+          </Bar>
+        </BarChart>
+      </ResponsiveContainer>
+    </div>
+  );
+}
 
 interface TelemetryData {
   garden: GardenHistoryResponse;
@@ -75,8 +121,8 @@ export function LiveTelemetryClient() {
     const [garden, classrooms, pool, parking, summary, nodes] = await Promise.all([
       api.get<GardenHistoryResponse>('/api/garden/history', { hours }),
       api.get<ClassroomListResponse>('/api/classroom'),
-      api.get<PoolLogsResponse>('/api/pool/logs', { limit: 20 }),
-      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 20 }),
+      api.get<PoolLogsResponse>('/api/pool/logs', { limit: 30 }),
+      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 100 }),
       api.get<ParkingSummary>('/api/parking/summary'),
       api.get<NodesResponse>('/api/nodes'),
     ]);
@@ -89,12 +135,23 @@ export function LiveTelemetryClient() {
     if (!query.data?.garden) return [];
     return [...query.data.garden.items]
       .reverse()
-      .map((item) => ({
-        time: formatTimeHM(item.recorded_at),
-        value: item[metric],
-      }))
+      .map((item) => ({ time: formatTimeHM(item.recorded_at), value: item[metric] }))
       .filter((p) => p.value !== null && p.value !== undefined);
   }, [query.data, metric]);
+
+  const parkingChart = useMemo(() => {
+    if (!query.data?.parking) return [];
+    const buckets: Record<string, { hour: string; entry: number; exit: number }> = {};
+    for (const it of query.data.parking.items) {
+      const d = new Date(it.event_time ?? it.recorded_at ?? '');
+      if (Number.isNaN(d.getTime())) continue;
+      const h = String(d.getHours()).padStart(2, '0') + 'h';
+      buckets[h] = buckets[h] ?? { hour: h, entry: 0, exit: 0 };
+      if (it.event === 'entry') buckets[h].entry += 1;
+      else if (it.event === 'exit') buckets[h].exit += 1;
+    }
+    return Object.values(buckets).slice(-12);
+  }, [query.data]);
 
   if (query.isPending) return <ModuleLoading title="Live Telemetry" />;
   if (query.isError || !query.data) {
@@ -104,12 +161,14 @@ export function LiveTelemetryClient() {
   const { garden, classroom, pool, parking, summary, nodes } = query.data;
   const activeNode = nodes.items.find((n) => n.node_id === node);
   const latestGarden = garden.items[0] ?? null;
+  const lcd = summary.lcd;
+  const p02 = summary.parking02;
 
   return (
     <>
       <PageHeader
         title="Live Telemetry"
-        description="Xem dữ liệu cảm biến tập trung. Tái sử dụng API và WebSocket hiện có, không mở kết nối hay tăng tần suất nhận dữ liệu."
+        description="Xem dữ liệu cảm biến tập trung theo từng module: visualization + biểu đồ. Tái sử dụng API/WebSocket hiện có."
         action={
           <>
             <ReadOnlyBadge />
@@ -122,11 +181,9 @@ export function LiveTelemetryClient() {
       />
 
       <Card className="mb-2.5">
-        <CardContent className="flex flex-col gap-2.5 pt-5 md:flex-row md:items-center">
+        <CardContent className="flex flex-col gap-3 pt-3.5 md:flex-row md:items-center">
           <div className="flex-1">
-            <label htmlFor="telemetry-node" className="metric-label mb-1.5 block">
-              Node
-            </label>
+            <label htmlFor="telemetry-node" className="metric-label mb-1.5 block">Node / Module</label>
             <select
               id="telemetry-node"
               value={node}
@@ -134,18 +191,14 @@ export function LiveTelemetryClient() {
               className="h-10 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-3 text-sm font-semibold md:max-w-sm"
             >
               {NODE_OPTIONS.map((n) => (
-                <option key={n.id} value={n.id}>
-                  {n.label}
-                </option>
+                <option key={n.id} value={n.id}>{n.label}</option>
               ))}
             </select>
           </div>
           {node === 'garden-01' && (
             <>
               <div>
-                <label htmlFor="telemetry-metric" className="metric-label mb-1.5 block">
-                  Telemetry key
-                </label>
+                <label htmlFor="telemetry-metric" className="metric-label mb-1.5 block">Telemetry key</label>
                 <select
                   id="telemetry-metric"
                   value={metric}
@@ -153,16 +206,12 @@ export function LiveTelemetryClient() {
                   className="h-10 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-3 text-sm font-semibold md:w-52"
                 >
                   {GARDEN_METRICS.map((m) => (
-                    <option key={m.key} value={m.key}>
-                      {m.label} ({m.unit})
-                    </option>
+                    <option key={m.key} value={m.key}>{m.label} ({m.unit})</option>
                   ))}
                 </select>
               </div>
               <div>
-                <label htmlFor="telemetry-range" className="metric-label mb-1.5 block">
-                  Khoảng thời gian
-                </label>
+                <label htmlFor="telemetry-range" className="metric-label mb-1.5 block">Khoảng thời gian</label>
                 <select
                   id="telemetry-range"
                   value={hours}
@@ -177,7 +226,7 @@ export function LiveTelemetryClient() {
               </div>
             </>
           )}
-          <div className="ml-auto flex items-center gap-2">
+          <div className="ml-auto">
             <Badge tone={activeNode?.status?.toLowerCase() === 'online' ? 'green' : 'red'} dot>
               {node}: {activeNode ? (activeNode.status.toLowerCase() === 'online' ? 'Trực tuyến' : 'Ngoại tuyến') : 'Chưa có dữ liệu'}
             </Badge>
@@ -185,6 +234,7 @@ export function LiveTelemetryClient() {
         </CardContent>
       </Card>
 
+      {/* ================= GARDEN ================= */}
       {node === 'garden-01' && (
         <>
           <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
@@ -219,7 +269,7 @@ export function LiveTelemetryClient() {
                   level={latestGarden?.water_level ?? null}
                   valueText={latestGarden?.water_level != null ? `${formatValue(latestGarden.water_level, 1)}%` : undefined}
                   label="Water Level"
-                  height={160}
+                  height={150}
                 />
               </CardContent>
             </Card>
@@ -234,25 +284,15 @@ export function LiveTelemetryClient() {
             </CardHeader>
             <CardContent>
               {chartData.length === 0 ? (
-                <EmptyState
-                  title="Chưa có dữ liệu"
-                  description="Chưa có bản ghi telemetry cho key này trong khoảng thời gian đã chọn."
-                />
+                <EmptyState title="Chưa có dữ liệu" description="Chưa có bản ghi telemetry cho key này trong khoảng thời gian đã chọn." />
               ) : (
-                <div className="h-[320px] w-full">
+                <div className="h-[300px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
                     <LineChart data={chartData} margin={{ top: 8, right: 16, bottom: 0, left: -12 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
                       <XAxis dataKey="time" tick={{ fontSize: 10 }} minTickGap={32} />
                       <YAxis tick={{ fontSize: 10 }} width={44} />
-                      <Tooltip
-                        contentStyle={{
-                          background: '#FFFFFF',
-                          border: '1px solid rgba(17,17,17,.18)',
-                          borderRadius: 10,
-                          fontSize: 12,
-                        }}
-                      />
+                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
                       <Line
                         type="monotone"
                         dataKey="value"
@@ -270,14 +310,12 @@ export function LiveTelemetryClient() {
           </Card>
 
           <Card className="mt-2.5">
-            <CardHeader>
-              <CardTitle>Bản ghi gần nhất</CardTitle>
-            </CardHeader>
+            <CardHeader><CardTitle>Bản ghi gần nhất</CardTitle></CardHeader>
             <CardContent>
               {garden.items.length === 0 ? (
                 <EmptyState title="Chưa có bản ghi" description="Dữ liệu sẽ hiển thị khi node garden-01 gửi telemetry." />
               ) : (
-                <div className="table-shell max-h-[360px] overflow-auto">
+                <div className="table-shell max-h-[340px] overflow-auto">
                   <table className="data-table w-full min-w-[680px] text-left">
                     <thead>
                       <tr>
@@ -311,74 +349,158 @@ export function LiveTelemetryClient() {
         </>
       )}
 
+      {/* ================= CLASSROOM ================= */}
       {node === 'classroom_a101' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Telemetry phòng học A101 (giá trị hiện tại)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {!classroom ? (
-              <EmptyState title="Chưa có dữ liệu" description="Node classroom_a101 chưa gửi telemetry." />
-            ) : (
-              <>
-                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-                  <div className="flex flex-col items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
-                    <SemiCircularGauge value={classroom.air_quality == null ? null : Number(classroom.air_quality)} min={0} max={100} label="Không khí MQ135" size={140} />
-                  </div>
-                  <div className="flex flex-col gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
-                    <LinearGauge label="Khoảng cách HC-SR04" value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)} min={0} max={400} unit=" cm" color="#2563A8" />
+        <>
+          {!classroom ? (
+            <Card><CardContent className="pt-3.5"><EmptyState title="Chưa có dữ liệu" description="Node classroom_a101 chưa gửi telemetry." /></CardContent></Card>
+          ) : (
+            <>
+              <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Không khí (MQ135)</CardTitle></CardHeader>
+                  <CardContent className="flex justify-center">
+                    <SemiCircularGauge value={classroom.air_quality == null ? null : Number(classroom.air_quality)} min={0} max={100} label="0–100" size={150} />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Nhiệt độ / Độ ẩm</CardTitle></CardHeader>
+                  <CardContent className="flex flex-col items-center gap-1">
+                    <RadialGauge value={classroom.temp == null ? 0 : Number(classroom.temp)} min={0} max={50} size={104} unit="°C" label="Nhiệt độ" showValue={classroom.temp != null} />
+                    <RadialGauge value={classroom.humidity == null ? 0 : Number(classroom.humidity)} min={0} max={100} size={104} unit="%" label="Độ ẩm" showValue={classroom.humidity != null} color="#2563A8" />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Hiện diện & khoảng cách</CardTitle></CardHeader>
+                  <CardContent className="space-y-2">
+                    <LinearGauge label="HC-SR04" value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)} min={0} max={400} unit=" cm" color="#2563A8" />
                     <BinarySensor label="Có người (PIR)" detected={Boolean(classroom.presence)} activeLabel="Có người" idleLabel="Không" />
                     <BinarySensor label="Cảm biến lửa" detected={Boolean(classroom.flame_detected)} activeLabel="CÓ CHÁY!" idleLabel="An toàn" tone="red" />
-                  </div>
-                  <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
-                    <RadialGauge value={classroom.temp == null ? 0 : Number(classroom.temp)} min={0} max={50} size={110} unit="°C" label="Nhiệt độ" showValue={classroom.temp != null} />
-                  </div>
-                  <div className="grid grid-cols-1 gap-2">
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Thiết bị</CardTitle></CardHeader>
+                  <CardContent className="grid grid-cols-1 gap-2">
                     <LightIndicator on={(classroom.light_state ?? '').toLowerCase() === 'on'} />
                     <FanIndicator on={(classroom.fan_state ?? '').toLowerCase() === 'on'} />
                     <DoorIndicator open={(classroom.door_state ?? '').toLowerCase() === 'open'} />
-                  </div>
-                </div>
-                <p className="mt-2.5 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-3 py-2 text-[11.5px] font-semibold text-[#4A4638]">
-                  API hiện tại chỉ lưu trạng thái mới nhất của phòng học (chưa có endpoint lịch sử telemetry). Hiển thị đúng
-                  dữ liệu hiện có, không thêm API mới.
-                </p>
-              </>
-            )}
-          </CardContent>
-        </Card>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-[#0F6E6E]" />
+                    Biểu đồ chỉ số hiện tại — classroom_a101
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MiniBarChart
+                    data={[
+                      { name: 'Không khí', value: classroom.air_quality == null ? null : Number(classroom.air_quality) },
+                      { name: 'Nhiệt độ', value: classroom.temp == null ? null : Number(classroom.temp) },
+                      { name: 'Độ ẩm (%)', value: classroom.humidity == null ? null : Number(classroom.humidity) },
+                      { name: 'K.cách (cm)', value: classroom.distance_cm == null ? null : Number(classroom.distance_cm) },
+                    ]}
+                  />
+                  <p className="mt-2 text-[11px] text-[#6B6455]">
+                    API hiện chỉ lưu trạng thái mới nhất (chưa có endpoint lịch sử classroom). Cập nhật lúc {classroom.updated_at ? formatDate(classroom.updated_at) : '—'}.
+                  </p>
+                </CardContent>
+              </Card>
+            </>
+          )}
+        </>
       )}
 
+      {/* ================= POOL ================= */}
       {node === 'pool-01' && (
         <>
-          <div className="mb-2.5 grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-            {[
-              ['Chiều cao đo gần nhất', pool.entries[0]?.height_cm != null ? `${formatValue(pool.entries[0].height_cm, 1)} cm` : 'N/A'],
-              ['Loại hồ', pool.entries[0]?.pool_type ?? 'N/A'],
-              ['Vòi sen gần nhất', pool.showers[0]?.sprayer_state ?? 'N/A'],
-              ['Có người (E18)', pool.showers[0]?.person_detected ? 'Có' : 'Không'],
-            ].map(([label, value]) => (
-              <div key={String(label)} className="rounded-[16px] border border-[rgba(17,17,17,.12)] bg-white p-4">
-                <p className="metric-label">{label}</p>
-                <p className="metric-value mt-1.5">{String(value)}</p>
-              </div>
-            ))}
+          <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Mực nước gần nhất</CardTitle></CardHeader>
+              <CardContent className="flex justify-center">
+                <VerticalWaterTank
+                  level={pool.entries[0]?.height_cm != null ? (Number(pool.entries[0].height_cm) / 10 / 20) * 100 : null}
+                  valueText={pool.entries[0]?.height_cm != null ? `${formatValue(Number(pool.entries[0].height_cm) / 10, 1)} cm` : undefined}
+                  label="Bồn nước cấp (20 cm)"
+                  height={150}
+                />
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Vòi sen gần nhất</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <BinarySensor label="Có người (E18)" detected={Boolean(pool.showers[0]?.person_detected)} activeLabel="Có vật cản" idleLabel="Không" tone="amber" />
+                <div className="flex items-center justify-between rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-2 text-[12px] font-bold">
+                  <span className="text-[#4A4638]">Trạng thái vòi sen</span>
+                  <Badge tone={pool.showers[0]?.sprayer_state === 'on' ? 'green' : 'slate'}>
+                    {pool.showers[0]?.sprayer_state === 'on' ? 'ON' : 'OFF'}
+                  </Badge>
+                </div>
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Kết quả cấp nước</CardTitle></CardHeader>
+              <CardContent>
+                {pool.entries.length === 0 ? (
+                  <p className="text-[12px] font-semibold text-[#6B6455]">Chưa có dữ liệu.</p>
+                ) : (
+                  <DonutChart
+                    centerLabel="lượt"
+                    data={[
+                      { label: 'Được phép', value: pool.entries.filter((e) => e.access_result === 'granted').length, color: '#1F7A4D' },
+                      { label: 'Từ chối', value: pool.entries.filter((e) => e.access_result !== 'granted').length, color: '#8A2B1B' },
+                    ]}
+                  />
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Thông số bồn</CardTitle></CardHeader>
+              <CardContent className="space-y-2 text-[12px] font-semibold text-[#4A4638]">
+                <p>Bồn sâu: <span className="font-extrabold text-[#111111]">20 cm</span></p>
+                <p>Ngưỡng cửa E3F / servo MG90S: <span className="font-extrabold text-[#111111]">10 cm</span></p>
+                <p>Số lượt ghi nhận: <span className="font-extrabold text-[#111111]">{formatValue(pool.entries.length)}</span></p>
+                <p className="text-[11px] font-normal text-[#6B6455]">Mực nước thực = giá trị HC-SR04 ÷ 10</p>
+              </CardContent>
+            </Card>
           </div>
+
           <Card>
             <CardHeader>
-              <CardTitle>Lịch sử vào hồ (20 bản ghi mới nhất)</CardTitle>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[#0F6E6E]" />
+                Biểu đồ mực nước các lượt — pool-01 (cm thực)
+              </CardTitle>
             </CardHeader>
             <CardContent>
               {pool.entries.length === 0 ? (
-                <EmptyState title="Chưa có dữ liệu" description="Node pool-01 chưa gửi lượt vào hồ." />
+                <EmptyState title="Chưa có dữ liệu" description="Node pool-01 chưa gửi lượt cấp nước." />
               ) : (
-                <div className="table-shell max-h-[360px] overflow-auto">
+                <MiniBarChart
+                  data={pool.entries.slice(0, 12).map((e, i) => ({
+                    name: `#${i + 1}`,
+                    value: e.height_cm == null ? null : Number(e.height_cm) / 10,
+                  }))}
+                />
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="mt-2.5">
+            <CardHeader><CardTitle>Lịch sử cấp nước (30 lượt gần nhất)</CardTitle></CardHeader>
+            <CardContent>
+              {pool.entries.length === 0 ? (
+                <EmptyState title="Chưa có dữ liệu" description="Node pool-01 chưa gửi lượt cấp nước." />
+              ) : (
+                <div className="table-shell max-h-[340px] overflow-auto">
                   <table className="data-table w-full min-w-[560px] text-left">
                     <thead>
                       <tr>
                         <th>Thời gian</th>
-                        <th>Chiều cao</th>
-                        <th>Loại hồ</th>
+                        <th>Mực nước</th>
                         <th>Kết quả</th>
                       </tr>
                     </thead>
@@ -386,8 +508,7 @@ export function LiveTelemetryClient() {
                       {pool.entries.map((entry) => (
                         <tr key={entry.id}>
                           <td className="whitespace-nowrap">{formatDate(entry.recorded_at)}</td>
-                          <td>{formatValue(entry.height_cm, 1)} cm</td>
-                          <td>{entry.pool_type}</td>
+                          <td>{entry.height_cm == null ? 'N/A' : `${formatValue(Number(entry.height_cm) / 10, 1)} cm`}</td>
                           <td>
                             <Badge tone={entry.access_result === 'granted' ? 'green' : 'red'}>
                               {entry.access_result === 'granted' ? 'Được phép' : 'Từ chối'}
@@ -404,101 +525,207 @@ export function LiveTelemetryClient() {
         </>
       )}
 
+      {/* ================= PARKING-01 ================= */}
       {node === 'parking-01' && (
-        <Card>
-          <CardHeader>
-            <CardTitle>Lịch sử bãi xe (20 bản ghi mới nhất)</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {parking.items.length === 0 ? (
-              <EmptyState title="Chưa có dữ liệu" description="Node parking-01 chưa gửi lượt xe." />
-            ) : (
-              <div className="table-shell max-h-[420px] overflow-auto">
-                <table className="data-table w-full min-w-[620px] text-left">
-                  <thead>
-                    <tr>
-                      <th>Thời gian</th>
-                      <th>Biển số</th>
-                      <th>RFID</th>
-                      <th>Chiều</th>
-                      <th>Kết quả</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {parking.items.map((item) => (
-                      <tr key={item.id}>
-                        <td className="whitespace-nowrap">{formatDate(item.event_time ?? item.recorded_at)}</td>
-                        <td>{item.plate_number || 'N/A'}</td>
-                        <td className="font-mono text-[12px]">{item.rfid_uid || 'N/A'}</td>
-                        <td>{item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : (item.event ?? 'N/A')}</td>
-                        <td>
-                          <Badge tone={/ok|success|grant/i.test(item.auth_result ?? '') ? 'green' : 'red'}>
-                            {item.auth_result ?? 'N/A'}
-                          </Badge>
-                        </td>
+        <>
+          <div className="mb-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+            <Card className="xl:col-span-2">
+              <CardHeader>
+                <CardTitle className="text-[13px]">
+                  LCD 20×4 · parking-01 · Màn {Number(lcd?.page) || 1}/3{lcd?.updated_at ? ` · ${formatDate(lcd.updated_at)}` : ''}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {lcd && Array.isArray(lcd.lines) && lcd.lines.length > 0 ? (
+                  <Lcd20x4Panel title="LCD 20×4 · parking-01" lines={lcd.lines} footnote="Đồng bộ trực tiếp từ firmware parking-01 (campus/parking/lcd)." />
+                ) : (
+                  <EmptyState title="Chưa nhận được LCD" description="Cần firmware parking-01 bản mới để đồng bộ màn hình." />
+                )}
+              </CardContent>
+            </Card>
+            <Card>
+              <CardHeader><CardTitle className="text-[13px]">Thiết bị parking-01</CardTitle></CardHeader>
+              <CardContent className="space-y-2">
+                <div className="grid grid-cols-2 gap-2">
+                  <LedIndicator label="LED đỏ" color="red" on={lcd?.led_do == null ? undefined : Boolean(lcd.led_do)} unknown={lcd?.led_do == null} />
+                  <LedIndicator label="LED xanh" color="green" on={lcd?.led_xanh == null ? undefined : Boolean(lcd.led_xanh)} unknown={lcd?.led_xanh == null} />
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <BuzzerIndicator on={lcd?.coi == null ? undefined : Boolean(lcd.coi)} unknown={lcd?.coi == null} />
+                  <div className="flex flex-col items-center justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-2 py-2">
+                    <RadialGauge value={lcd?.light_pct == null ? 0 : Number(lcd.light_pct)} size={86} label="Ánh sáng LDR" showValue={lcd?.light_pct != null} />
+                  </div>
+                </div>
+                <div className="space-y-1.5">
+                  <BinarySensor label="IR cổng VÀO" detected={Boolean(lcd?.ir_vao)} unknown={lcd?.ir_vao == null} activeLabel="Có xe" idleLabel="Trống" />
+                  <BinarySensor label="IR cổng RA" detected={Boolean(lcd?.ir_ra)} unknown={lcd?.ir_ra == null} activeLabel="Có xe" idleLabel="Trống" />
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Activity className="h-4 w-4 text-[#0F6E6E]" />
+                Biểu đồ xe VÀO/RA theo giờ — parking-01
+              </CardTitle>
+            </CardHeader>
+            <CardContent>
+              {parkingChart.length === 0 ? (
+                <EmptyState title="Chưa có dữ liệu" description="Chưa có lượt xe để vẽ biểu đồ." />
+              ) : (
+                <div className="h-[240px] w-full">
+                  <ResponsiveContainer width="100%" height="100%">
+                    <BarChart data={parkingChart} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
+                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
+                      <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={32} />
+                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
+                      <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
+                      <Bar dataKey="entry" name="VÀO" fill="#1F7A4D" radius={[5, 5, 0, 0]} />
+                      <Bar dataKey="exit" name="RA" fill="#2563A8" radius={[5, 5, 0, 0]} />
+                    </BarChart>
+                  </ResponsiveContainer>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+
+          <Card className="mt-2.5">
+            <CardHeader><CardTitle>Lịch sử bãi xe (30 bản ghi mới nhất)</CardTitle></CardHeader>
+            <CardContent>
+              {parking.items.length === 0 ? (
+                <EmptyState title="Chưa có dữ liệu" description="Node parking-01 chưa gửi lượt xe." />
+              ) : (
+                <div className="table-shell max-h-[340px] overflow-auto">
+                  <table className="data-table w-full min-w-[620px] text-left">
+                    <thead>
+                      <tr>
+                        <th>Thời gian</th>
+                        <th>Biển số</th>
+                        <th>RFID</th>
+                        <th>Chiều</th>
+                        <th>Kết quả</th>
                       </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-            )}
-          </CardContent>
-        </Card>
+                    </thead>
+                    <tbody>
+                      {parking.items.slice(0, 30).map((item) => (
+                        <tr key={item.id}>
+                          <td className="whitespace-nowrap">{formatDate(item.event_time ?? item.recorded_at)}</td>
+                          <td>{item.plate_number || 'N/A'}</td>
+                          <td className="font-mono text-[12px]">{item.rfid_uid || 'N/A'}</td>
+                          <td>{item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : item.event ?? 'N/A'}</td>
+                          <td>
+                            <Badge tone={/ok|success|grant/i.test(item.auth_result ?? '') ? 'green' : 'red'}>
+                              {item.auth_result ?? 'N/A'}
+                            </Badge>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </CardContent>
+          </Card>
+        </>
       )}
+
+      {/* ================= PARKING-02 ================= */}
       {node === 'parking-02' && (
         <>
-          {(() => {
-            const p02 = summary.parking02;
-            const gasVal = p02?.gas;
-            const gasTh = p02?.gas_threshold ?? 600;
-            const bad = p02?.alarm === true;
-            return (
-              <>
-                <div className="mb-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+          {!p02 ? (
+            <Card><CardContent className="pt-3.5"><EmptyState title="Chưa có dữ liệu" description="Node parking-02 chưa gửi telemetry (cần nạp firmware mới)." /></CardContent></Card>
+          ) : (
+            <>
+              <div className="mb-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+                <Card>
+                  <CardContent className="pt-3.5">
                     <p className="metric-label">Nhiệt độ (DHT11)</p>
-                    <p className="metric-value mt-1.5">{p02?.temp_ok === false || p02?.temp == null ? 'N/A' : `${formatValue(Number(p02.temp), 1)}°C`}</p>
-                  </div>
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-value mt-1.5">{p02.temp_ok === false || p02.temp == null ? 'N/A' : `${formatValue(Number(p02.temp), 1)}°C`}</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-3.5">
                     <p className="metric-label">Độ ẩm (DHT11)</p>
-                    <p className="metric-value mt-1.5">{p02?.hum_ok === false || p02?.hum == null ? 'N/A' : `${formatValue(Number(p02.hum), 1)}%`}</p>
-                  </div>
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-value mt-1.5">{p02.hum_ok === false || p02.hum == null ? 'N/A' : `${formatValue(Number(p02.hum), 1)}%`}</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-3.5">
                     <p className="metric-label">Khí gas (MQ-2)</p>
-                    <p className={`metric-value mt-1.5 ${p02?.gas_detected ? 'text-[#8A2B1B]' : ''}`}>{gasVal == null ? 'N/A' : formatValue(Number(gasVal))}</p>
-                    <p className="mt-1 text-[10.5px] font-semibold text-[#6B6455]">ngưỡng {formatValue(gasTh)}</p>
-                  </div>
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className={`metric-value mt-1.5 ${p02.gas_detected ? 'text-[#8A2B1B]' : ''}`}>{p02.gas == null ? 'N/A' : formatValue(Number(p02.gas))}</p>
+                    <p className="mt-1 text-[10.5px] font-semibold text-[#6B6455]">ngưỡng {formatValue(p02.gas_threshold ?? 600)}</p>
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardContent className="pt-3.5">
                     <p className="metric-label">Cảm biến lửa</p>
-                    <p className={`metric-value mt-1.5 ${p02?.flame ? 'text-[#8A2B1B]' : 'text-[#1F7A4D]'}`}>{p02?.flame == null ? 'N/A' : p02.flame ? 'DETECTED!' : 'SAFE'}</p>
-                  </div>
-                </div>
-                <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-3">
-                  <div className="flex flex-col items-center rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3">
-                    <SemiCircularGauge value={gasVal == null ? null : Number(gasVal)} min={0} max={1023} label="Gas MQ-2" thresholds={[{ at: Number(gasTh), color: '#8A2B1B' }]} />
-                  </div>
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
-                    <p className="metric-label mb-2">Trạng thái cảnh báo</p>
-                    <div className="flex flex-wrap gap-2">
-                      <Badge tone={bad ? 'red' : p02 ? 'green' : 'slate'} dot>{p02 ? (bad ? 'CẢNH BÁO CHÁY / KHÍ' : 'AN TOÀN') : 'Chưa có dữ liệu'}</Badge>
-                      <Badge tone={p02?.led_red ? 'red' : 'slate'} dot>LED đỏ {p02?.led_red ? 'SÁNG' : 'TẮT'}</Badge>
-                      <Badge tone={p02?.led_green ? 'green' : 'slate'} dot>LED xanh {p02?.led_green ? 'SÁNG' : 'TẮT'}</Badge>
-                      <Badge tone={p02?.buzzer ? 'amber' : 'slate'} dot>Còi {p02?.buzzer ? 'ON' : 'OFF'}</Badge>
-                    </div>
-                    {p02?.updated_at && <p className="mt-2 text-[11px] text-[#6B6455]">Cập nhật: {formatDate(p02.updated_at)}</p>}
-                    <p className="mt-2 text-[11px] leading-snug text-[#6B6455]">
-                      parking-02 gửi telemetry DHT11/MQ-2/lửa mỗi 2 giây lên MQTT campus/parking/telemetry. Lịch sử theo thời gian chưa có API.
+                    <p className={`metric-value mt-1.5 ${p02.flame ? 'text-[#8A2B1B]' : 'text-[#1F7A4D]'}`}>{p02.flame == null ? 'N/A' : p02.flame ? 'DETECTED!' : 'SAFE'}</p>
+                  </CardContent>
+                </Card>
+              </div>
+
+              <div className="mb-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Gauge gas MQ-2</CardTitle></CardHeader>
+                  <CardContent className="flex justify-center">
+                    <SemiCircularGauge
+                      value={p02.gas == null ? null : Number(p02.gas)}
+                      min={0}
+                      max={1023}
+                      label={`Ngưỡng ${formatValue(p02.gas_threshold ?? 600)}`}
+                      thresholds={[{ at: Number(p02.gas_threshold ?? 600), color: '#8A2B1B' }]}
+                    />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Thiết bị cảnh báo</CardTitle></CardHeader>
+                  <CardContent className="grid grid-cols-3 gap-2">
+                    <LedIndicator label="LED đỏ" color="red" on={p02.led_red} unknown={p02.led_red == null} />
+                    <LedIndicator label="LED xanh" color="green" on={p02.led_green} unknown={p02.led_green == null} />
+                    <BuzzerIndicator on={p02.buzzer} unknown={p02.buzzer == null} />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Cảnh báo gần nhất</CardTitle></CardHeader>
+                  <CardContent className="space-y-2">
+                    <Badge tone={p02.alarm ? 'red' : 'green'} dot>
+                      {p02.alarm ? 'CẢNH BÁO CHÁY / KHÍ' : 'AN TOÀN'}
+                    </Badge>
+                    <p className="text-[12px] font-semibold text-[#111111]">
+                      {summary.fire?.message || (summary.fire?.status === 'safe' ? 'Khu vực an toàn' : 'Chưa có bản ghi cảnh báo')}
                     </p>
-                  </div>
-                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
-                    <p className="metric-label mb-2">Cảnh báo gần nhất (Alert Center)</p>
-                    <p className="text-[12px] font-semibold text-[#111111]">{summary.fire?.message || (summary.fire?.status === 'safe' ? 'Khu vực an toàn' : 'Chưa có bản ghi cảnh báo')}</p>
-                    {summary.fire?.created_at && <p className="mt-1 text-[11px] text-[#6B6455]">{formatDate(summary.fire.created_at)}</p>}
-                  </div>
-                </div>
-              </>
-            );
-          })()}
+                    {summary.fire?.created_at && <p className="text-[11px] text-[#6B6455]">{formatDate(summary.fire.created_at)}</p>}
+                    {p02.updated_at && <p className="text-[11px] text-[#6B6455]">Cập nhật: {formatDate(p02.updated_at)}</p>}
+                  </CardContent>
+                </Card>
+              </div>
+
+              <Card>
+                <CardHeader>
+                  <CardTitle className="flex items-center gap-2">
+                    <Activity className="h-4 w-4 text-[#0F6E6E]" />
+                    Biểu đồ cảm biến hiện tại — parking-02
+                  </CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <MiniBarChart
+                    data={[
+                      { name: 'Gas', value: p02.gas == null ? null : Number(p02.gas) },
+                      { name: 'Ngưỡng', value: p02.gas_threshold == null ? null : Number(p02.gas_threshold) },
+                      { name: 'Nhiệt độ (°C)', value: p02.temp == null ? null : Number(p02.temp) },
+                      { name: 'Độ ẩm (%)', value: p02.hum == null ? null : Number(p02.hum) },
+                    ]}
+                  />
+                  <p className="mt-2 text-[11px] text-[#6B6455]">
+                    parking-02 gửi telemetry DHT11/MQ-2/lửa mỗi 2 giây (MQTT campus/parking/telemetry). Lịch sử theo thời gian chưa có API.
+                  </p>
+                </CardContent>
+              </Card>
+            </>
+          )}
         </>
       )}
     </>

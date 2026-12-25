@@ -5,6 +5,22 @@
 
 ---
 
+## [2026-12-24] - Live Telemetry: day du visualization + bieu do cho ca 5 module (kieu Garden)
+
+- Viet lai LiveTelemetryClient cho tung node co day du visualization va bieu do:
+  - Garden: 4 gauge/tank + LineChart 1/6/24/72h + bang ban ghi (nhu cu).
+  - Classroom: SemiCircularGauge khi, Radial nhiet/do am, Linear khoang cach, Binary co nguoi/lua,
+    Light/Fan/Door indicator + BarChart chi so hien tai.
+  - Pool (bon nuoc cap): VerticalWaterTank, Binary E18 + trang thai voi sen, Donut ket qua,
+    thong so bon 20cm/nguong 10cm, BarChart muc nuoc (cm thuc) + bang lich su.
+  - Parking-01: LCD 20x4 that, LED do/xanh, coi, Radial anh sang, Binary IR vao/ra,
+    BarChart VÀO/RA theo gio + bang lich su (event_time +07:00).
+  - Parking-02: 4 KPI cam bien, SemiCircularGauge gas + nguong, LED/coi, canh bao moi nhat,
+    BarChart cam bien hien tai.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Live Telemetry dung cho parking-01, parking-02, classroom
 
 - LiveTelemetryClient: gio parking lay event_time (+07:00 tu backend) thay recorded_at;
