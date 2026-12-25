@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Fix chu bi de/tran o cac o visualization moi
+
+- BinarySensor: nhan truncate + hint 2 dong; LedIndicator/BuzzerIndicator nhan truncate.
+- LinearGauge/Radial/SemiGauge: nhan truncate, gia tri nowrap khong de len nhau.
+- Parking-02 KPI: gia tri wrap + co 20px; luoi viz parking-01 responsive (3->5 cot).
+- Classroom/Garden grid min-w-0 tranh day tran o.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Visualization parking-01, Garden, Classroom
 
 ### Backend

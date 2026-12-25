@@ -277,7 +277,7 @@ export function GardenClient() {
         </Card>
       </div>
 
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
         <PumpIndicator on={isPumpOn} hint={`Chế độ ${zone?.mode ?? 'N/A'} · ngưỡng ${effectiveThreshold}%`} />
         <FanIndicator on={isFanOn} hint={latest?.fan_state ? `Chế độ quạt: ${fanReason}` : 'Chưa có dữ liệu quạt'} />
         <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">

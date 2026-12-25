@@ -364,7 +364,7 @@ export function ParkingClient() {
                     <p className="metric-label pt-1">{it.label}</p>
                     <Sticker name={it.sticker} size={24} idle />
                   </div>
-                  <p className="metric-value mt-1.5" style={{ color: it.color }}>
+                  <p className="metric-value mt-1.5 break-words text-[20px] leading-tight" style={{ color: it.color }}>
                     {it.value}
                   </p>
                   <p className="mt-1 text-[10.5px] font-semibold text-[#6B6455]">{it.hint}</p>
@@ -544,7 +544,7 @@ export function ParkingClient() {
                     {lcd.light_level ? ` · ${lcd.light_level}` : ''}
                   </span>
                 </div>
-                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-5">
+                <div className="mt-2.5 grid grid-cols-2 gap-2 sm:grid-cols-3 xl:grid-cols-5">
                   <LedIndicator label="LED đỏ" color="red" on={lcd.led_do == null ? undefined : Boolean(lcd.led_do)} unknown={lcd.led_do == null} />
                   <LedIndicator label="LED xanh" color="green" on={lcd.led_xanh == null ? undefined : Boolean(lcd.led_xanh)} unknown={lcd.led_xanh == null} />
                   <BuzzerIndicator on={lcd.coi == null ? undefined : Boolean(lcd.coi)} unknown={lcd.coi == null} />

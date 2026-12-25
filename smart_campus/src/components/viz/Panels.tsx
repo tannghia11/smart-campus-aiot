@@ -256,9 +256,9 @@ export function BinarySensor({
   const color = unknown ? '#8A8371' : on ? (tone === 'red' ? '#8A2B1B' : tone === 'amber' ? '#B7791F' : '#0F6E6E') : '#8A8371';
   return (
     <div className="flex items-center justify-between gap-3 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-white px-3.5 py-3">
-      <div className="min-w-0">
-        <p className="text-[12.5px] font-extrabold text-[#111111]">{label}</p>
-        {hint && <p className="mt-0.5 text-[10.5px] text-[#6B6455]">{hint}</p>}
+      <div className="min-w-0 flex-1">
+        <p className="truncate text-[12px] font-extrabold text-[#111111]" title={label}>{label}</p>
+        {hint && <p className="mt-0.5 line-clamp-2 text-[10px] leading-snug text-[#6B6455]">{hint}</p>}
       </div>
       <span className="flex shrink-0 items-center gap-1.5 text-[11px] font-extrabold uppercase" style={{ color }}>
         <span className="relative flex h-2.5 w-2.5">
@@ -458,7 +458,7 @@ export function LedIndicator({
         />
         <span className="absolute left-[28%] top-[24%] h-2.5 w-2.5 rounded-full bg-white/80" />
       </div>
-      <p className="text-[11px] font-extrabold text-[#111111]">{label}</p>
+      <p className="truncate text-[11px] font-extrabold text-[#111111]" title={label}>{label}</p>
       <span
         className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
         style={{
@@ -500,7 +500,7 @@ export function BuzzerIndicator({ on, unknown }: { on: boolean | null | undefine
           </svg>
         </span>
       </div>
-      <p className="text-[11px] font-extrabold text-[#111111]">Còi báo</p>
+      <p className="truncate text-[11px] font-extrabold text-[#111111]">Còi báo</p>
       <span
         className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
         style={{ backgroundColor: unknown ? '#E9E2D1' : lit ? '#8A2B1B' : '#E9E2D1', color: unknown ? '#6B6455' : lit ? '#FFFFFF' : '#4A4638' }}

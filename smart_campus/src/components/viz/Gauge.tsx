@@ -305,7 +305,7 @@ export function RadialGauge({
           </div>
         )}
       </div>
-      {label && <p className="mt-1 text-[10.5px] font-bold text-[#6B6455]">{label}</p>}
+      {label && <p className="mt-1 max-w-full truncate px-1 text-[10px] font-bold text-[#6B6455]" title={label}>{label}</p>}
     </div>
   );
 }
@@ -418,9 +418,9 @@ export function LinearGauge({
   return (
     <div className="w-full">
       {(label || ratio !== null) && (
-        <div className="mb-1.5 flex items-center justify-between gap-2 text-[11.5px] font-bold">
-          <span className="text-[#4A4638]">{label}</span>
-          <span className="tabular-nums text-[#111111]">{ratio === null ? 'N/A' : `${(value as number).toFixed(0)}${unit}`}</span>
+        <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2 text-[11px] font-bold">
+          <span className="min-w-0 truncate text-[#4A4638]" title={label}>{label}</span>
+          <span className="shrink-0 whitespace-nowrap tabular-nums text-[#111111]">{ratio === null ? 'N/A' : `${(value as number).toFixed(0)}${unit}`}</span>
         </div>
       )}
       <div className="relative h-3 w-full overflow-hidden rounded-full border border-[rgba(17,17,17,.10)] bg-gradient-to-b from-[#DCD4C2] via-[#EFE8D8] to-[#FAF6EC] shadow-[inset_0_2px_4px_rgba(17,17,17,.16)]">

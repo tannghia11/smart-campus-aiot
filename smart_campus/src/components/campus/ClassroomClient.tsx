@@ -317,7 +317,7 @@ export function ClassroomClient() {
             </CardTitle>
           </CardHeader>
           <CardContent className="space-y-2.5">
-            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4">
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
               <div className="flex flex-col items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
                 <SemiCircularGauge
                   value={state.air_quality == null ? null : Number(state.air_quality)}
