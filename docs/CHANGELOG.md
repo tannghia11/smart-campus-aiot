@@ -5,6 +5,31 @@
 
 ---
 
+## [2026-12-24] - Smart Parking 1: dang ky/xoa the, danh sach the, doi man LCD, sua lich su/suc chua
+
+### Firmware parking_01
+- Topics moi: `campus/parking/cards` (retained) + `campus/parking/ack`; `guiDanhSachThe()`, `guiAck()`;
+  gui danh sach the khi ket noi MQTT + sau moi su kien.
+- onMqttMessage xu ly: register_card, delete_card, screen (1/2/3/next), config, buzzer, reboot
+  (bo lenh gate/barie); chan xoa the khi xe dang trong bai; xemManHinh dung chung nut/ web.
+- Bo early-return trong publishAlert/publishEntryExit -> hang doi gui bu hoat dong that.
+- Bo truong barrier khoi payload; LCD doi [TB:..] -> [MQ:..], "Nhap bien so o Web";
+  mqtt.setBufferSize(6144).
+
+### Backend
+- Bang `parking_cards_state` + handler cards/ack (fast-push WS parking.cards/parking.ack).
+- GET /api/parking/cards; summary lay capacity/inside tu lcd (mach), denied_today = so alert
+  PARKING_UNKNOWN_CARD + PARKING_FULL hom nay; gio event/entry/exit tra kem +07:00.
+
+### Web Parking (viet lai theo dac ta)
+- KPI 4 o (xe trong bai / con trong / vao / ra), LCD 20x4 that + nut Doi man / Xin chao / Bai xe /
+  Anh sang / Bat coi + % anh sang.
+- Dang ky the (tu dien ma RFID khi the cho), danh sach the + xoa (ConfirmDialog, khoa khi xe trong bai).
+- Lich su 4 cot: Gio vao | Gio ra | Bien so | Ma RFID (ghep entry/exit, "Dang gui"), loc tim + ngay + CSV.
+- Bo barie/doanh thu/khuon mat/ho ten/MSSV/khoi su kien trung; giu card 2 node + TFT parking-02.
+
+---
+
 ## [2026-12-24] - parking_02: doi setBufferSize(1024) -> setBufferSize(1024, 1024)
 
 - Theo yeu cau: `mqtt.setBufferSize(1024, 1024);` (buffer gui + doc 1024 byte) trong parking_02.

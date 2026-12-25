@@ -7,6 +7,8 @@ PARKING_ENTRY = "campus/parking/entry"
 PARKING_EXIT = "campus/parking/exit"
 PARKING_ALERT = "campus/parking/alert"
 PARKING_LCD = "campus/parking/lcd"
+PARKING_CARDS = "campus/parking/cards"
+PARKING_ACK = "campus/parking/ack"
 
 # --- Smart Swimming Pool ---------------------------------------------------
 POOL_REGISTER = "campus/pool/register"
@@ -49,6 +51,8 @@ SUBSCRIBE_TOPICS: list[str] = [
     PARKING_EXIT,
     PARKING_ALERT,
     PARKING_LCD,
+    PARKING_CARDS,
+    PARKING_ACK,
     POOL_ENTRY,
     POOL_SHOWER,
     POOL_ALERT,

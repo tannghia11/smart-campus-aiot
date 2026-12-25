@@ -38,12 +38,19 @@ _PARKING_TODAY_SQL = text(
 )
 
 
+def _iso_vn(dt) -> str | None:
+    """Gio thiet bi da la gio VN (khong kem mui gio) -> them +07:00 de web hien dung."""
+    if dt is None:
+        return None
+    return dt.replace(tzinfo=None).isoformat(timespec="seconds") + "+07:00"
+
+
 def _serialize_log(row: ParkingLog) -> dict:
     return {
         "id": row.id,
         "node_id": row.node_id,
         "event": row.event,
-        "event_time": iso(row.event_time),
+        "event_time": _iso_vn(row.event_time),
         "rfid_uid": row.rfid_uid,
         "plate_number": row.plate_number,
         "full_name": row.user.full_name if row.user else None,
@@ -52,8 +59,8 @@ def _serialize_log(row: ParkingLog) -> dict:
         "auth_result": row.auth_result,
         "match_type": row.match_type,
         "face_recognized": row.face_recognized,
-        "entry_time": iso(row.entry_time),
-        "exit_time": iso(row.exit_time),
+        "entry_time": _iso_vn(row.entry_time),
+        "exit_time": _iso_vn(row.exit_time),
         "duration_minutes": row.duration_minutes,
         "fee": float(row.fee or 0),
         "image_path": row.image_path,
@@ -142,6 +149,28 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
     except Exception:
         _lcd = None
 
+    # Uu tien so lieu tu mach (lcd.occupied + available) lam suc chua / xe trong bai
+    if _lcd and _lcd.get("occupied") is not None and _lcd.get("available") is not None:
+        try:
+            inside_now = int(_lcd["occupied"])
+            capacity = inside_now + int(_lcd["available"])
+        except (TypeError, ValueError):
+            pass
+
+    # Tu choi hom nay = so canh bao the la / bai day cua parking-01 trong ngay
+    denied_today = int(today_row["denied_today"] or 0)
+    try:
+        _today_alerts = db.execute(
+            select(func.count(Alert.id)).where(
+                Alert.node_id == "parking-01",
+                Alert.code.in_(("PARKING_UNKNOWN_CARD", "PARKING_FULL")),
+                Alert.created_at >= today,
+            )
+        ).scalar_one()
+        denied_today = int(_today_alerts or 0)
+    except Exception:
+        pass
+
     return {
         "lcd": _lcd,
         "nodes": nodes,
@@ -151,7 +180,7 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
         "occupancy_pct": round(inside_now / capacity * 100, 1) if capacity else 0.0,
         "entries_today": int(today_row["entries_today"] or 0),
         "exits_today": int(today_row["exits_today"] or 0),
-        "denied_today": int(today_row["denied_today"] or 0),
+        "denied_today": denied_today,
         "revenue_today": float(today_row["revenue_today"] or 0),
         "by_user_type": by_type,
     }
@@ -180,6 +209,23 @@ def parking_logs(
     rows = db.execute(stmt).scalars().all()
     total = db.execute(select(func.count()).select_from(stmt.subquery())).scalar_one()
     return {"total": total, "limit": limit, "offset": offset, "items": [_serialize_log(r) for r in rows]}
+
+
+@router.get("/cards")
+def parking_cards(db: Session = Depends(get_db)) -> dict:
+    """Danh sach the RFID dang ky tren parking-01 (tu mach qua MQTT)."""
+    from ..models import ParkingCardsState
+
+    row = db.get(ParkingCardsState, "parking-01")
+    if row is None:
+        return {"node_id": "parking-01", "pending_uid": None, "max_cards": 50, "cards": [], "updated_at": None}
+    return {
+        "node_id": row.node_id,
+        "pending_uid": row.pending_uid,
+        "max_cards": row.max_cards or 50,
+        "cards": row.cards or [],
+        "updated_at": iso(row.updated_at),
+    }
 
 
 @router.get("/occupied")

@@ -146,6 +146,20 @@ export interface ParkingFireStatus {
   acknowledged?: boolean | null;
 }
 
+export interface ParkingCardItem {
+  uid: string;
+  plate: string;
+  inside: boolean;
+}
+
+export interface ParkingCardsResponse {
+  node_id: string;
+  pending_uid: string | null;
+  max_cards: number;
+  cards: ParkingCardItem[];
+  updated_at?: string | null;
+}
+
 export interface ParkingLcdState {
   node_id?: string;
   page?: number;
@@ -174,7 +188,13 @@ export interface ParkingSummary {
 
 export interface ParkingLog {
   id: string | number;
-  recorded_at: string;
+  recorded_at?: string;
+  event_time: string;
+  entry_time?: string | null;
+  exit_time?: string | null;
+  duration_minutes?: number | null;
+  fee?: number | null;
+  note?: string | null;
   event: string;
   user_id?: string | null;
   user_code?: string | null;

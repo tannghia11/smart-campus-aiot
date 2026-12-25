@@ -387,3 +387,18 @@ class ParkingLcdState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+# --------------------------------------------------------------------------
+# 16. parking_cards_state - Danh sach the RFID da dang ky tren parking-01
+# --------------------------------------------------------------------------
+class ParkingCardsState(Base):
+    __tablename__ = "parking_cards_state"
+
+    node_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    pending_uid: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    max_cards: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    cards: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )

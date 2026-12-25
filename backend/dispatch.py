@@ -29,6 +29,10 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
             classroom.fast_classroom_update(ctx, topic, data)
         elif topic == T.PARKING_LCD:
             parking.fast_parking_lcd(ctx, data)
+        elif topic == T.PARKING_CARDS:
+            parking.fast_parking_cards(ctx, data)
+        elif topic == T.PARKING_ACK:
+            parking.fast_parking_ack(ctx, data)
 
     bus.fast_forward = _fast_forward
 
@@ -52,6 +56,14 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
     def _parking_lcd(topic: str, data: dict) -> None:
         with session_scope() as db:
             parking.handle_parking_lcd(ctx, db, data)
+
+    def _parking_cards(topic: str, data: dict) -> None:
+        with session_scope() as db:
+            parking.handle_parking_cards(ctx, db, data)
+
+    def _parking_ack(topic: str, data: dict) -> None:
+        with session_scope() as db:
+            parking.handle_parking_ack(ctx, db, data)
 
     # ---------------- Smart Swimming Pool ----------------
     def _pool_entry(topic: str, data: dict) -> None:
@@ -122,6 +134,8 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         T.PARKING_EXIT: _exit,
         T.PARKING_ALERT: _parking_alert,
         T.PARKING_LCD: _parking_lcd,
+        T.PARKING_CARDS: _parking_cards,
+        T.PARKING_ACK: _parking_ack,
         T.PARKING_REGISTER: _parking_register,
         T.POOL_ENTRY: _pool_entry,
         T.POOL_SHOWER: _pool_shower,

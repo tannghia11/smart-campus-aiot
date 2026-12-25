@@ -74,7 +74,7 @@ export function AnalyticsClient() {
   });
 
   const parkingSeries = useMemo(
-    () => bucketByHour((query.data?.parking.items ?? []).map((p) => p.recorded_at), Math.min(hours, 24)),
+    () => bucketByHour((query.data?.parking.items ?? []).map((p) => p.event_time ?? p.recorded_at ?? ''), Math.min(hours, 24)),
     [query.data, hours]
   );
   const poolSeries = useMemo(
@@ -101,7 +101,7 @@ export function AnalyticsClient() {
     downloadCsv(
       `parking-${hours}h.csv`,
       ['Thời gian', 'Biển số', 'RFID', 'Chiều', 'Kết quả'],
-      parking.items.map((p) => [p.recorded_at, p.plate_number, p.rfid_uid, p.event, p.auth_result])
+      parking.items.map((p) => [p.event_time ?? p.recorded_at, p.plate_number, p.rfid_uid, p.event, p.auth_result])
     );
   };
   const exportPool = () => {

@@ -330,3 +330,51 @@ def fast_parking_lcd(ctx: AppContext, data: dict) -> None:
     if not isinstance(data, dict) or data.get("_retained"):
         return
     ctx.push("parking.lcd", _lcd_payload(data))
+
+
+def handle_parking_cards(ctx: AppContext, db: Session, data: dict) -> None:
+    """Luu danh sach the RFID + the cho dang ky tu parking-01."""
+    from ..models import ParkingCardsState
+
+    node_id = str(data.get("node_id") or "parking-01")
+    row = db.get(ParkingCardsState, node_id)
+    if row is None:
+        row = ParkingCardsState(node_id=node_id)
+        db.add(row)
+    row.pending_uid = str(data.get("pending_uid") or "") or None
+    row.max_cards = int(data.get("max_cards") or 50)
+    cards = data.get("cards")
+    row.cards = cards if isinstance(cards, list) else []
+    db.commit()
+
+
+def fast_parking_cards(ctx: AppContext, data: dict) -> None:
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    ctx.push(
+        "parking.cards",
+        {
+            "node_id": str(data.get("node_id") or "parking-01"),
+            "pending_uid": str(data.get("pending_uid") or "") or None,
+            "max_cards": int(data.get("max_cards") or 50),
+            "cards": data.get("cards") if isinstance(data.get("cards"), list) else [],
+        },
+    )
+
+
+def handle_parking_ack(ctx: AppContext, db: Session, data: dict) -> None:
+    """Ket qua lenh dang ky / xoa the -> day len web."""
+    ctx.push(
+        "parking.ack",
+        {
+            "node_id": str(data.get("node_id") or "parking-01"),
+            "request_id": str(data.get("request_id") or ""),
+            "result": str(data.get("result") or "FAILED"),
+            "code": str(data.get("code") or ""),
+            "message": str(data.get("message") or ""),
+        },
+    )
+
+
+def fast_parking_ack(ctx: AppContext, data: dict) -> None:
+    handle_parking_ack(ctx, None, data)  # type: ignore[arg-type]

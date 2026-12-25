@@ -41,6 +41,9 @@
 #define TOPIC_EXIT      "campus/parking/exit"
 #define TOPIC_ALERT     "campus/parking/alert"
 #define TOPIC_LCD       "campus/parking/lcd"
+#define TOPIC_CARDS     "campus/parking/cards"
+#define TOPIC_ACK       "campus/parking/ack"
+String ackId;                    // request_id cua lenh web dang xu ly
 #define TOPIC_CONTROL   "campus/control/parking-01"
 #define BAT_BUOC_CHE_IR true             // phải che cảm biến cổng mới quẹt được
 const int MAX_SLOTS = 3, MAX_XE = 50, MAX_LS = 10;
@@ -368,7 +371,6 @@ void publishHeartbeat() {
 }
 
 void publishAlert(const char* level, const char* code, const String& msg) {
-  if (!mqtt.connected()) return;
   StaticJsonDocument<512> d;
   d["node_id"] = NODE_ID; d["level"] = level; d["code"] = code;
   d["message"] = msg; d["firmware"] = FIRMWARE_VERSION;
@@ -381,14 +383,12 @@ void publishAlert(const char* level, const char* code, const String& msg) {
 
 // Ban tin VAO/RA gui backend (campus/parking/entry | exit) - dung field backend dang parse
 void publishEntryExit(bool isEntry, const String& uid, const String& plate, const String& note) {
-  if (!mqtt.connected()) return;
   StaticJsonDocument<640> d;
   d["node_id"] = NODE_ID;
   d["rfid_uid"] = uid;
   d["plate_number"] = plate;
   String evt = dinhDangGio("%Y-%m-%dT%H:%M:%S");
   if (evt.length()) d["event_time"] = evt;
-  d["barrier"] = "open";
   d["auth_result"] = "granted";
   d["match_type"] = "rfid_only";
   d["note"] = note;
@@ -463,7 +463,7 @@ void taoNoiDung(String L[4]) {
   int n = soTrongBai();
   bool day = n >= MAX_SLOTS;
   bool coVao = digitalRead(IR_VAO_PIN) == LOW, coRa = digitalRead(IR_RA_PIN) == LOW;
-  String tbStt = mqtt.connected() ? "[TB:OK]" : "[TB:--]", dongHo = dinhDangGio("%H:%M %d/%m");
+  String tbStt = mqtt.connected() ? "[MQ:OK]" : "[MQ:--]", dongHo = dinhDangGio("%H:%M %d/%m");
 
   if (manHinh == MH_BAI_XE) {                                    // ---- BÃI XE ----
     L[0] = day ? String("TRANG THAI: BAI DAY!") : "TRONG: " + String(MAX_SLOTS - n) + " / " + String(MAX_SLOTS) + " XE";
@@ -578,6 +578,36 @@ void suKienAnhSang() {                           // giu nguyen kich ban LCD/lich
   publishAlert("info", "PARKING_LIGHT", msg);
 }
 
+void guiDanhSachThe() {
+  if (!mqtt.connected()) return;
+  DynamicJsonDocument d(8192);
+  d["node_id"] = NODE_ID;
+  d["pending_uid"] = uidCho;
+  d["max_cards"] = MAX_XE;
+  JsonArray a = d.createNestedArray("cards");
+  for (int i = 0; i < soXe; i++) {
+    JsonObject o = a.createNestedObject();
+    o["uid"] = xe[i].uid;
+    o["plate"] = xe[i].bienSo;
+    o["inside"] = xe[i].trongBai;
+  }
+  String p; serializeJson(d, p);
+  mqtt.publish(TOPIC_CARDS, p.c_str(), true);
+}
+
+void guiAck(bool ok, const String& code, const String& msg) {
+  if (!ackId.length()) return;
+  StaticJsonDocument<512> d;
+  d["node_id"] = NODE_ID;
+  d["request_id"] = ackId;
+  d["result"] = ok ? "SUCCESS" : "FAILED";
+  d["code"] = code;
+  d["message"] = msg;
+  String p; serializeJson(d, p);
+  guiMQTT(TOPIC_ACK, p);
+  ackId = "";
+}
+
 void sendEvent(const char* name, const String& uid, const String& bs) {
   String ev = name, tb, gv = GIO_TRONG, gr = GIO_TRONG;
   int i = timThe(uid);
@@ -610,6 +640,8 @@ void sendEvent(const char* name, const String& uid, const String& bs) {
   } else if (ev == "BAI_DAY") {
     publishAlert("warning", "PARKING_FULL", "Bãi đã hết chỗ (" + String(MAX_SLOTS) + " xe)");
   }
+  if (ev.startsWith("DK_") || ev.startsWith("XOA_")) guiAck(ev.endsWith("_OK"), ev, tb);
+  guiDanhSachThe();
 }
 
 // ================= ĐĂNG KÝ / XÓA THẺ =================
@@ -694,23 +726,34 @@ void onMqttMessage(char* topic, byte* payload, unsigned int len) {
   Serial.println("MQTT <- " + t + " : " + msg);
   if (t != TOPIC_CONTROL) return;
 
-  DynamicJsonDocument doc(512);
+  DynamicJsonDocument doc(768);
   if (deserializeJson(doc, msg)) return;
   String cmd = doc["cmd"] | "";
   cmd.toLowerCase();
-  if (cmd != "gate") return;
-  String state = doc["state"] | "";
-  state.toLowerCase();
 
-  unsigned long now = millis();
-  if (state == "open") {
-    gateFlashOpen = true;  gateFlashUntil = now + 3000;
-    beep(2000, 150);
-    Serial.println("[CTRL] Web mo barie -> LED xanh + bip");
-  } else if (state == "closed" || state == "deny") {
-    gateFlashOpen = false; gateFlashUntil = now + 3000;
-    beep(1000, 300);
-    Serial.println("[CTRL] Web dong/tu choi -> LED do + bip");
+  if (cmd == "register_card") {
+    ackId = doc["request_id"] | "";
+    String uid = doc["uid"] | "", plate = doc["plate"] | "";
+    xuLyDangKy(uid.length() ? uid : uidCho, plate);
+  } else if (cmd == "delete_card") {
+    ackId = doc["request_id"] | "";
+    String uid = normUid(doc["uid"] | "");
+    int i = timThe(uid);
+    if (i >= 0 && xe[i].trongBai) guiAck(false, "XOA_TRONG_BAI", "Xe dang trong bai, cho xe ra truoc");
+    else xuLyXoa(uid);
+  } else if (cmd == "screen") {
+    if (doc["page"].is<int>()) {
+      int pg = doc["page"].as<int>();
+      if (pg >= 1 && pg <= SO_MH) xemManHinh(pg - 1);
+    } else if (String(doc["page"] | "") == "next") {
+      xemManHinh((manHinh + 1) % SO_MH);
+    }
+  } else if (cmd == "config") {
+    apCauHinh(doc.as<JsonVariant>());
+  } else if (cmd == "buzzer") {
+    beep(2000, 300);
+  } else if (cmd == "reboot") {
+    ESP.restart();
   }
 }
 
@@ -751,6 +794,7 @@ void reconnectMQTT() {
     publishHeartbeat();
     lastHbAt = millis();
     flushPendingQueue();                     // gửi bù sự kiện đã lưu khi mất mạng
+    guiDanhSachThe();
   } else {
     Serial.println("Loi, state = " + String(mqtt.state()));   // -2: không tới server, 4/5: sai user/pass
   }
@@ -771,14 +815,17 @@ void ARDUINO_ISR_ATTR nutISR() {
 
 // Mỗi lần nhấn: XIN CHÀO -> BÃI XE -> ÁNH SÁNG -> XIN CHÀO; giữ nguyên màn đó 30 s rồi tự về XIN CHÀO.
 // Trong 30 s xem tay, màn ÁNH SÁNG không tự bật chen vào (tay che cảm biến lúc bấm nút).
+void xemManHinh(int mh) {
+  xemTayDen = millis() + TG_XEM_TAY * 1000UL;
+  if (mh == MH_ANH_SANG) pctTruoc = pctMoc = pctHT;
+  doiManHinh(mh, TG_XEM_TAY);
+  tic();
+}
+
 void docNut() {
   if (!coNhan) return;
   coNhan = false;
-  xemTayDen = millis() + TG_XEM_TAY * 1000UL;
-  int moi = (manHinh + 1) % SO_MH;
-  if (moi == MH_ANH_SANG) pctTruoc = pctMoc = pctHT;
-  doiManHinh(moi, TG_XEM_TAY);                     // vẽ LCD trước
-  tic();                                           // rồi mới kêu "tic"
+  xemManHinh((manHinh + 1) % SO_MH);
 }
 
 // ================= QUẸT THẺ =================
@@ -789,7 +836,7 @@ void xuLyThe(const String& uid, bool coVao, bool coRa) {
   if (i < 0) {                                                  // thẻ lạ -> chờ đăng ký trên TB
     uidCho = uid;
     sendEvent("THE_LA", uid, "");
-    hien("The la: " + uid, "Nhap bien so tren TB", 1000, 1500, 1000);
+    hien("The la: " + uid, "Nhap bien so o Web", 1000, 1500, 1000);
     return;
   }
   TheXe& x = xe[i];
@@ -865,7 +912,7 @@ void setup() {
   espClient.setInsecure();                        // EMQX Cloud TLS 8883
   mqtt.setServer(MQTT_HOST, MQTT_PORT);
   mqtt.setCallback(onMqttMessage);
-  mqtt.setBufferSize(2048);
+  mqtt.setBufferSize(6144);
   mqtt.setKeepAlive(15);
   mqtt.setSocketTimeout(3);
   espnow_link_init();                        // kênh dự phòng ESP-NOW

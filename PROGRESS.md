@@ -225,3 +225,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Parking LCD sync firmware: topic campus/parking/lcd, backend luu + API lcd, web hiện màn thật + ánh sáng LDR
 - [x] parking_02: thêm 2 LED xanh GPIO26 / đỏ GPIO27 giống DOI.ino (đỏ khi cảnh báo, xanh khi an toàn)
 - [x] Parking LCD realtime: fast-push WS + vá cache trực tiếp (hết trễ); màn 3 hiển thị đúng khi firmware chuyển
+- [x] Smart Parking 1: đăng ký/xóa/list thẻ, nút đổi màn LCD, sửa lịch sử 4 cột + giờ VN, sức chứa từ mạch, bỏ barie

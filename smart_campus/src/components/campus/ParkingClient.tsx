@@ -1,61 +1,57 @@
 'use client';
 
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Flame, RefreshCw, ShieldCheck, Wifi, WifiOff } from 'lucide-react';
+import { RefreshCw, Trash2, Volume2 } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { EmptyState, ErrorBanner, SuccessBanner } from '@/components/shared/Feedback';
+import { ConfirmDialog } from '@/components/shared/ConfirmDialog';
 import { PageHeader } from '@/components/shared/PageHeader';
 import {
   ModuleError,
   ModuleLoading,
   ReadOnlyBadge,
-  SectionTitle,
-  formatAgo,
   formatDate,
   formatValue,
   useCampusQuery,
 } from '@/components/campus/shared';
+import { subscribeCampusEvent } from '@/hooks/useCampusWebSocket';
 import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
-import { useMemo as _useMemoBar } from 'react';
-import {
-  Bar,
-  BarChart,
-  CartesianGrid,
-  Legend,
-  ResponsiveContainer,
-  Tooltip,
-  XAxis,
-  YAxis,
-} from 'recharts';
-import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
 import { Lcd20x4Panel, TftPanel } from '@/components/viz/Displays';
-import { DonutChart, EventTimeline, Sparkline } from '@/components/viz/Panels';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
-  OccupiedResponse,
+  ParkingCardsResponse,
   ParkingLogsResponse,
   ParkingSummary,
-  ParkingUsersResponse,
 } from '@/types/campus';
 
 interface ParkingData {
   summary: ParkingSummary;
   logs: ParkingLogsResponse;
-  occupied: OccupiedResponse;
-  users: ParkingUsersResponse;
+  cards: ParkingCardsResponse;
 }
 
-function authTone(result: string | null | undefined) {
-  if (!result) return 'slate' as const;
-  const value = result.toLowerCase();
-  if (value.includes('granted') || value.includes('allowed') || value === 'success') return 'green' as const;
-  if (value.includes('denied') || value.includes('failed')) return 'red' as const;
-  return 'amber' as const;
+const PAGE_NAME = ['XIN CHÀO', 'BÃI XE', 'ÁNH SÁNG'];
+
+function localDateKey(iso?: string | null): string {
+  if (!iso) return '';
+  const d = new Date(iso);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(d);
+}
+
+interface HistoryRow {
+  key: string;
+  entry: string;
+  exit: string;
+  plate: string;
+  uid: string;
+  sortTs: number;
+  dateKey: string;
 }
 
 export function ParkingClient() {
@@ -64,98 +60,178 @@ export function ParkingClient() {
   const [busy, setBusy] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
-  const [logSearch, setLogSearch] = useState('');
-  const [logDirection, setLogDirection] = useState('');
-  const [logResult, setLogResult] = useState('');
-  const [logPage, setLogPage] = useState(1);
-  const [lcdPage, setLcdPage] = useState(0);
-  const [clock, setClock] = useState('');
-
-  // Luân phiên 3 màn LCD 20×4 giống firmware parking-01 (CHÀO -> BÃI XE -> ÁNH SÁNG)
-  useEffect(() => {
-    const tick = setInterval(() => setLcdPage((p) => (p + 1) % 3), 4000);
-    const clockTick = setInterval(() => {
-      try {
-        setClock(
-          new Intl.DateTimeFormat('vi-VN', {
-            timeZone: 'Asia/Ho_Chi_Minh',
-            hour: '2-digit',
-            minute: '2-digit',
-            day: '2-digit',
-            month: '2-digit',
-            hour12: false,
-          }).format(new Date())
-        );
-      } catch {
-        setClock(new Date().toLocaleTimeString('vi-VN'));
-      }
-    }, 1000);
-    return () => {
-      clearInterval(tick);
-      clearInterval(clockTick);
-    };
-  }, []);
+  const [ackMsg, setAckMsg] = useState<{ ok: boolean; text: string } | null>(null);
+  const [uid, setUid] = useState('');
+  const [plate, setPlate] = useState('');
+  const [confirmDelete, setConfirmDelete] = useState<{ uid: string; plate: string } | null>(null);
+  const [search, setSearch] = useState('');
+  const [dateFilter, setDateFilter] = useState('');
+  const pendingReqRef = useRef<string | null>(null);
+  const ackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const query = useCampusQuery<ParkingData>(['parking'], async () => {
-    const [summary, logs, occupied, users] = await Promise.all([
+    const [summary, logs, cards] = await Promise.all([
       api.get<ParkingSummary>('/api/parking/summary'),
-      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 100 }),
-      api.get<OccupiedResponse>('/api/parking/occupied'),
-      api.get<ParkingUsersResponse>('/api/parking/users', { limit: 10 }),
+      api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 200 }),
+      api.get<ParkingCardsResponse>('/api/parking/cards'),
     ]);
-    return { summary, logs, occupied, users };
+    return { summary, logs, cards };
   });
 
-  const handleControl = async (gate: 'open' | 'closed' | 'deny') => {
-    setBusy(gate);
+  // Lang nghe ack tu mach + tu dien ma the cho dang ky
+  useEffect(
+    () =>
+      subscribeCampusEvent((type, payload) => {
+        if (type === 'parking.ack') {
+          const data = (payload.data ?? payload) as Record<string, unknown>;
+          const reqId = String(data.request_id ?? '');
+          if (!pendingReqRef.current || reqId !== pendingReqRef.current) return;
+          pendingReqRef.current = null;
+          if (ackTimerRef.current) clearTimeout(ackTimerRef.current);
+          const ok = String(data.result ?? '').toUpperCase() === 'SUCCESS';
+          setAckMsg({ ok, text: String(data.message ?? (ok ? 'Thành công' : 'Thất bại')) });
+          setBusy(null);
+          void queryClient.invalidateQueries({ queryKey: ['campus', 'parking'] });
+        }
+      }),
+    [queryClient]
+  );
+
+  // Tu dien ma the vua quet khi mach bao the la
+  useEffect(() => {
+    const pending = query.data?.cards.pending_uid;
+    if (pending) setUid(pending);
+  }, [query.data?.cards.pending_uid]);
+
+  const summary = query.data?.summary;
+  const lcd = summary?.lcd;
+  const node01 = (summary?.nodes ?? []).find((n) => n.node_id === 'parking-01');
+  const node02 = (summary?.nodes ?? []).find((n) => n.node_id === 'parking-02');
+  const online = (node01?.status ?? '').toLowerCase() === 'online';
+  const canSend = canControl && online && busy === null;
+
+  const sendCommand = async (
+    keyLabel: string,
+    body: { cmd: string; params?: Record<string, unknown> },
+    waitAck = false
+  ) => {
+    setBusy(keyLabel);
     setSuccess(null);
     setError(null);
+    setAckMsg(null);
+    const requestId = `web-${Date.now()}`;
     try {
-      await api.post('/api/parking/control', { gate });
-      setSuccess(`Lệnh barie "${gate}" đã được gửi tới parking-01.`);
+      await api.post('/api/nodes/parking-01/command', {
+        cmd: body.cmd,
+        reason: `Smart Parking web: ${keyLabel}`,
+        params: { request_id: requestId, ...(body.params ?? {}) },
+      });
+      setSuccess(`Đã gửi lệnh ${keyLabel} tới parking-01.`);
       void queryClient.invalidateQueries({ queryKey: ['campus', 'parking'] });
+      if (waitAck) {
+        pendingReqRef.current = requestId;
+        if (ackTimerRef.current) clearTimeout(ackTimerRef.current);
+        ackTimerRef.current = setTimeout(() => {
+          if (pendingReqRef.current !== requestId) return;
+          pendingReqRef.current = null;
+          setBusy(null);
+          setAckMsg({ ok: false, text: 'Mạch không phản hồi, hãy thử lại.' });
+        }, 8000);
+      } else {
+        setBusy(null);
+      }
     } catch (cause) {
-      setError(toErrorMessage(cause));
-    } finally {
       setBusy(null);
+      setError(toErrorMessage(cause));
     }
   };
 
-  const filteredLogs = useMemo(() => {
-    const items = query.data?.logs.items ?? [];
-    const q = logSearch.trim().toLowerCase();
-    return items.filter((item) => {
-      if (logDirection && item.event !== logDirection) return false;
-      if (logResult === 'granted' && !(item.auth_result ?? '').toLowerCase().includes('grant')) return false;
-      if (logResult === 'denied' && !(item.auth_result ?? '').toLowerCase().includes('den')) return false;
-      if (!q) return true;
-      return (
-        (item.plate_number ?? '').toLowerCase().includes(q) ||
-        (item.full_name ?? '').toLowerCase().includes(q) ||
-        (item.user_code ?? '').toLowerCase().includes(q) ||
-        (item.rfid_uid ?? '').toLowerCase().includes(q)
-      );
+  const registerCard = () => {
+    if (!uid.trim() || !plate.trim()) {
+      setAckMsg({ ok: false, text: 'Nhập đủ Mã RFID và Biển số.' });
+      return;
+    }
+    void sendCommand(
+      'đăng ký thẻ',
+      { cmd: 'register_card', params: { uid: uid.trim().toUpperCase(), plate: plate.trim() } },
+      true
+    ).then(() => {
+      setPlate('');
     });
-  }, [query.data, logSearch, logDirection, logResult]);
+  };
 
-  const pageSize = 10;
-  const totalPages = Math.max(1, Math.ceil(filteredLogs.length / pageSize));
-  const currentPage = Math.min(logPage, totalPages);
-  const pageLogs = filteredLogs.slice((currentPage - 1) * pageSize, currentPage * pageSize);
+  const deleteCard = (card: { uid: string; plate: string }) => {
+    setConfirmDelete(null);
+    void sendCommand('xóa thẻ', { cmd: 'delete_card', params: { uid: card.uid } }, true);
+  };
+
+  const rows = useMemo<HistoryRow[]>(() => {
+    const items = query.data?.logs.items ?? [];
+    const out: HistoryRow[] = [];
+    const granted = items.filter((i) => (i.auth_result ?? '').toLowerCase().includes('grant'));
+    const entryWithExit = new Set<string>();
+    for (const it of granted) {
+      if (it.event === 'entry' && it.exit_time) {
+        entryWithExit.add(`${it.plate_number ?? ''}|${it.rfid_uid ?? ''}|${it.event_time}`);
+      }
+    }
+    for (const it of granted) {
+      if (it.event === 'entry' && it.exit_time) continue;
+      if (it.event === 'exit') {
+        out.push({
+          key: `exit-${it.id}`,
+          entry: it.entry_time ? formatDate(it.entry_time) : 'Không rõ',
+          exit: it.exit_time ? formatDate(it.exit_time) : 'Đang gửi',
+          plate: it.plate_number || 'N/A',
+          uid: it.rfid_uid || 'N/A',
+          sortTs: new Date(it.exit_time || it.event_time).getTime() || 0,
+          dateKey: localDateKey(it.exit_time || it.event_time),
+        });
+      } else if (it.event === 'entry') {
+        out.push({
+          key: `entry-${it.id}`,
+          entry: formatDate(it.event_time),
+          exit: 'Đang gửi',
+          plate: it.plate_number || 'N/A',
+          uid: it.rfid_uid || 'N/A',
+          sortTs: new Date(it.event_time).getTime() || 0,
+          dateKey: localDateKey(it.event_time),
+        });
+      }
+    }
+    void entryWithExit;
+    const q = search.trim().toLowerCase();
+    return out
+      .filter((r) => {
+        if (dateFilter && r.dateKey !== dateFilter) return false;
+        if (!q) return true;
+        return r.plate.toLowerCase().includes(q) || r.uid.toLowerCase().includes(q);
+      })
+      .sort((a, b) => b.sortTs - a.sortTs);
+  }, [query.data, search, dateFilter]);
 
   if (query.isPending) return <ModuleLoading title="Smart Parking" />;
   if (query.isError || !query.data) {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
   }
 
-  const { summary, logs, occupied, users } = query.data;
-  const occupancy = Math.max(0, Math.min(100, summary.occupancy_pct || 0));
+  const { summary: s, cards } = query.data;
+  const inside = s.inside_now;
+  const capacity = s.capacity;
+  const free = Math.max(0, capacity - inside);
+  const full = capacity > 0 && inside >= capacity;
+  const occupancy = capacity ? Math.min(100, (inside / capacity) * 100) : 0;
+  const fire = s.fire;
+  const fireUnknown = !fire || fire.status === 'unknown';
+  const fireAlarm = fire?.status === 'alarm';
+  const cardList = cards.cards ?? [];
+  const pageIdx = Math.max(1, Math.min(3, Number(lcd?.page) || 1)) - 1;
 
   return (
     <>
       <PageHeader
         title="Smart Parking"
-        description="Giám sát barie (node parking-01 / parking-02), nhận diện thẻ RFID và lịch sử xe ra vào."
+        description="Quản lý thẻ RFID, số chỗ trống và lịch sử xe ra vào."
         action={
           <>
             <ReadOnlyBadge />
@@ -168,186 +244,335 @@ export function ParkingClient() {
       />
       <SuccessBanner message={success} />
       <ErrorBanner message={error} />
+      {!online && (
+        <p className="mb-2.5 rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2 text-[11.5px] font-semibold text-[#8A2B1B]">
+          Mạch parking-01 đang ngoại tuyến, chưa gửi được lệnh.
+        </p>
+      )}
 
-      <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+      {/* KPI 4 o */}
+      <div className="mb-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="car" size={22} />
-              Xe trong bãi / sức chứa
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="flex items-center justify-between gap-2.5">
-            <RadialGauge
-              value={summary.capacity ? (summary.inside_now / summary.capacity) * 100 : 0}
-              size={116}
-              color={occupancy >= 90 ? '#8A2B1B' : occupancy >= 70 ? '#B7791F' : '#0F6E6E'}
-              label="Tỉ lệ lấp đầy"
-            />
-            <div className="space-y-1 text-[12px]">
-              <p className="font-extrabold text-[#111111]">
-                {formatValue(summary.inside_now)} <span className="font-semibold text-[#6B6455]">xe</span>
-              </p>
-              <p className="font-semibold text-[#6B6455]">Tổng: {formatValue(summary.capacity)} chỗ</p>
-              <p className="font-semibold text-[#6B6455]">
-                Trống: <span className="font-extrabold text-[#1F7A4D]">{formatValue(Math.max(0, summary.capacity - summary.inside_now))}</span> chỗ
-              </p>
+          <CardContent className="pt-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="metric-label pt-1">Xe trong bãi</p>
+              <Sticker name="car" size={24} idle />
+            </div>
+            <p className="metric-value mt-1.5">
+              {formatValue(inside)} <span className="text-[12px] font-bold text-[#6B6455]">/ {formatValue(capacity)}</span>
+            </p>
+            <div className="mt-1.5 flex items-center gap-2">
+              <Badge tone={full ? 'red' : occupancy >= 70 ? 'amber' : 'green'} dot>
+                {full ? 'ĐẦY' : occupancy >= 70 ? 'ĐÔNG' : 'THOÁNG'}
+              </Badge>
+              <span className="text-[10.5px] font-semibold text-[#6B6455]">{formatValue(occupancy, 0)}%</span>
             </div>
           </CardContent>
         </Card>
-
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="chart" size={22} />
-              Phân bố chỗ đỗ
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <DonutChart
-              data={[
-                { label: 'Đang sử dụng', value: summary.inside_now, color: '#0F6E6E' },
-                { label: 'Còn trống', value: Math.max(0, summary.capacity - summary.inside_now), color: '#B7791F' },
-              ]}
-              centerLabel="chỗ"
-            />
+          <CardContent className="pt-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="metric-label pt-1">Còn trống</p>
+              <Sticker name="gate" size={24} idle />
+            </div>
+            <p className="metric-value mt-1.5 text-[#1F7A4D]">{formatValue(free)}</p>
+            <p className="mt-1.5 text-[10.5px] font-semibold text-[#6B6455]">chỗ khả dụng</p>
           </CardContent>
         </Card>
-
         <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2 text-[13px]">
-              <Sticker name="shield" size={22} />
-              Lượt xe hôm nay
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5 text-[12px]">
-            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] px-3 py-2">
-              <span className="font-bold text-[#4A4638]">VÀO</span>
-              <span className="text-lg font-extrabold tabular-nums text-[#1F7A4D]">{formatValue(summary.entries_today)}</span>
+          <CardContent className="pt-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="metric-label pt-1">Vào hôm nay</p>
+              <Sticker name="chart" size={24} idle />
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.10)] bg-[#FBF8F0] px-3 py-2">
-              <span className="font-bold text-[#4A4638]">RA</span>
-              <span className="text-lg font-extrabold tabular-nums text-[#2563A8]">{formatValue(summary.exits_today)}</span>
+            <p className="metric-value mt-1.5">{formatValue(s.entries_today)}</p>
+            <p className="mt-1.5 text-[10.5px] font-semibold text-[#6B6455]">lượt entry</p>
+          </CardContent>
+        </Card>
+        <Card>
+          <CardContent className="pt-3.5">
+            <div className="flex items-start justify-between gap-2">
+              <p className="metric-label pt-1">Ra hôm nay</p>
+              <Sticker name="shield" size={24} idle />
             </div>
-            <div className="flex items-center justify-between gap-2 rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2">
-              <span className="font-bold text-[#8A2B1B]">TỪ CHỐI</span>
-              <span className="text-lg font-extrabold tabular-nums text-[#8A2B1B]">{formatValue(summary.denied_today)}</span>
-            </div>
+            <p className="metric-value mt-1.5">{formatValue(s.exits_today)}</p>
+            <p className="mt-1.5 text-[10.5px] font-semibold text-[#6B6455]">lượt exit</p>
           </CardContent>
         </Card>
       </div>
 
-      <Card className="mb-2.5">
-        <CardContent className="space-y-2.5 pt-5">
-          <div className="flex flex-wrap items-center justify-between gap-2">
-            <p className="text-[13px] font-extrabold text-[#111111]">Tỷ lệ sử dụng bãi xe</p>
-            <p className="text-sm font-extrabold tabular-nums" style={{ color: occupancy >= 90 ? '#8A2B1B' : '#0F6E6E' }}>
-              {formatValue(occupancy, 1)}% · {formatValue(summary.inside_now)}/{formatValue(summary.capacity)} chỗ
-            </p>
-          </div>
-          <div className="h-3 w-full overflow-hidden rounded-full bg-[#EFE8D8]">
-            <div
-              className="h-full rounded-full transition-[width] duration-500"
-              style={{ width: `${occupancy}%`, backgroundColor: occupancy >= 90 ? '#8A2B1B' : occupancy >= 70 ? '#B7791F' : '#0F6E6E' }}
-            />
-          </div>
-          <div className="flex flex-wrap items-center justify-between gap-2 text-[11.5px] font-semibold text-[#6B6455]">
-            <span>Doanh thu hôm nay: <span className="font-extrabold text-[#111111]">{formatValue(summary.revenue_today)}</span></span>
-            <span>Bãi xe {occupancy >= 90 ? 'sắp đầy — cảnh báo PARKING_NEARLY_FULL' : occupancy >= 70 ? 'đông' : 'thoáng'}</span>
-          </div>
-        </CardContent>
-      </Card>
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
-        <Card>
+      {/* LCD + Dang ky the */}
+      <div className="mb-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+        <Card className="xl:col-span-2">
           <CardHeader>
             <CardTitle className="flex items-center gap-2">
               <Sticker name="cpu" size={20} />
               Màn hình LCD 20×4 — parking-01
+              {lcd && <Badge tone="slate">Màn {pageIdx + 1}/3 · {PAGE_NAME[pageIdx]}</Badge>}
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {(() => {
-              const PAGE_NAME = ['XIN CHÀO', 'BÃI XE', 'ÁNH SÁNG'];
-              const lcd = summary.lcd;
-              if (lcd && Array.isArray(lcd.lines) && lcd.lines.length > 0) {
-                const pageIdx = Math.max(1, Math.min(3, Number(lcd.page) || 1)) - 1;
-                return (
-                  <>
-                    <Lcd20x4Panel
-                      title={`LCD 20×4 · parking-01 · Màn ${pageIdx + 1}/3 · ${PAGE_NAME[pageIdx]}`}
-                      lines={lcd.lines}
-                      footnote={`Đồng bộ trực tiếp từ firmware parking-01${lcd.updated_at ? ` · cập nhật ${formatDate(lcd.updated_at)}` : ''}. Cường độ ánh sáng LDR: ${
-                        lcd.light_pct === null || lcd.light_pct === undefined ? 'N/A' : `${formatValue(lcd.light_pct)}%${lcd.light_level ? ` (${lcd.light_level})` : ''}`
-                      }. Màn tự chuyển khi nhấn nút trên thiết bị hoặc khi có xe qua cổng.`}
-                    />
-                    <div className="mt-2 flex flex-wrap items-center justify-between gap-2 text-[11px] font-semibold text-[#6B6455]">
-                      <span>
-                        Ánh sáng: <span className="font-extrabold text-[#111111]">{lcd.light_pct === null || lcd.light_pct === undefined ? 'N/A' : `${formatValue(lcd.light_pct)}%`}</span>
-                        {lcd.light_level ? ` · ${lcd.light_level}` : ''}
-                      </span>
-                      <span className="inline-flex items-center gap-1.5">
-                        <span className="relative flex h-2 w-2">
-                          <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-[#0F6E6E] opacity-50" />
-                          <span className="relative inline-flex h-2 w-2 rounded-full bg-[#0F6E6E]" />
-                        </span>
-                        Đồng bộ firmware · màn {pageIdx + 1}/3
-                      </span>
-                    </div>
-                  </>
-                );
-              }
-              const last = logs.items[0];
-              const node01 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-01');
-              const online = (node01?.status ?? '').toLowerCase() === 'online';
-              let lines: string[];
-              if (lcdPage === 0) {
-                lines = [
-                  'SMART CAMPUS AIOT',
-                  `GIO: ${clock || '--:--'}`,
-                  online ? `NODE: ONLINE ${node01?.ip_address?.split('.').pop() ?? ''}`.slice(0, 20) : 'NODE: OFFLINE',
-                  `GW ${node01?.firmware || 'N/A'}`.slice(0, 20),
-                ];
-              } else if (lcdPage === 1) {
-                const evt = last ? (last.event === 'entry' ? 'VAO' : last.event === 'exit' ? 'RA' : String(last.event ?? '')) : '';
-                const idLabel = last?.plate_number || last?.rfid_uid || '---';
-                lines = [
-                  `BAI XE: ${summary.inside_now}/${summary.capacity} CHO`,
-                  `TRONG: ${Math.max(0, summary.capacity - summary.inside_now)} CHO`,
-                  last ? `${evt} ${idLabel}`.slice(0, 20) : 'CHUA CO LUOT XE',
-                  last ? `KQ: ${(last.auth_result ?? 'N/A').toUpperCase()}`.slice(0, 20) : `VAO:${summary.entries_today} RA:${summary.exits_today}`.slice(0, 20),
-                ];
-              } else {
-                lines = ['ANH SANG: N/A (chua co firmware moi)', 'NGUONG: N/A', `VAO HOM NAY: ${summary.entries_today}`.slice(0, 20), `TU CHOI: ${summary.denied_today}`.slice(0, 20)];
-              }
-              return (
-                <>
-                  <Lcd20x4Panel
-                    title={`LCD 20×4 · parking-01 · Màn ${lcdPage + 1}/3 · ${PAGE_NAME[lcdPage]}`}
-                    lines={lines}
-                    footnote="Chưa nhận được telemetry LCD từ firmware (cần nạp parking_01 bản mới) — đang hiển thị preview từ API."
-                  />
-                  <div className="mt-2 flex items-center justify-between gap-2">
-                    <div className="flex gap-1.5">
-                      {[0, 1, 2].map((i) => (
-                        <button
-                          key={i}
-                          type="button"
-                          onClick={() => setLcdPage(i)}
-                          className={`rounded-full border px-2 py-0.5 text-[10px] font-bold transition-colors ${
-                            lcdPage === i ? 'border-[#111111] bg-[#111111] text-[#F2ECDC]' : 'border-[rgba(17,17,17,.14)] bg-white text-[#4A4638]'
-                          }`}
-                        >
-                          Màn {i + 1}
-                        </button>
-                      ))}
-                    </div>
-                    <span className="text-[10px] font-semibold text-[#6B6455]">Preview (chưa sync firmware)</span>
+            {lcd && Array.isArray(lcd.lines) && lcd.lines.length > 0 ? (
+              <>
+                <Lcd20x4Panel
+                  title={`LCD 20×4 · parking-01 · Màn ${pageIdx + 1}/3`}
+                  lines={lcd.lines}
+                  footnote={`Đồng bộ trực tiếp từ firmware parking-01${lcd.updated_at ? ` · ${formatDate(lcd.updated_at)}` : ''}. Khi có xe che cảm biến, mạch luôn ưu tiên màn BÃI XE.`}
+                />
+                <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Button size="sm" variant="outline" disabled={!canSend} onClick={() => void sendCommand('đổi màn', { cmd: 'screen', params: { page: 'next' } })}>
+                      Đổi màn
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={pageIdx === 0 ? 'default' : 'outline'}
+                      disabled={!canSend}
+                      onClick={() => void sendCommand('màn xin chào', { cmd: 'screen', params: { page: 1 } })}
+                    >
+                      Xin chào
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={pageIdx === 1 ? 'default' : 'outline'}
+                      disabled={!canSend}
+                      onClick={() => void sendCommand('màn bãi xe', { cmd: 'screen', params: { page: 2 } })}
+                    >
+                      Bãi xe
+                    </Button>
+                    <Button
+                      size="sm"
+                      variant={pageIdx === 2 ? 'default' : 'outline'}
+                      disabled={!canSend}
+                      onClick={() => void sendCommand('màn ánh sáng', { cmd: 'screen', params: { page: 3 } })}
+                    >
+                      Ánh sáng
+                    </Button>
+                    <Button size="sm" variant="outline" disabled={!canSend} onClick={() => void sendCommand('bật còi', { cmd: 'buzzer', params: {} })}>
+                      <Volume2 className="h-3.5 w-3.5" />
+                      Bật còi
+                    </Button>
                   </div>
-                </>
+                  <span className="text-[11px] font-semibold text-[#6B6455]">
+                    Ánh sáng:{' '}
+                    <span className="font-extrabold text-[#111111]">
+                      {lcd.light_pct === null || lcd.light_pct === undefined ? 'N/A' : `${formatValue(lcd.light_pct)}%`}
+                    </span>
+                    {lcd.light_level ? ` · ${lcd.light_level}` : ''}
+                  </span>
+                </div>
+              </>
+            ) : (
+              <EmptyState title="Chưa nhận được LCD" description="Cần nạp firmware parking_01 bản mới để đồng bộ màn hình." />
+            )}
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="grade" size={20} />
+              Đăng ký thẻ
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2 text-[12px]">
+            {cards.pending_uid && (
+              <p className="rounded-[8px] border border-[#B7791F]/50 bg-[#B7791F]/10 px-2.5 py-1.5 font-bold text-[#B7791F]">
+                Thẻ đang chờ đăng ký: <span className="font-mono">{cards.pending_uid}</span>
+              </p>
+            )}
+            <div>
+              <label htmlFor="reg-uid" className="metric-label mb-1 block">Mã RFID</label>
+              <input
+                id="reg-uid"
+                value={uid}
+                onChange={(e) => setUid(e.target.value.toUpperCase())}
+                placeholder={cards.pending_uid ? cards.pending_uid : 'Hãy quẹt thẻ cần đăng ký'}
+                disabled={!canSend}
+                className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 font-mono text-[12.5px] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <div>
+              <label htmlFor="reg-plate" className="metric-label mb-1 block">Biển số</label>
+              <input
+                id="reg-plate"
+                value={plate}
+                onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                placeholder="51K - 12345"
+                disabled={!canSend}
+                className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px] focus:border-[#111111] focus:outline-none"
+              />
+            </div>
+            <Button size="sm" className="w-full" disabled={!canSend || !uid.trim() || !plate.trim()} onClick={registerCard}>
+              {busy === 'đăng ký thẻ' ? 'Đang gửi…' : 'Đăng ký'}
+            </Button>
+            {ackMsg && (
+              <p className={`rounded-[8px] border px-2.5 py-1.5 font-bold ${ackMsg.ok ? 'border-[#1F7A4D]/40 bg-[#1F7A4D]/10 text-[#1F7A4D]' : 'border-[#8A2B1B]/40 bg-[#8A2B1B]/10 text-[#8A2B1B]'}`}>
+                {ackMsg.text}
+              </p>
+            )}
+            <p className="text-[10.5px] text-[#6B6455]">
+              Quẹt thẻ chưa đăng ký ở cổng → mã tự điền vào ô Mã RFID → nhập biển số dạng <code>51K - 12345</code> → bấm Đăng ký.
+            </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Danh sach the */}
+      <Card className="mb-2.5">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="cpu" size={20} />
+            Thẻ đã đăng ký ({cardList.length}/{cards.max_cards || 50})
+          </CardTitle>
+        </CardHeader>
+        <CardContent>
+          {cardList.length === 0 ? (
+            <EmptyState title="Chưa có thẻ nào" description="Đăng ký thẻ đầu tiên ở khung Đăng ký thẻ phía trên." />
+          ) : (
+            <div className="table-shell">
+              <table className="data-table w-full min-w-[560px] text-left">
+                <thead>
+                  <tr>
+                    <th>STT</th>
+                    <th>Biển số</th>
+                    <th>Mã RFID</th>
+                    <th>Trạng thái</th>
+                    <th>Thao tác</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {cardList.map((c, i) => (
+                    <tr key={c.uid}>
+                      <td>{i + 1}</td>
+                      <td className="font-semibold">{c.plate || 'N/A'}</td>
+                      <td className="font-mono text-[12px]">{c.uid}</td>
+                      <td>
+                        <Badge tone={c.inside ? 'amber' : 'slate'} dot>
+                          {c.inside ? 'Trong bãi' : 'Ngoài bãi'}
+                        </Badge>
+                      </td>
+                      <td>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          className="border-[#8A2B1B]/50 text-[#8A2B1B] hover:border-[#8A2B1B] hover:bg-[#8A2B1B] hover:text-white"
+                          disabled={!canSend || c.inside}
+                          title={c.inside ? 'Xe đang trong bãi, cho xe ra trước' : 'Xóa thẻ'}
+                          onClick={() => setConfirmDelete({ uid: c.uid, plate: c.plate })}
+                        >
+                          <Trash2 className="h-3.5 w-3.5" />
+                          Xóa
+                        </Button>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* Lich su 4 cot */}
+      <Card className="mb-2.5">
+        <CardHeader className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
+          <CardTitle className="flex items-center gap-2">
+            <Sticker name="chart" size={20} />
+            Lịch sử ra vào
+          </CardTitle>
+          <div className="flex flex-wrap items-center gap-2">
+            <input
+              type="search"
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Tìm biển số / mã RFID…"
+              aria-label="Tìm lịch sử"
+              className="h-9 w-full min-w-[200px] rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-3 text-sm focus:border-[#111111] focus:outline-none sm:w-auto"
+            />
+            <input
+              type="date"
+              value={dateFilter}
+              onChange={(e) => setDateFilter(e.target.value)}
+              aria-label="Lọc theo ngày"
+              className="h-9 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-sm font-semibold"
+            />
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={() =>
+                downloadCsv(
+                  'parking-history.csv',
+                  ['Giờ vào', 'Giờ ra', 'Biển số', 'Mã RFID'],
+                  rows.map((r) => [r.entry, r.exit, r.plate, r.uid])
+                )
+              }
+            >
+              <Sticker name="chart" size={14} />
+              Xuất CSV
+            </Button>
+          </div>
+        </CardHeader>
+        <CardContent>
+          {rows.length === 0 ? (
+            <EmptyState title="Chưa có lịch sử" description="Các lượt xe vào/ra sẽ hiện tại đây." />
+          ) : (
+            <div className="table-shell">
+              <table className="data-table w-full min-w-[620px] text-left">
+                <thead>
+                  <tr>
+                    <th>Giờ vào</th>
+                    <th>Giờ ra</th>
+                    <th>Biển số</th>
+                    <th>Mã RFID</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {rows.slice(0, 100).map((r) => (
+                    <tr key={r.key}>
+                      <td className="whitespace-nowrap">{r.entry}</td>
+                      <td className="whitespace-nowrap">
+                        {r.exit === 'Đang gửi' ? <Badge tone="amber" dot>Đang gửi</Badge> : r.exit}
+                      </td>
+                      <td className="font-semibold">{r.plate}</td>
+                      <td className="font-mono text-[12px]">{r.uid}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+        </CardContent>
+      </Card>
+
+      {/* parking-02: 2 node + canh bao chay khi */}
+      <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
+        <Card>
+          <CardHeader>
+            <CardTitle className="flex items-center gap-2">
+              <Sticker name="cpu" size={20} />
+              Trạng thái node bãi xe
+            </CardTitle>
+          </CardHeader>
+          <CardContent className="space-y-2">
+            {[
+              { id: 'parking-01', role: 'Giữ xe (RFID) — LCD 20×4' },
+              { id: 'parking-02', role: 'Cảnh báo cháy & khí — TFT + LED đỏ/xanh' },
+            ].map((n) => {
+              const node = (s.nodes ?? []).find((x) => x.node_id === n.id);
+              const on = (node?.status ?? '').toLowerCase() === 'online';
+              return (
+                <div key={n.id} className="flex items-center justify-between gap-2 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[12.5px] font-extrabold text-[#111111]">{n.id} <span className="font-semibold text-[#6B6455]">· {n.role}</span></p>
+                    <p className="text-[10.5px] font-semibold text-[#6B6455]">
+                      {node?.ip_address || 'N/A'} · FW {node?.firmware || 'N/A'} · {node?.last_seen ? formatDate(node.last_seen) : 'chưa kết nối'}
+                    </p>
+                  </div>
+                  <Badge tone={on ? 'green' : 'red'} dot>{on ? 'Trực tuyến' : 'Ngoại tuyến'}</Badge>
+                </div>
               );
-            })()}
+            })}
           </CardContent>
         </Card>
 
@@ -359,415 +584,30 @@ export function ParkingClient() {
             </CardTitle>
           </CardHeader>
           <CardContent>
-            {(() => {
-              const fire = summary.fire;
-              const unknown = !fire || fire.status === 'unknown';
-              const alarm = fire?.status === 'alarm';
-              const node02 = (summary.nodes ?? []).find((n) => n.node_id === 'parking-02');
-              return (
-                <TftPanel
-                  alarm={alarm}
-                  unknown={unknown}
-                  heading={alarm ? 'CANH BAO CHAY / KHI!' : unknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
-                  message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
-                  updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
-                  nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
-                />
-              );
-            })()}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ---------- 2 NODE BÃI XE: parking-01 (giữ xe RFID) + parking-02 (báo cháy/khí) ---------- */}
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="cpu" size={20} />
-              Hai node bãi xe
-              <span className="ml-2 normal-case tracking-normal text-[11px] font-semibold text-[#6B6455]">
-                2 ESP: giữ xe RFID + cảnh báo cháy/khí
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {([
-              {
-                id: 'parking-01',
-                role: 'Giữ xe (RFID)',
-                desc: 'MFRC522 · LCD 20x4 3 màn · IR vào/ra · cảm biến ánh sáng · LED đỏ/xanh · còi · lưu NVS',
-              },
-              {
-                id: 'parking-02',
-                role: 'Cảnh báo cháy & khí',
-                desc: 'TFT ILI9341 · DHT11 · MQ-2 (khí gas) · cảm biến lửa · còi báo động tại chỗ',
-              },
-            ] as const).map((info) => {
-              const node = (summary.nodes ?? []).find((n) => n.node_id === info.id);
-              const online = (node?.status ?? '').toLowerCase() === 'online';
-              return (
-                <div
-                  key={info.id}
-                  className="group flex flex-col gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5 transition-colors hover:border-[rgba(17,17,17,.3)]"
-                >
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <div className="flex min-w-0 items-start gap-2.5">
-                      <Sticker name={info.id === 'parking-01' ? 'car' : 'flame'} size={26} idle />
-                      <div className="min-w-0">
-                      <p className="text-sm font-extrabold text-[#111111]">
-                        {info.id} <span className="font-semibold text-[#6B6455]">· {info.role}</span>
-                      </p>
-                      <p className="mt-0.5 text-[11px] font-semibold leading-snug text-[#6B6455]">{info.desc}</p>
-                      </div>
-                    </div>
-                    <Badge tone={node ? (online ? 'green' : 'red') : 'slate'} dot>
-                      {node ? (online ? 'Trực tuyến' : 'Ngoại tuyến') : 'Chưa có dữ liệu'}
-                    </Badge>
-                  </div>
-                  <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] font-semibold text-[#6B6455]">
-                    <span className="inline-flex items-center gap-1">
-                      {online ? <Wifi className="h-3.5 w-3.5" /> : <WifiOff className="h-3.5 w-3.5" />}
-                      {node?.ip_address || '—'}
-                    </span>
-                    <span>FW {node?.firmware || '—'}</span>
-                    <span>RSSI {node?.rssi != null ? `${node.rssi} dBm` : '—'}</span>
-                    <span>Cập nhật: {node?.last_seen ? `${formatDate(node.last_seen)} (${formatAgo(node.last_seen)})` : '—'}</span>
-                  </div>
-                </div>
-              );
-            })}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="flame" size={20} />
-              Cảnh báo cháy &amp; khí — parking-02
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {(() => {
-              const fire = summary.fire;
-              const isAlarm = fire?.status === 'alarm';
-              const isSafe = fire?.status === 'safe';
-              return (
-                <>
-                  <div
-                    className={`flex items-center gap-2.5 rounded-[12px] border p-4 ${
-                      isAlarm
-                        ? 'border-[#8A2B1B] bg-[#8A2B1B]/10'
-                        : isSafe
-                          ? 'border-[#111111] bg-[#111111]/5'
-                          : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]'
-                    }`}
-                  >
-                    <span
-                      className={`grid h-11 w-11 shrink-0 place-items-center rounded-full border ${
-                        isAlarm ? 'border-[#8A2B1B] text-[#8A2B1B]' : 'border-[#111111] text-[#111111]'
-                      }`}
-                    >
-                      {isAlarm ? <Flame className="h-5 w-5" /> : <ShieldCheck className="h-5 w-5" />}
-                    </span>
-                    <div className="min-w-0">
-                      <p className={`text-lg font-extrabold ${isAlarm ? 'text-[#8A2B1B]' : 'text-[#111111]'}`}>
-                        {isAlarm ? 'CẢNH BÁO CHÁY / KHÍ!' : isSafe ? 'AN TOÀN' : 'Chưa có dữ liệu cảnh báo'}
-                      </p>
-                      <p className="mt-0.5 text-xs font-semibold text-[#4A4638]">
-                        {fire?.message || 'Thiết bị parking-02 sẽ gửi cảnh báo khi phát hiện lửa hoặc khí vượt ngưỡng.'}
-                      </p>
-                      {fire?.created_at && (
-                        <p className="mt-1 font-mono text-[11px] text-[#6B6455]">{formatDate(fire.created_at)}</p>
-                      )}
-                    </div>
-                  </div>
-                  <p className="text-[11px] font-semibold leading-relaxed text-[#6B6455]">
-                    TFT + còi báo động tại chỗ của parking-02 luôn chạy độc lập kể cả khi mất mạng. Khi mất
-                    Internet, cảnh báo được gửi qua ESP-NOW tới gateway và tự bù lên web khi có mạng trở lại.
-                  </p>
-                </>
-              );
-            })()}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 lg:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="car" size={20} />
-              Barie &amp; công suất bãi
-              <span className="ml-2 normal-case tracking-normal text-[11px] font-semibold text-[#6B6455]">
-                gửi tới node parking-01 qua MQTT
-              </span>
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2.5">
-            {(summary.nodes ?? []).find((n) => n.node_id === 'parking-01')?.status !== 'online' && (
-              <p className="rounded-[10px] border border-[#8A2B1B]/40 bg-[#8A2B1B]/5 px-3 py-2 text-[11px] font-semibold text-[#8A2B1B]">
-                parking-01 đang ngoại tuyến — lệnh barie có thể không tới được thiết bị.
-              </p>
-            )}
-            <div className="flex flex-wrap gap-2">
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl('open')}>
-                <Sticker name="gate" size={16} /> Mở barie
-              </Button>
-              <Button size="sm" variant="outline" disabled={!canControl || busy !== null} onClick={() => void handleControl('closed')}>
-                <Sticker name="gate" size={16} /> Đóng barie
-              </Button>
-              <Button size="sm" variant="danger" disabled={!canControl || busy !== null} onClick={() => void handleControl('deny')}>
-                <Sticker name="shield" size={16} /> Từ chối
-              </Button>
-            </div>
-            <div>
-              <div className="mb-1.5 flex justify-between text-xs text-slate-500 dark:text-slate-400">
-                <span>Công suất sử dụng</span>
-                <span>{formatValue(occupancy, 1)}%</span>
-              </div>
-              <div className="h-2 w-full overflow-hidden rounded-full bg-slate-200 dark:bg-slate-800">
-                <div className="h-full rounded-full bg-[#111111]" style={{ width: `${occupancy}%` }} />
-              </div>
-            </div>
-            <div className="flex flex-wrap gap-2">
-              {Object.entries(summary.by_user_type ?? {}).map(([type, count]) => (
-                <Badge key={type} tone="indigo">{type}: {formatValue(count)}</Badge>
-              ))}
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle>Xe đang ở trong bãi ({formatValue(occupied.total)})</CardTitle>
-          </CardHeader>
-          <CardContent>
-            {occupied.items.length === 0 ? (
-              <EmptyState title="Bãi trống" description="Chưa có phương tiện nào được ghi nhận vào bãi." />
-            ) : (
-              <div className="space-y-2">
-                {occupied.items.slice(0, 6).map((item, index) => (
-                  <div key={item.id ?? index} className="flex items-center justify-between rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800">
-                    <span className="text-sm font-medium">{item.plate_number || 'Không rõ biển số'}</span>
-                    <span className="text-xs text-slate-500 dark:text-slate-400">{item.full_name || item.user_code || '—'}</span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      <div className="mt-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-2">
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="chart" size={20} />
-              Lượt xe VÀO/RA theo giờ (100 bản ghi gần nhất)
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {(() => {
-              const buckets: Record<string, { hour: string; entry: number; exit: number }> = {};
-              for (const item of logs.items) {
-                const d = new Date(item.recorded_at);
-                if (Number.isNaN(d.getTime())) continue;
-                const key = d.toLocaleDateString('vi-VN') + ' ' + String(d.getHours()).padStart(2, '0');
-                const label = `${String(d.getHours()).padStart(2, '0')}h`;
-                buckets[key] = buckets[key] ?? { hour: label, entry: 0, exit: 0 };
-                if (item.event === 'entry') buckets[key].entry += 1;
-                else if (item.event === 'exit') buckets[key].exit += 1;
-              }
-              const data = Object.values(buckets).slice(-12);
-              if (data.length === 0) {
-                return <EmptyState title="Chưa có dữ liệu" description="Chưa có lượt xe để vẽ biểu đồ." />;
-              }
-              return (
-                <div className="h-[260px] w-full">
-                  <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={data} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
-                      <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
-                      <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
-                      <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={32} />
-                      <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
-                      <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
-                      <Bar dataKey="entry" name="VÀO" fill="#1F7A4D" radius={[4, 4, 0, 0]} />
-                      <Bar dataKey="exit" name="RA" fill="#2563A8" radius={[4, 4, 0, 0]} />
-                    </BarChart>
-                  </ResponsiveContainer>
-                </div>
-              );
-            })()}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="car" size={20} />
-              Dòng sự kiện bãi xe
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <EventTimeline
-              emptyText="Chưa có lượt xe nào được ghi nhận."
-              items={logs.items.slice(0, 8).map((item) => ({
-                title: `${item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : item.event} · ${item.plate_number || item.rfid_uid || 'Không rõ xe'}`,
-                time: formatDate(item.recorded_at),
-                detail: [
-                  item.full_name || item.user_code || null,
-                  item.auth_result ? `Kết quả: ${item.auth_result}` : null,
-                  item.face_recognized ? 'Khuôn mặt: Có' : null,
-                ]
-                  .filter(Boolean)
-                  .join(' · '),
-                tone: /den/i.test(item.auth_result ?? '') ? 'red' : item.event === 'entry' ? 'teal' : 'slate',
-              }))}
+            <TftPanel
+              alarm={fireAlarm}
+              unknown={fireUnknown}
+              heading={fireAlarm ? 'CANH BAO CHAY / KHI!' : fireUnknown ? 'CHUA CO DU LIEU' : 'AN TOAN'}
+              message={fire?.message || 'parking-02 chưa gửi cảnh báo cháy/khí.'}
+              updatedAt={fire?.created_at ? formatDate(fire.created_at) : null}
+              nodeOnline={(node02?.status ?? '').toLowerCase() === 'online'}
             />
           </CardContent>
         </Card>
       </div>
 
-      <Card className="mt-2.5">
-        <CardHeader className="flex flex-col gap-2.5 lg:flex-row lg:items-center lg:justify-between">
-          <CardTitle className="flex items-center gap-2">
-            <Sticker name="chart" size={20} />
-            Lịch sử xe ra vào
-          </CardTitle>
-          <div className="flex flex-wrap items-center gap-2">
-            <input
-              type="search"
-              value={logSearch}
-              onChange={(e) => {
-                setLogSearch(e.target.value);
-                setLogPage(1);
-              }}
-              placeholder="Tìm biển số, họ tên, MSSV, RFID…"
-              aria-label="Tìm lịch sử xe"
-              className="h-9 w-full min-w-[220px] rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-3 text-sm focus:border-[#111111] focus:outline-none sm:w-auto"
-            />
-            <select
-              value={logDirection}
-              onChange={(e) => {
-                setLogDirection(e.target.value);
-                setLogPage(1);
-              }}
-              aria-label="Lọc chiều xe"
-              className="h-9 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-sm font-semibold"
-            >
-              <option value="">Vào &amp; Ra</option>
-              <option value="entry">Vào</option>
-              <option value="exit">Ra</option>
-            </select>
-            <select
-              value={logResult}
-              onChange={(e) => {
-                setLogResult(e.target.value);
-                setLogPage(1);
-              }}
-              aria-label="Lọc kết quả"
-              className="h-9 rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-sm font-semibold"
-            >
-              <option value="">Mọi kết quả</option>
-              <option value="granted">Được phép</option>
-              <option value="denied">Từ chối</option>
-            </select>
-            <Button
-              size="sm"
-              variant="outline"
-              onClick={() =>
-                downloadCsv(
-                  'parking-history.csv',
-                  ['Thời gian', 'Biển số', 'Họ tên', 'MSSV/Mã NV', 'RFID', 'Chiều', 'Kết quả'],
-                  filteredLogs.map((item) => [item.recorded_at, item.plate_number, item.full_name, item.user_code, item.rfid_uid, item.event, item.auth_result])
-                )
-              }
-            >
-              <Sticker name="chart" size={14} />
-              Xuất CSV
-            </Button>
-          </div>
-        </CardHeader>
-        <CardContent>
-          {filteredLogs.length === 0 ? (
-            <EmptyState title="Chưa có lịch sử" description="Các lượt ra vào khớp bộ lọc sẽ xuất hiện tại đây." />
-          ) : (
-            <>
-              <div className="table-shell">
-                <table className="data-table w-full min-w-[980px] text-left">
-                  <thead>
-                    <tr>
-                      <th>Thời gian</th>
-                      <th>Biển số</th>
-                      <th>Họ tên</th>
-                      <th>MSSV/Mã NV</th>
-                      <th>RFID</th>
-                      <th>Chiều</th>
-                      <th>Khuôn mặt</th>
-                      <th>Kết quả</th>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {pageLogs.map((item, index) => (
-                      <tr key={item.id ?? index}>
-                        <td className="whitespace-nowrap">{formatDate(item.recorded_at)}</td>
-                        <td className="font-medium">{item.plate_number || 'N/A'}</td>
-                        <td>{item.full_name || 'N/A'}</td>
-                        <td>{item.user_code || 'N/A'}</td>
-                        <td className="font-mono text-[12px]">{item.rfid_uid || 'N/A'}</td>
-                        <td>
-                          <Badge tone={item.event === 'entry' ? 'sky' : 'slate'}>
-                            {item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : item.event || 'N/A'}
-                          </Badge>
-                        </td>
-                        <td>{item.face_recognized === true || item.face_recognized === 'true' ? 'Có' : 'Không'}</td>
-                        <td><Badge tone={authTone(item.auth_result)}>{item.auth_result || 'N/A'}</Badge></td>
-                      </tr>
-                    ))}
-                  </tbody>
-                </table>
-              </div>
-              <div className="mt-2.5 flex flex-wrap items-center justify-between gap-2 text-xs font-semibold text-[#6B6455]">
-                <span>
-                  Hiển thị {formatValue(pageLogs.length)} / {formatValue(filteredLogs.length)} bản ghi (tối đa 100 bản ghi gần nhất)
-                </span>
-                <div className="flex items-center gap-1.5">
-                  <Button size="sm" variant="outline" disabled={currentPage <= 1} onClick={() => setLogPage((p) => Math.max(1, p - 1))}>
-                    Trước
-                  </Button>
-                  <span className="tabular-nums">Trang {currentPage}/{totalPages}</span>
-                  <Button size="sm" variant="outline" disabled={currentPage >= totalPages} onClick={() => setLogPage((p) => Math.min(totalPages, p + 1))}>
-                    Sau
-                  </Button>
-                </div>
-              </div>
-            </>
-          )}
-        </CardContent>
-      </Card>
-
-      <Card className="mt-2.5">
-        <CardHeader>
-          <SectionTitle>Danh sách người dùng nhanh</SectionTitle>
-        </CardHeader>
-        <CardContent>
-          {users.items.length === 0 ? (
-            <EmptyState title="Không có người dùng" description="Dữ liệu hồ sơ sẽ hiển thị tại đây." />
-          ) : (
-            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2 lg:grid-cols-3">
-              {users.items.map((user) => (
-                <div key={user.id} className="rounded-lg border border-slate-200 px-3 py-2 dark:border-slate-800">
-                  <p className="text-sm font-medium">{user.full_name}</p>
-                  <p className="text-xs text-slate-500 dark:text-slate-400">
-                    {user.user_code} • {user.department || 'Chưa cập nhật'}
-                  </p>
-                </div>
-              ))}
-            </div>
-          )}
-        </CardContent>
-      </Card>
+      <ConfirmDialog
+        open={confirmDelete !== null}
+        title="Xóa thẻ?"
+        description={
+          confirmDelete
+            ? `Xóa thẻ ${confirmDelete.uid} (${confirmDelete.plate || 'chưa có biển số'})? Xe này sẽ không vào bãi được nữa. Lịch sử cũ vẫn được giữ.`
+            : ''
+        }
+        confirmLabel="Xóa thẻ"
+        onClose={() => setConfirmDelete(null)}
+        onConfirm={() => confirmDelete && deleteCard(confirmDelete)}
+      />
     </>
   );
 }
