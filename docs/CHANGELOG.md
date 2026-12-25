@@ -5,6 +5,15 @@
 
 ---
 
+## [2026-12-24] - Fix classroom luon bao co nguoi (PIR floating HIGH)
+
+- `sensor_manager.cpp`: `pinMode(PIN_PIR, INPUT_PULLDOWN)` chong GPIO13 floating HIGH khi chua
+  cam / day PIR long -> presence luon true (live: presence=true, person_near=false, distance=9cm).
+- Phan cung HC-SR501: cap 5V (khong 3.3V), OUT -> GPIO13, GND chung, cho 30-60s lam nong,
+  van do nhay nho lai, thoi gian giu ~5-10s.
+
+---
+
 ## [2026-12-24] - Fix chu bi de/tran o cac o visualization moi
 
 - BinarySensor: nhan truncate + hint 2 dong; LedIndicator/BuzzerIndicator nhan truncate.

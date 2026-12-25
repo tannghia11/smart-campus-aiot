@@ -55,7 +55,7 @@ void sensors_init() {
   current.distanceCm = -1.0f;
   current.personNear = false;
 
-  pinMode(PIN_PIR, INPUT);
+  pinMode(PIN_PIR, INPUT_PULLDOWN);   // chong floating HIGH khi chua cam / day long
   pinMode(PIN_US_TRIG, OUTPUT);
   digitalWrite(PIN_US_TRIG, LOW);
   pinMode(PIN_US_ECHO, INPUT);
