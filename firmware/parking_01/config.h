@@ -6,7 +6,7 @@
 #include "config.local.h"
 #endif
 
-#define FIRMWARE_VERSION   "2.1.0"
+#define FIRMWARE_VERSION   "2.2.0"
 
 #ifndef WIFI_SSID
 #define WIFI_SSID          "YOUR_WIFI_SSID"
