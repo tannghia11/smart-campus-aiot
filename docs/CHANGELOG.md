@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Parking_02: them 2 LED xanh/do theo DOI.ino
+
+- Them LED_GREEN GPIO26, LED_RED GPIO27 (theo DOI.ino): canh bao (lua/gas) -> LED do sang,
+  LED xanh tat; an toan -> LED xanh sang, LED do tat; tat ca khi khoi dong.
+- Giu nguyen TFT, DHT11, MQ-2, flame, buzzer, MQTT/ESP-NOW/alert.
+- Chuyen DOI.ino -> reference/DOI.txt (tranh Arduino gop trung setup/loop); cap nhat WIRING/README.
+- Parse/brace OK.
+
+---
+
 ## [2026-12-24] - Fix Parking LCD khong hien: tao bang parking_lcd_state
 
 - Nguyen nhan: luu JSON LCD vao system_settings.setting_value (VARCHAR 64) -> khong luu duoc,

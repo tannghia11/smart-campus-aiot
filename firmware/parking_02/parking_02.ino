@@ -53,6 +53,10 @@ DHT dht(DHTPIN, DHTTYPE);
 #define FLAME_SENSOR  35
 #define BUZZER        25
 
+// ---------------- LEDs (giong DOI.ino) ----------------
+#define LED_GREEN     26
+#define LED_RED       27
+
 // ---------------- Threshold ----------------
 #define GAS_THRESHOLD 600
 
@@ -241,9 +245,13 @@ void setup() {
 
   pinMode(FLAME_SENSOR, INPUT);
   pinMode(BUZZER, OUTPUT);
+  pinMode(LED_GREEN, OUTPUT);
+  pinMode(LED_RED, OUTPUT);
 
-  // Buzzer OFF at startup
+  // Buzzer OFF + LED tat o khoi dong
   digitalWrite(BUZZER, BUZZER_OFF);
+  digitalWrite(LED_GREEN, LOW);
+  digitalWrite(LED_RED, LOW);
 
   // Set ADC resolution
   analogReadResolution(12);
@@ -315,11 +323,15 @@ void loop() {
     g_temp = temp; g_hum = hum; g_gasValue = gasValue;
     g_alarm = gasDetected || flameDetected;
 
-    // ---------------- Buzzer control ----------------
+    // ---------------- Buzzer + LED control (giong DOI.ino) ----------------
     if (gasDetected || flameDetected) {
       digitalWrite(BUZZER, BUZZER_ON);
+      digitalWrite(LED_RED, HIGH);
+      digitalWrite(LED_GREEN, LOW);
     } else {
       digitalWrite(BUZZER, BUZZER_OFF);
+      digitalWrite(LED_RED, LOW);
+      digitalWrite(LED_GREEN, HIGH);
     }
 
     // ---------------- Smart Campus: canh bao khi trang thai DOI (khong lap) ----------------
@@ -368,6 +380,8 @@ void loop() {
 
     Serial.print("Buzzer: ");
     Serial.println((gasDetected || flameDetected) ? "ON" : "OFF");
+    Serial.print("LED do/xanh: ");
+    Serial.println((gasDetected || flameDetected) ? "DO (canh bao)" : "XANH (an toan)");
 
     // ---------------- LCD update ----------------
     drawScreen(temp, hum, gasValue,

@@ -223,3 +223,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Pool_01: nạp logic 3in-3out (PID/FF/Servo/OLED) vào firmware + giữ MQTT campus/ESP-NOW/web contract
 - [x] Parking: LCD 20×4 web luân phiên 3 màn (Chào/Bãi xe/Ánh sáng) mỗi 4s giống firmware + nút chọn màn
 - [x] Parking LCD sync firmware: topic campus/parking/lcd, backend luu + API lcd, web hiện màn thật + ánh sáng LDR
+- [x] parking_02: thêm 2 LED xanh GPIO26 / đỏ GPIO27 giống DOI.ino (đỏ khi cảnh báo, xanh khi an toàn)

@@ -12,3 +12,12 @@
 | Còi buzzer | GPIO25 | `BUZZER_ON LOW` (giữ đúng logic bản gốc) |
 
 Nguồn: ESP32 5V/USB; GND chung. GPIO34/35 là input-only (đúng thiết kế bản gốc).
+
+
+## LED trạng thái (thêm theo DOI.ino)
+| LED | GPIO | Trạng thái |
+|---|---|---|
+| LED xanh (LED_GREEN) | 26 | Sáng khi AN TOÀN (không cháy, không khí gas) |
+| LED đỏ (LED_RED) | 27 | Sáng khi CẢNH BÁO (lửa hoặc gas > ngưỡng) |
+
+Nối: GPIO26 → trở 220Ω → LED xanh (+) → GND; GPIO27 → trở 220Ω → LED đỏ (+) → GND.

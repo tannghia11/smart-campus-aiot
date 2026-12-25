@@ -46,3 +46,12 @@ Node nhận lệnh từ gateway `master_01` theo MAC (GET_STATE/PING/PUMP/FAN/BU
 và trả trạng thái về MAC người gửi; hàng đợi RAM tự gửi bù sự kiện khi MQTT trở lại.
 Chi tiết giao thức + bảng ý nghĩa state: `docs/MQTT_TOPICS.md` mục 11 và
 `PROMPT_DONG_BO_OFFLINE_6_BOARD.md`.
+
+
+## LED trạng thái (thêm theo DOI.ino)
+| LED | GPIO | Trạng thái |
+|---|---|---|
+| LED xanh (LED_GREEN) | 26 | Sáng khi AN TOÀN (không cháy, không khí gas) |
+| LED đỏ (LED_RED) | 27 | Sáng khi CẢNH BÁO (lửa hoặc gas > ngưỡng) |
+
+Nối: GPIO26 → trở 220Ω → LED xanh (+) → GND; GPIO27 → trở 220Ω → LED đỏ (+) → GND.
