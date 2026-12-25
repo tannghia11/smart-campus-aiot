@@ -368,3 +368,22 @@ class EmailVerification(Base):
     attempts: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
     consumed: Mapped[bool] = mapped_column(Boolean, default=False, nullable=False)
     created_at: Mapped[datetime] = mapped_column(DateTime, server_default=func.now(), nullable=False)
+
+
+# --------------------------------------------------------------------------
+# 15. parking_lcd_state - Trang thai man hinh LCD 20x4 + anh sang LDR (parking-01)
+# --------------------------------------------------------------------------
+class ParkingLcdState(Base):
+    __tablename__ = "parking_lcd_state"
+
+    node_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    page: Mapped[int] = mapped_column(Integer, default=1, nullable=False)
+    lines: Mapped[list | None] = mapped_column(JSON, nullable=True)
+    light_pct: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    light_ok: Mapped[bool | None] = mapped_column(Boolean, nullable=True)
+    light_level: Mapped[str | None] = mapped_column(String(32), nullable=True)
+    occupied: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    available: Mapped[int | None] = mapped_column(Integer, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )

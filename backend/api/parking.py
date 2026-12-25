@@ -123,8 +123,22 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
             "acknowledged": bool(last_fire.acknowledged),
         }
 
+    _lcd = None
     try:
-        _lcd = json.loads(get_raw_setting(db, "parking_lcd_state") or "null")
+        from ..models import ParkingLcdState
+        _row = db.get(ParkingLcdState, "parking-01")
+        if _row is not None:
+            _lcd = {
+                "node_id": _row.node_id,
+                "page": _row.page,
+                "lines": _row.lines or [],
+                "light_pct": _row.light_pct,
+                "light_ok": _row.light_ok,
+                "light_level": _row.light_level,
+                "occupied": _row.occupied,
+                "available": _row.available,
+                "updated_at": iso(_row.updated_at),
+            }
     except Exception:
         _lcd = None
 

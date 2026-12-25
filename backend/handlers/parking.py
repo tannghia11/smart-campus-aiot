@@ -293,17 +293,35 @@ __all__ = [
 
 def handle_parking_lcd(ctx: AppContext, db: Session, data: dict) -> None:
     """Luu trang thai man hinh LCD 20x4 + cuong do anh sang LDR cua parking-01."""
-    payload = {
-        "node_id": str(data.get("node_id") or "parking-01"),
-        "page": int(data.get("manHinh") or 1),
-        "lines": [str(data.get(f"lcd{i}") or "") for i in range(1, 5)],
-        "light_pct": data.get("anhSang"),
-        "light_ok": data.get("coAnhSang"),
-        "light_level": data.get("mucSang"),
-        "occupied": data.get("occupied"),
-        "available": data.get("available"),
-        "updated_at": now().isoformat(timespec="seconds"),
-    }
-    set_setting(db, "parking_lcd_state", json.dumps(payload, ensure_ascii=False))
+    from ..models import ParkingLcdState
+
+    node_id = str(data.get("node_id") or "parking-01")
+    row = db.get(ParkingLcdState, node_id)
+    if row is None:
+        row = ParkingLcdState(node_id=node_id)
+        db.add(row)
+    row.page = int(data.get("manHinh") or 1)
+    row.lines = [str(data.get(f"lcd{i}") or "") for i in range(1, 5)]
+    try:
+        row.light_pct = int(data.get("anhSang")) if data.get("anhSang") is not None else None
+    except (TypeError, ValueError):
+        row.light_pct = None
+    row.light_ok = bool(data.get("coAnhSang")) if data.get("coAnhSang") is not None else None
+    row.light_level = str(data.get("mucSang") or "") or None
+    row.occupied = data.get("occupied")
+    row.available = data.get("available")
     db.commit()
-    ctx.push("parking.lcd", payload)
+    ctx.push(
+        "parking.lcd",
+        {
+            "node_id": node_id,
+            "page": row.page,
+            "lines": row.lines,
+            "light_pct": row.light_pct,
+            "light_ok": row.light_ok,
+            "light_level": row.light_level,
+            "occupied": row.occupied,
+            "available": row.available,
+            "updated_at": iso(now()),
+        },
+    )

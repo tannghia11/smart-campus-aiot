@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Fix Parking LCD khong hien: tao bang parking_lcd_state
+
+- Nguyen nhan: luu JSON LCD vao system_settings.setting_value (VARCHAR 64) -> khong luu duoc,
+  /api/parking/summary tra lcd=null -> web roi ve preview.
+- Tao bang rieng `parking_lcd_state` (node_id PK, page, lines JSON, light_pct, light_ok,
+  light_level, occupied, available, updated_at); handler upsert; API doc tu bang nay.
+- tsc/build/parse OK.
+
+---
+
 ## [2026-12-24] - Parking LCD dong bo that voi firmware + cuong do anh sang LDR
 
 - Firmware parking_01: publish telemetry LCD (`manHinh`, `lcd1..lcd4`, `anhSang` LDR, occupied/available)
