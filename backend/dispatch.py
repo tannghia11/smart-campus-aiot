@@ -27,6 +27,8 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
             pool.fast_pool_shower(ctx, data)
         elif topic.startswith("campus/classroom/") and topic.endswith("/data"):
             classroom.fast_classroom_update(ctx, topic, data)
+        elif topic == T.PARKING_LCD:
+            parking.fast_parking_lcd(ctx, data)
 
     bus.fast_forward = _fast_forward
 

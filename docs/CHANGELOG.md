@@ -5,6 +5,19 @@
 
 ---
 
+## [2026-12-24] - Parking LCD realtime khong do tre (fast-push + va cache)
+
+- Backend: `fast_parking_lcd` chay ngay trong luong MQTT (truoc khi ghi DB) -> day WS
+  `parking.lcd` tuc thi; handler DB bo push trung.
+- Frontend `useCampusWebSocket`: nhan `parking.lcd` -> **va thang cache** `['campus','parking'].summary.lcd`
+  (page, lines, light_pct, light_level, occupied/available) khong cho refetch API.
+  Nhan nut/co xe/anh sang tren parking-01 -> web doi man trong ~0.0x giay.
+- Man 3 (ANH SANG) hien khi firmware chuyen sang MH_ANH_SANG (bam nut lan 2 hoac anh sang thay doi);
+  web hien dung 4 dong + % LDR.
+- tsc + build OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - Parking_02: them 2 LED xanh/do theo DOI.ino
 
 - Them LED_GREEN GPIO26, LED_RED GPIO27 (theo DOI.ino): canh bao (lua/gas) -> LED do sang,

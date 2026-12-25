@@ -222,6 +222,39 @@ function patchPoolCache(queryClient: QueryClient, payload: AnyObj): boolean {
   return hit;
 }
 
+
+/** parking.lcd: danh thang man hinh LCD + anh sang LDR vao cache trang Parking (khong cho refetch). */
+function patchParkingLcd(queryClient: QueryClient, payload: AnyObj) {
+  const page = queryClient.getQueryData<AnyObj>(['campus', 'parking']);
+  const summary = page ? asObj(page.summary) : null;
+  if (!page || !summary) return false;
+  const lines = Array.isArray(payload.lines) ? payload.lines : [];
+  if (!lines.length) return false;
+  const lcd: AnyObj = {
+    node_id: payload.node_id ?? 'parking-01',
+    page: Number(payload.page ?? 1),
+    lines,
+    light_pct: payload.light_pct ?? null,
+    light_ok: payload.light_ok ?? null,
+    light_level: payload.light_level ?? null,
+    occupied: payload.occupied ?? null,
+    available: payload.available ?? null,
+    updated_at: payload.updated_at ?? new Date().toISOString(),
+  };
+  queryClient.setQueryData<AnyObj>(['campus', 'parking'], {
+    ...page,
+    summary: {
+      ...summary,
+      lcd,
+      ...(payload.occupied != null ? { inside_now: payload.occupied } : {}),
+      ...(payload.available != null && summary.capacity != null
+        ? { capacity: Number(payload.occupied ?? summary.inside_now ?? 0) + Number(payload.available) }
+        : {}),
+    },
+  });
+  return true;
+}
+
 type CampusEventHandler = (type: string, payload: Record<string, unknown>) => void;
 const eventHandlers = new Set<CampusEventHandler>();
 
@@ -307,6 +340,16 @@ export function useCampusWebSocket(): { connected: boolean } {
             const data = (record.data ?? {}) as NodeStatusEvent;
             const hit = applyNodeStatusPatch(queryClient, data);
             if (!hit) scheduleInvalidation(['dashboard', 'master']);
+            return;
+          }
+
+          // LCD 20x4 parking-01: cap nhat truc tiep tu payload fast-push
+          if (type === 'parking.lcd') {
+            const data = (record.data ?? {}) as AnyObj;
+            const hit = patchParkingLcd(queryClient, data);
+            if (!hit) {
+              // trang Parking chua mo cache -> khong can lam gi
+            }
             return;
           }
 

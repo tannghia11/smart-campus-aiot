@@ -311,17 +311,22 @@ def handle_parking_lcd(ctx: AppContext, db: Session, data: dict) -> None:
     row.occupied = data.get("occupied")
     row.available = data.get("available")
     db.commit()
-    ctx.push(
-        "parking.lcd",
-        {
-            "node_id": node_id,
-            "page": row.page,
-            "lines": row.lines,
-            "light_pct": row.light_pct,
-            "light_ok": row.light_ok,
-            "light_level": row.light_level,
-            "occupied": row.occupied,
-            "available": row.available,
-            "updated_at": iso(now()),
-        },
-    )
+def _lcd_payload(data: dict) -> dict:
+    return {
+        "node_id": str(data.get("node_id") or "parking-01"),
+        "page": int(data.get("manHinh") or 1),
+        "lines": [str(data.get(f"lcd{i}") or "") for i in range(1, 5)],
+        "light_pct": data.get("anhSang"),
+        "light_ok": data.get("coAnhSang"),
+        "light_level": data.get("mucSang"),
+        "occupied": data.get("occupied"),
+        "available": data.get("available"),
+        "updated_at": now().isoformat(timespec="seconds"),
+    }
+
+
+def fast_parking_lcd(ctx: AppContext, data: dict) -> None:
+    """Fast-push (chay trong luong MQTT, chua ghi DB): day LCD 20x4 len web ngay."""
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    ctx.push("parking.lcd", _lcd_payload(data))
