@@ -5,6 +5,14 @@
 
 ---
 
+## [2026-12-24] - Fix LED do/xanh + coi parking-01 tren web bi mat trang thai (nhay roi tat)
+
+- `patchParkingLcd` (useCampusWebSocket): bo sung led_xanh, led_do, coi, ir_vao, ir_ra,
+  registered_cards khi va cache tu WS fast-push (truoc do bi xoa -> LED ve "unknown" moi su kien).
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Fix classroom luon bao co nguoi (PIR floating HIGH)
 
 - `sensor_manager.cpp`: `pinMode(PIN_PIR, INPUT_PULLDOWN)` chong GPIO13 floating HIGH khi chua

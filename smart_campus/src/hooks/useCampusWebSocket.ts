@@ -239,6 +239,12 @@ function patchParkingLcd(queryClient: QueryClient, payload: AnyObj) {
     light_level: payload.light_level ?? null,
     occupied: payload.occupied ?? null,
     available: payload.available ?? null,
+    led_xanh: payload.led_xanh ?? null,
+    led_do: payload.led_do ?? null,
+    coi: payload.coi ?? null,
+    ir_vao: payload.ir_vao ?? null,
+    ir_ra: payload.ir_ra ?? null,
+    registered_cards: payload.registered_cards ?? null,
     updated_at: payload.updated_at ?? new Date().toISOString(),
   };
   queryClient.setQueryData<AnyObj>(['campus', 'parking'], {
