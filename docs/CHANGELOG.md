@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Live Telemetry dung cho parking-01, parking-02, classroom
+
+- LiveTelemetryClient: gio parking lay event_time (+07:00 tu backend) thay recorded_at;
+  them node **parking-02** (nhiet do, do am, gas + gauge nguong, lua, LED/coi, canh bao moi nhat);
+  classroom chuyen sang visualization: SemiCircularGauge khi MQ135, LinearGauge khoang cach,
+  BinarySensor co nguoi/lua, RadialGauge nhiet do, Light/Fan/Door indicator.
+- useCampusWebSocket: su kien parking./pool./garden./classroom. invalidate them module 'telemetry'
+  -> trang Live Telemetry cap nhat realtime.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Pool la BON NUOC CAP (sau 20 cm, HC-SR04 tren mieng) - nguong 10 cm
 
 - Pool page: doi nhan "Hồ bơi" -> "Bồn nước cấp"; hien thi muc nuoc thuc = gia tri HC-SR04/10

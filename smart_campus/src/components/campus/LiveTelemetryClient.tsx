@@ -26,7 +26,9 @@ import {
   useCampusQuery,
 } from '@/components/campus/shared';
 import { api, toErrorMessage } from '@/lib/api';
-import { RadialGauge, SemiCircularGauge, ThermometerGauge } from '@/components/viz/Gauge';
+import { LinearGauge, RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
+import { BinarySensor, DoorIndicator, FanIndicator, LightIndicator } from '@/components/viz/Panels';
+import { ThermometerGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
 import type {
   ClassroomListResponse,
@@ -34,16 +36,18 @@ import type {
   GardenHistoryResponse,
   NodesResponse,
   ParkingLogsResponse,
+  ParkingSummary,
   PoolLogsResponse,
 } from '@/types/campus';
 
-type TelemetryNode = 'garden-01' | 'classroom_a101' | 'pool-01' | 'parking-01';
+type TelemetryNode = 'garden-01' | 'classroom_a101' | 'pool-01' | 'parking-01' | 'parking-02';
 
 const NODE_OPTIONS: { id: TelemetryNode; label: string }[] = [
   { id: 'garden-01', label: 'garden-01 · Smart Garden' },
   { id: 'classroom_a101', label: 'classroom_a101 · Smart Classroom' },
   { id: 'pool-01', label: 'pool-01 · Smart Swimming Pool' },
-  { id: 'parking-01', label: 'parking-01 · Smart Parking' },
+  { id: 'parking-01', label: 'parking-01 · Smart Parking (RFID)' },
+  { id: 'parking-02', label: 'parking-02 · Cảnh báo cháy & khí' },
 ];
 
 const GARDEN_METRICS: { key: 'soil_moisture' | 'temperature' | 'humidity' | 'water_level'; label: string; unit: string; color: string }[] = [
@@ -58,6 +62,7 @@ interface TelemetryData {
   classroom: ClassroomState | null;
   pool: PoolLogsResponse;
   parking: ParkingLogsResponse;
+  summary: ParkingSummary;
   nodes: NodesResponse;
 }
 
@@ -67,14 +72,15 @@ export function LiveTelemetryClient() {
   const [hours, setHours] = useState(24);
 
   const query = useCampusQuery<TelemetryData>(['telemetry', hours], async () => {
-    const [garden, classrooms, pool, parking, nodes] = await Promise.all([
+    const [garden, classrooms, pool, parking, summary, nodes] = await Promise.all([
       api.get<GardenHistoryResponse>('/api/garden/history', { hours }),
       api.get<ClassroomListResponse>('/api/classroom'),
       api.get<PoolLogsResponse>('/api/pool/logs', { limit: 20 }),
       api.get<ParkingLogsResponse>('/api/parking/logs', { limit: 20 }),
+      api.get<ParkingSummary>('/api/parking/summary'),
       api.get<NodesResponse>('/api/nodes'),
     ]);
-    return { garden, classroom: classrooms.items[0] ?? null, pool, parking, nodes };
+    return { garden, classroom: classrooms.items[0] ?? null, pool, parking, summary, nodes };
   });
 
   const metricMeta = GARDEN_METRICS.find((m) => m.key === metric) ?? GARDEN_METRICS[0];
@@ -95,7 +101,7 @@ export function LiveTelemetryClient() {
     return <ModuleError message={toErrorMessage(query.error)} onRetry={() => void query.refetch()} />;
   }
 
-  const { garden, classroom, pool, parking, nodes } = query.data;
+  const { garden, classroom, pool, parking, summary, nodes } = query.data;
   const activeNode = nodes.items.find((n) => n.node_id === node);
   const latestGarden = garden.items[0] ?? null;
 
@@ -315,22 +321,23 @@ export function LiveTelemetryClient() {
               <EmptyState title="Chưa có dữ liệu" description="Node classroom_a101 chưa gửi telemetry." />
             ) : (
               <>
-                <div className="grid grid-cols-2 gap-2.5 lg:grid-cols-4">
-                  {[
-                    ['Chất lượng không khí (MQ135)', classroom.air_quality === null ? 'N/A' : formatValue(classroom.air_quality, 1)],
-                    ['Có người (PIR)', classroom.presence ? 'Có' : 'Không'],
-                    ['Khoảng cách (HC-SR04)', classroom.distance_cm === null ? 'N/A' : `${formatValue(classroom.distance_cm, 1)} cm`],
-                    ['Nhiệt độ', classroom.temp === null ? 'N/A' : `${formatValue(classroom.temp, 1)}°C`],
-                    ['Độ ẩm', classroom.humidity === null ? 'N/A' : `${formatValue(classroom.humidity, 1)}%`],
-                    ['Đèn', classroom.light_state ?? 'N/A'],
-                    ['Quạt', classroom.fan_state ?? 'N/A'],
-                    ['Cửa', classroom.door_state ?? 'N/A'],
-                  ].map(([label, value]) => (
-                    <div key={String(label)} className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3.5">
-                      <p className="metric-label">{label}</p>
-                      <p className="mt-1 text-lg font-extrabold text-[#111111]">{String(value)}</p>
-                    </div>
-                  ))}
+                <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+                  <div className="flex flex-col items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
+                    <SemiCircularGauge value={classroom.air_quality == null ? null : Number(classroom.air_quality)} min={0} max={100} label="Không khí MQ135" size={140} />
+                  </div>
+                  <div className="flex flex-col gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
+                    <LinearGauge label="Khoảng cách HC-SR04" value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)} min={0} max={400} unit=" cm" color="#2563A8" />
+                    <BinarySensor label="Có người (PIR)" detected={Boolean(classroom.presence)} activeLabel="Có người" idleLabel="Không" />
+                    <BinarySensor label="Cảm biến lửa" detected={Boolean(classroom.flame_detected)} activeLabel="CÓ CHÁY!" idleLabel="An toàn" tone="red" />
+                  </div>
+                  <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
+                    <RadialGauge value={classroom.temp == null ? 0 : Number(classroom.temp)} min={0} max={50} size={110} unit="°C" label="Nhiệt độ" showValue={classroom.temp != null} />
+                  </div>
+                  <div className="grid grid-cols-1 gap-2">
+                    <LightIndicator on={(classroom.light_state ?? '').toLowerCase() === 'on'} />
+                    <FanIndicator on={(classroom.fan_state ?? '').toLowerCase() === 'on'} />
+                    <DoorIndicator open={(classroom.door_state ?? '').toLowerCase() === 'open'} />
+                  </div>
                 </div>
                 <p className="mt-2.5 rounded-[10px] border border-[rgba(17,17,17,.12)] bg-[#F2ECDC] px-3 py-2 text-[11.5px] font-semibold text-[#4A4638]">
                   API hiện tại chỉ lưu trạng thái mới nhất của phòng học (chưa có endpoint lịch sử telemetry). Hiển thị đúng
@@ -420,7 +427,7 @@ export function LiveTelemetryClient() {
                   <tbody>
                     {parking.items.map((item) => (
                       <tr key={item.id}>
-                        <td className="whitespace-nowrap">{formatDate(item.recorded_at)}</td>
+                        <td className="whitespace-nowrap">{formatDate(item.event_time ?? item.recorded_at)}</td>
                         <td>{item.plate_number || 'N/A'}</td>
                         <td className="font-mono text-[12px]">{item.rfid_uid || 'N/A'}</td>
                         <td>{item.event === 'entry' ? 'VÀO' : item.event === 'exit' ? 'RA' : (item.event ?? 'N/A')}</td>
@@ -437,6 +444,62 @@ export function LiveTelemetryClient() {
             )}
           </CardContent>
         </Card>
+      )}
+      {node === 'parking-02' && (
+        <>
+          {(() => {
+            const p02 = summary.parking02;
+            const gasVal = p02?.gas;
+            const gasTh = p02?.gas_threshold ?? 600;
+            const bad = p02?.alarm === true;
+            return (
+              <>
+                <div className="mb-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label">Nhiệt độ (DHT11)</p>
+                    <p className="metric-value mt-1.5">{p02?.temp_ok === false || p02?.temp == null ? 'N/A' : `${formatValue(Number(p02.temp), 1)}°C`}</p>
+                  </div>
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label">Độ ẩm (DHT11)</p>
+                    <p className="metric-value mt-1.5">{p02?.hum_ok === false || p02?.hum == null ? 'N/A' : `${formatValue(Number(p02.hum), 1)}%`}</p>
+                  </div>
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label">Khí gas (MQ-2)</p>
+                    <p className={`metric-value mt-1.5 ${p02?.gas_detected ? 'text-[#8A2B1B]' : ''}`}>{gasVal == null ? 'N/A' : formatValue(Number(gasVal))}</p>
+                    <p className="mt-1 text-[10.5px] font-semibold text-[#6B6455]">ngưỡng {formatValue(gasTh)}</p>
+                  </div>
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label">Cảm biến lửa</p>
+                    <p className={`metric-value mt-1.5 ${p02?.flame ? 'text-[#8A2B1B]' : 'text-[#1F7A4D]'}`}>{p02?.flame == null ? 'N/A' : p02.flame ? 'DETECTED!' : 'SAFE'}</p>
+                  </div>
+                </div>
+                <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+                  <div className="flex flex-col items-center rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3">
+                    <SemiCircularGauge value={gasVal == null ? null : Number(gasVal)} min={0} max={1023} label="Gas MQ-2" thresholds={[{ at: Number(gasTh), color: '#8A2B1B' }]} />
+                  </div>
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label mb-2">Trạng thái cảnh báo</p>
+                    <div className="flex flex-wrap gap-2">
+                      <Badge tone={bad ? 'red' : p02 ? 'green' : 'slate'} dot>{p02 ? (bad ? 'CẢNH BÁO CHÁY / KHÍ' : 'AN TOÀN') : 'Chưa có dữ liệu'}</Badge>
+                      <Badge tone={p02?.led_red ? 'red' : 'slate'} dot>LED đỏ {p02?.led_red ? 'SÁNG' : 'TẮT'}</Badge>
+                      <Badge tone={p02?.led_green ? 'green' : 'slate'} dot>LED xanh {p02?.led_green ? 'SÁNG' : 'TẮT'}</Badge>
+                      <Badge tone={p02?.buzzer ? 'amber' : 'slate'} dot>Còi {p02?.buzzer ? 'ON' : 'OFF'}</Badge>
+                    </div>
+                    {p02?.updated_at && <p className="mt-2 text-[11px] text-[#6B6455]">Cập nhật: {formatDate(p02.updated_at)}</p>}
+                    <p className="mt-2 text-[11px] leading-snug text-[#6B6455]">
+                      parking-02 gửi telemetry DHT11/MQ-2/lửa mỗi 2 giây lên MQTT campus/parking/telemetry. Lịch sử theo thời gian chưa có API.
+                    </p>
+                  </div>
+                  <div className="rounded-[14px] border border-[rgba(17,17,17,.12)] bg-white p-3.5">
+                    <p className="metric-label mb-2">Cảnh báo gần nhất (Alert Center)</p>
+                    <p className="text-[12px] font-semibold text-[#111111]">{summary.fire?.message || (summary.fire?.status === 'safe' ? 'Khu vực an toàn' : 'Chưa có bản ghi cảnh báo')}</p>
+                    {summary.fire?.created_at && <p className="mt-1 text-[11px] text-[#6B6455]">{formatDate(summary.fire.created_at)}</p>}
+                  </div>
+                </div>
+              </>
+            );
+          })()}
+        </>
       )}
     </>
   );

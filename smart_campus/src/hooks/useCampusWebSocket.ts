@@ -12,10 +12,10 @@ const INVALIDATE_DEBOUNCE_MS = 250;
 
 /** Module nao can refetch khi nhan event (chi query dang mo moi refetch). */
 function modulesForEvent(type: string): string[] | null {
-  if (type.startsWith('parking.')) return ['parking', 'dashboard'];
-  if (type.startsWith('pool.')) return ['pool', 'dashboard'];
-  if (type.startsWith('garden.')) return ['garden', 'dashboard'];
-  if (type.startsWith('classroom.')) return ['classroom', 'dashboard'];
+  if (type.startsWith('parking.')) return ['parking', 'dashboard', 'telemetry'];
+  if (type.startsWith('pool.')) return ['pool', 'dashboard', 'telemetry'];
+  if (type.startsWith('garden.')) return ['garden', 'dashboard', 'telemetry'];
+  if (type.startsWith('classroom.')) return ['classroom', 'dashboard', 'telemetry'];
   if (type.startsWith('alert.')) return ['alerts', 'dashboard'];
   if (type.startsWith('node.') || type === 'mqtt.status' || type.startsWith('control.') || type.startsWith('system.')) {
     return ['dashboard', 'master'];
