@@ -5,6 +5,16 @@
 
 ---
 
+## [2026-12-24] - Visualization LED do/xanh, coi, gauge gas cho parking-02
+
+- Them `LedIndicator` (den LED 3D phat sang + ping khi ON, mo khi TAT) va `BuzzerIndicator`
+  (song am thanh lan toa khi coi ON) trong `viz/Panels.tsx` + CSS `viz-buzzer-ring`.
+- Parking-02 card: 4 o visualization (LED do, LED xanh, Coi bao, SemiCircularGauge gas 0-1023
+  voi vach nguong 600) + badge AN TOAN/CANH BAO + so gas/nguong + gio cap nhat.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Parking-02: gui telemetry cam bien + 4 card gia tri + LED/coi tren web
 
 - Firmware parking_02: publish retained `campus/parking/telemetry` (temp, hum, gas, nguong,

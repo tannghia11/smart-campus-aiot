@@ -22,6 +22,8 @@ import { api, toErrorMessage } from '@/lib/api';
 import { downloadCsv } from '@/lib/csv';
 import { Sticker } from '@/components/shared/Sticker';
 import { Lcd20x4Panel, TftPanel } from '@/components/viz/Displays';
+import { BuzzerIndicator, LedIndicator } from '@/components/viz/Panels';
+import { SemiCircularGauge } from '@/components/viz/Gauge';
 import { useAuth } from '@/providers/AuthProvider';
 import type {
   ParkingCardsResponse,
@@ -441,19 +443,26 @@ export function ParkingClient() {
               ];
               return (
                 <>
+                  <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-4">
+                    <LedIndicator label="LED đỏ" color="red" on={p02?.led_red} unknown={!p02} />
+                    <LedIndicator label="LED xanh" color="green" on={p02?.led_green} unknown={!p02} />
+                    <BuzzerIndicator on={p02?.buzzer} unknown={!p02} />
+                    <div className="flex flex-col items-center justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-1 py-1">
+                      <SemiCircularGauge
+                        value={p02?.gas == null ? null : Number(p02.gas)}
+                        min={0}
+                        max={1023}
+                        label={`Gas · ngưỡng ${formatValue(p02?.gas_threshold ?? 600)}`}
+                        size={132}
+                        thresholds={[{ at: Number(p02?.gas_threshold ?? 600), color: '#8A2B1B' }]}
+                      />
+                    </div>
+                  </div>
                   <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
                     <Badge tone={alarm ? 'red' : p02 ? 'green' : 'slate'} dot>
                       {p02 ? (alarm ? 'CẢNH BÁO' : 'AN TOÀN') : 'Chưa có dữ liệu'}
                     </Badge>
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${p02?.led_red ? 'border-[#8A2B1B] bg-[#8A2B1B]/10 text-[#8A2B1B]' : 'border-[rgba(17,17,17,.12)] text-[#6B6455]'}`}>
-                      <span className={`h-2.5 w-2.5 rounded-full ${p02?.led_red ? 'bg-[#8A2B1B]' : 'bg-[#D8D0BC]'}`} />
-                      LED đỏ {p02?.led_red ? 'SÁNG' : 'tắt'}
-                    </span>
-                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${p02?.led_green ? 'border-[#1F7A4D] bg-[#1F7A4D]/10 text-[#1F7A4D]' : 'border-[rgba(17,17,17,.12)] text-[#6B6455]'}`}>
-                      <span className={`h-2.5 w-2.5 rounded-full ${p02?.led_green ? 'bg-[#1F7A4D]' : 'bg-[#D8D0BC]'}`} />
-                      LED xanh {p02?.led_green ? 'SÁNG' : 'tắt'}
-                    </span>
-                    <span className="text-[#6B6455]">Còi: {p02?.buzzer ? 'ON' : 'OFF'}</span>
+                    <span className="text-[#6B6455]">Gas: {gasVal == null ? 'N/A' : formatValue(Number(gasVal))}/{formatValue(gasTh)}</span>
                     {p02?.updated_at && <span className="text-[#6B6455]">· {formatDate(p02.updated_at)}</span>}
                   </div>
                 </>

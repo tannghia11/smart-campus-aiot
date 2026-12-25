@@ -652,3 +652,11 @@ button:active .sticker,
 .metric-label { font-size: 10px !important; }
 .data-table tbody td { padding: 8px 12px !important; }
 .data-table thead th { padding: 8px 12px !important; }
+
+/* LED/buzzer visualization */
+@keyframes vizBuzzerRing {
+  0% { transform: scale(.7); opacity: .9; }
+  100% { transform: scale(1.55); opacity: 0; }
+}
+.viz-buzzer-ring { animation: vizBuzzerRing 1.2s ease-out infinite; }
+@media (prefers-reduced-motion: reduce) { .viz-buzzer-ring { animation: none; } }

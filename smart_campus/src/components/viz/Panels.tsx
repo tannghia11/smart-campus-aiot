@@ -421,3 +421,92 @@ export function TopologyDiagram({
     </div>
   );
 }
+
+/* ============================== LED indicator (3D) ============================== */
+export function LedIndicator({
+  label,
+  color,
+  on,
+  unknown,
+}: {
+  label: string;
+  color: 'red' | 'green';
+  on: boolean | null | undefined;
+  unknown?: boolean;
+}) {
+  const base = color === 'red' ? '#8A2B1B' : '#1F7A4D';
+  const light = color === 'red' ? '#FF8A6B' : '#7BE8A8';
+  const lit = on === true;
+  return (
+    <div className="flex flex-col items-center gap-1.5 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-3">
+      <div className="relative h-14 w-14">
+        {lit && (
+          <span
+            className="absolute inset-0 animate-ping rounded-full opacity-40"
+            style={{ backgroundColor: base }}
+          />
+        )}
+        <span
+          className="absolute inset-0 rounded-full border-2 transition-[background,box-shadow] duration-300"
+          style={{
+            borderColor: lit ? base : 'rgba(17,17,17,.18)',
+            background: lit
+              ? `radial-gradient(circle at 34% 30%, #FFFFFF 0%, ${light} 35%, ${base} 100%)`
+              : 'radial-gradient(circle at 34% 30%, #F7F3E8 0%, #D8D0BC 60%, #B9B19C 100%)',
+            boxShadow: lit ? `0 0 18px ${base}aa, inset -4px -5px 8px rgba(0,0,0,.25)` : 'inset -4px -5px 8px rgba(0,0,0,.12)',
+          }}
+        />
+        <span className="absolute left-[28%] top-[24%] h-2.5 w-2.5 rounded-full bg-white/80" />
+      </div>
+      <p className="text-[11px] font-extrabold text-[#111111]">{label}</p>
+      <span
+        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
+        style={{
+          backgroundColor: unknown ? '#E9E2D1' : lit ? base : '#E9E2D1',
+          color: unknown ? '#6B6455' : lit ? '#FFFFFF' : '#4A4638',
+        }}
+      >
+        {unknown ? 'No data' : lit ? 'SÁNG' : 'TẮT'}
+      </span>
+    </div>
+  );
+}
+
+/* ============================== Buzzer indicator ============================== */
+export function BuzzerIndicator({ on, unknown }: { on: boolean | null | undefined; unknown?: boolean }) {
+  const lit = on === true;
+  return (
+    <div className="flex flex-col items-center gap-1.5 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] px-3 py-3">
+      <div className="relative grid h-14 w-14 place-items-center">
+        {lit && (
+          <>
+            <span className="viz-buzzer-ring absolute inset-0 rounded-full border-2 border-[#8A2B1B]" />
+            <span className="viz-buzzer-ring absolute inset-0 rounded-full border-2 border-[#8A2B1B]" style={{ animationDelay: '.6s' }} />
+          </>
+        )}
+        <span
+          className="relative grid h-10 w-10 place-items-center rounded-full border-2"
+          style={{
+            borderColor: lit ? '#8A2B1B' : 'rgba(17,17,17,.18)',
+            background: lit
+              ? 'radial-gradient(circle at 35% 30%, #FFE3D6, #E8A88F 45%, #8A2B1B)'
+              : 'radial-gradient(circle at 35% 30%, #FFFFFF, #E0D8C6 60%, #B9B19C)',
+          }}
+        >
+          <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" stroke={lit ? '#fff' : '#6B6455'} strokeWidth="2" strokeLinecap="round">
+            <path d="M4 9h3l5-4v14l-5-4H4z" fill={lit ? '#fff' : 'none'} fillOpacity={lit ? 0.9 : 0} />
+            <path d="M16 8a6 6 0 0 1 0 8" />
+            <path d="M18.5 5.5a9 9 0 0 1 0 13" />
+          </svg>
+        </span>
+      </div>
+      <p className="text-[11px] font-extrabold text-[#111111]">Còi báo</p>
+      <span
+        className="rounded-full px-2 py-0.5 text-[10px] font-extrabold uppercase"
+        style={{ backgroundColor: unknown ? '#E9E2D1' : lit ? '#8A2B1B' : '#E9E2D1', color: unknown ? '#6B6455' : lit ? '#FFFFFF' : '#4A4638' }}
+      >
+        {unknown ? 'No data' : lit ? 'ON' : 'TẮT'}
+      </span>
+    </div>
+  );
+}
