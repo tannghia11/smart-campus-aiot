@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Live Telemetry: tat ca dung bieu do duong + classroom/parking-02 visual day du
+
+- Doi MiniBarChart thanh **LineChart (bieu do duong)**; parking-01 VÀO/RA theo gio cung chuyen sang
+  2 duong Line (VÀO xanh, RA xanh duong).
+- Classroom: tach ro card **Khoang cach HC-SR04** (SemiCircularGauge + LinearGauge) va card
+  **Hien dien & bao chay** (BinarySensor PIR co hint + BinarySensor lua do) — grid 5 cot.
+- Parking-02: them day du visual: Thermometer nhiet do, RadialGauge do am, BinarySensor lua,
+  SemiCircularGauge gas + nguong, LED do/xanh + coi, canh bao moi nhat + LineChart.
+- tsc + build OK.
+
+---
+
 ## [2026-12-24] - Live Telemetry: day du visualization + bieu do cho ca 5 module (kieu Garden)
 
 - Viet lai LiveTelemetryClient cho tung node co day du visualization va bieu do:

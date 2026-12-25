@@ -87,17 +87,13 @@ function MiniBarChart({ data }: { data: { name: string; value: number | null }[]
   return (
     <div className="h-[220px] w-full">
       <ResponsiveContainer width="100%" height="100%">
-        <BarChart data={rows} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+        <LineChart data={rows} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
           <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
           <XAxis dataKey="name" tick={{ fontSize: 10 }} />
           <YAxis tick={{ fontSize: 10 }} width={36} />
           <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
-          <Bar dataKey="value" radius={[5, 5, 0, 0]}>
-            {rows.map((_, i) => (
-              <Cell key={i} fill={BAR_COLORS[i % BAR_COLORS.length]} />
-            ))}
-          </Bar>
-        </BarChart>
+          <Line type="monotone" dataKey="value" name="Giá trị" stroke="#0F6E6E" strokeWidth={2.2} dot={{ r: 3, fill: '#0F6E6E' }} activeDot={{ r: 5 }} />
+        </LineChart>
       </ResponsiveContainer>
     </div>
   );
@@ -356,7 +352,7 @@ export function LiveTelemetryClient() {
             <Card><CardContent className="pt-3.5"><EmptyState title="Chưa có dữ liệu" description="Node classroom_a101 chưa gửi telemetry." /></CardContent></Card>
           ) : (
             <>
-              <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
+              <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
                 <Card>
                   <CardHeader><CardTitle className="text-[13px]">Không khí (MQ135)</CardTitle></CardHeader>
                   <CardContent className="flex justify-center">
@@ -371,11 +367,37 @@ export function LiveTelemetryClient() {
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader><CardTitle className="text-[13px]">Hiện diện & khoảng cách</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-[13px]">Khoảng cách (HC-SR04)</CardTitle></CardHeader>
                   <CardContent className="space-y-2">
-                    <LinearGauge label="HC-SR04" value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)} min={0} max={400} unit=" cm" color="#2563A8" />
-                    <BinarySensor label="Có người (PIR)" detected={Boolean(classroom.presence)} activeLabel="Có người" idleLabel="Không" />
-                    <BinarySensor label="Cảm biến lửa" detected={Boolean(classroom.flame_detected)} activeLabel="CÓ CHÁY!" idleLabel="An toàn" tone="red" />
+                    <SemiCircularGauge
+                      value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)}
+                      min={0}
+                      max={400}
+                      unit=" cm"
+                      label="Khoảng cách trước cửa"
+                      decimals={0}
+                    />
+                    <LinearGauge value={classroom.distance_cm == null ? null : Number(classroom.distance_cm)} min={0} max={400} unit=" cm" color="#2563A8" />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Hiện diện & báo cháy</CardTitle></CardHeader>
+                  <CardContent className="flex flex-col gap-2">
+                    <BinarySensor
+                      label="Có người (PIR HC-SR501)"
+                      detected={Boolean(classroom.presence)}
+                      activeLabel="Có người"
+                      idleLabel="Không"
+                      hint={classroom.person_near ? 'HC-SR04 phát hiện người ở gần cửa' : 'PIR chưa phát hiện chuyển động'}
+                    />
+                    <BinarySensor
+                      label="Cảm biến lửa"
+                      detected={Boolean(classroom.flame_detected)}
+                      activeLabel="CÓ CHÁY!"
+                      idleLabel="An toàn"
+                      tone="red"
+                      hint="Cảm biến lửa tại phòng A101"
+                    />
                   </CardContent>
                 </Card>
                 <Card>
@@ -577,15 +599,15 @@ export function LiveTelemetryClient() {
               ) : (
                 <div className="h-[240px] w-full">
                   <ResponsiveContainer width="100%" height="100%">
-                    <BarChart data={parkingChart} margin={{ top: 8, right: 12, bottom: 0, left: -16 }}>
+                    <LineChart data={parkingChart} margin={{ top: 8, right: 16, bottom: 0, left: -16 }}>
                       <CartesianGrid strokeDasharray="3 3" stroke="rgba(17,17,17,.1)" />
                       <XAxis dataKey="hour" tick={{ fontSize: 10 }} />
                       <YAxis allowDecimals={false} tick={{ fontSize: 10 }} width={32} />
                       <Tooltip contentStyle={{ background: '#FFFFFF', border: '1px solid rgba(17,17,17,.18)', borderRadius: 10, fontSize: 12 }} />
                       <Legend wrapperStyle={{ fontSize: 11, fontWeight: 700 }} />
-                      <Bar dataKey="entry" name="VÀO" fill="#1F7A4D" radius={[5, 5, 0, 0]} />
-                      <Bar dataKey="exit" name="RA" fill="#2563A8" radius={[5, 5, 0, 0]} />
-                    </BarChart>
+                      <Line type="monotone" dataKey="entry" name="VÀO" stroke="#1F7A4D" strokeWidth={2.2} dot={{ r: 3 }} />
+                      <Line type="monotone" dataKey="exit" name="RA" stroke="#2563A8" strokeWidth={2.2} dot={{ r: 3 }} />
+                    </LineChart>
                   </ResponsiveContainer>
                 </div>
               )}
@@ -667,7 +689,33 @@ export function LiveTelemetryClient() {
                 </Card>
               </div>
 
-              <div className="mb-2.5 grid grid-cols-1 gap-2.5 xl:grid-cols-3">
+              <div className="mb-2.5 grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-5 [&>*]:min-w-0">
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Nhiệt độ</CardTitle></CardHeader>
+                  <CardContent className="flex justify-center">
+                    <ThermometerGauge value={p02.temp_ok === false || p02.temp == null ? null : Number(p02.temp)} min={0} max={50} unit="°C" label="DHT11" />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Độ ẩm</CardTitle></CardHeader>
+                  <CardContent className="flex justify-center">
+                    <RadialGauge value={p02.hum_ok === false || p02.hum == null ? 0 : Number(p02.hum)} min={0} max={100} size={120} label="DHT11" showValue={p02.hum_ok !== false && p02.hum != null} />
+                  </CardContent>
+                </Card>
+                <Card>
+                  <CardHeader><CardTitle className="text-[13px]">Cảm biến lửa</CardTitle></CardHeader>
+                  <CardContent className="flex justify-center">
+                    <div className="w-full">
+                      <BinarySensor
+                        label="Flame sensor"
+                        detected={Boolean(p02.flame)}
+                        activeLabel="CÓ LỬA!"
+                        idleLabel="An toàn"
+                        tone="red"
+                      />
+                    </div>
+                  </CardContent>
+                </Card>
                 <Card>
                   <CardHeader><CardTitle className="text-[13px]">Gauge gas MQ-2</CardTitle></CardHeader>
                   <CardContent className="flex justify-center">
@@ -681,7 +729,7 @@ export function LiveTelemetryClient() {
                   </CardContent>
                 </Card>
                 <Card>
-                  <CardHeader><CardTitle className="text-[13px]">Thiết bị cảnh báo</CardTitle></CardHeader>
+                  <CardHeader><CardTitle className="text-[13px]">LED & còi</CardTitle></CardHeader>
                   <CardContent className="grid grid-cols-3 gap-2">
                     <LedIndicator label="LED đỏ" color="red" on={p02.led_red} unknown={p02.led_red == null} />
                     <LedIndicator label="LED xanh" color="green" on={p02.led_green} unknown={p02.led_green == null} />
