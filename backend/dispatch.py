@@ -35,6 +35,8 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
             parking.fast_parking_ack(ctx, data)
         elif topic == T.PARKING_CONFIG:
             parking.fast_parking_config(ctx, data)
+        elif topic == T.PARKING_TELEMETRY:
+            parking.fast_parking_telemetry(ctx, data)
 
     bus.fast_forward = _fast_forward
 
@@ -70,6 +72,10 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
     def _parking_config(topic: str, data: dict) -> None:
         with session_scope() as db:
             parking.handle_parking_config(ctx, db, data)
+
+    def _parking_telemetry(topic: str, data: dict) -> None:
+        with session_scope() as db:
+            parking.handle_parking_telemetry(ctx, db, data)
 
     # ---------------- Smart Swimming Pool ----------------
     def _pool_entry(topic: str, data: dict) -> None:
@@ -143,6 +149,7 @@ def register_handlers(bus: MQTTBus, ctx: AppContext) -> None:
         T.PARKING_CARDS: _parking_cards,
         T.PARKING_ACK: _parking_ack,
         T.PARKING_CONFIG: _parking_config,
+        T.PARKING_TELEMETRY: _parking_telemetry,
         T.PARKING_REGISTER: _parking_register,
         T.POOL_ENTRY: _pool_entry,
         T.POOL_SHOWER: _pool_shower,

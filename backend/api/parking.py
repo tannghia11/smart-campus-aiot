@@ -180,9 +180,19 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
     except Exception:
         _cfg = None
 
+    _p02 = None
+    try:
+        from ..models import Parking02State
+        _p02row = db.get(Parking02State, "parking-02")
+        if _p02row is not None:
+            _p02 = {**(_p02row.data or {}), "updated_at": iso(_p02row.updated_at)}
+    except Exception:
+        _p02 = None
+
     return {
         "lcd": _lcd,
         "config": _cfg,
+        "parking02": _p02,
         "nodes": nodes,
         "fire": fire,
         "inside_now": inside_now,

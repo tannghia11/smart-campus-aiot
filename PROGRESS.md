@@ -227,3 +227,4 @@ Backend: <http://127.0.0.1:8000> · Frontend: <http://127.0.0.1:3000>
 - [x] Parking LCD realtime: fast-push WS + vá cache trực tiếp (hết trễ); màn 3 hiển thị đúng khi firmware chuyển
 - [x] Smart Parking 1: đăng ký/xóa/list thẻ, nút đổi màn LCD, sửa lịch sử 4 cột + giờ VN, sức chứa từ mạch, bỏ barie
 - [x] Smart Parking: form cấu hình 5 thông số (ngưỡng sáng/đổi, tg hiện/giữ, còi đêm) + firmware guiCauHinh
+- [x] parking-02: telemetry nhiệt độ/độ ẩm/gas/lửa/LED/còi + 4 card KPI trên web (cần nạp lại parking_02)

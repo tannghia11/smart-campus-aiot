@@ -415,3 +415,37 @@ def fast_parking_config(ctx: AppContext, data: dict) -> None:
             "coi_dem": data.get("coi_dem"),
         },
     )
+
+
+def handle_parking_telemetry(ctx: AppContext, db: Session, data: dict) -> None:
+    """Luu telemetry parking-02 (nhiet do, do am, gas, lua)."""
+    from ..models import Parking02State
+
+    node_id = str(data.get("node_id") or "parking-02")
+    row = db.get(Parking02State, node_id)
+    if row is None:
+        row = Parking02State(node_id=node_id)
+        db.add(row)
+    row.data = {
+        "temp": data.get("temp"),
+        "hum": data.get("hum"),
+        "temp_ok": data.get("temp_ok"),
+        "hum_ok": data.get("hum_ok"),
+        "gas": data.get("gas"),
+        "gas_threshold": data.get("gas_threshold"),
+        "gas_detected": data.get("gas_detected"),
+        "flame": data.get("flame"),
+        "alarm": data.get("alarm"),
+        "led_red": data.get("led_red"),
+        "led_green": data.get("led_green"),
+        "buzzer": data.get("buzzer"),
+    }
+    db.commit()
+
+
+def fast_parking_telemetry(ctx: AppContext, data: dict) -> None:
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    ctx.push("parking.telemetry", {"node_id": str(data.get("node_id") or "parking-02"), **{k: data.get(k) for k in (
+        "temp", "hum", "temp_ok", "hum_ok", "gas", "gas_threshold", "gas_detected",
+        "flame", "alarm", "led_red", "led_green", "buzzer")}})

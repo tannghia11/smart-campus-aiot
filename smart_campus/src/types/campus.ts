@@ -180,7 +180,24 @@ export interface ParkingConfigState {
   coi_dem?: boolean | null;
 }
 
+export interface Parking02Telemetry {
+  temp?: number | null;
+  hum?: number | null;
+  temp_ok?: boolean | null;
+  hum_ok?: boolean | null;
+  gas?: number | null;
+  gas_threshold?: number | null;
+  gas_detected?: boolean | null;
+  flame?: boolean | null;
+  alarm?: boolean | null;
+  led_red?: boolean | null;
+  led_green?: boolean | null;
+  buzzer?: boolean | null;
+  updated_at?: string | null;
+}
+
 export interface ParkingSummary {
+  parking02?: Parking02Telemetry | null;
   config?: ParkingConfigState | null;
   lcd?: ParkingLcdState | null;
   nodes?: ParkingNodeInfo[];

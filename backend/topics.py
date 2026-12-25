@@ -10,6 +10,7 @@ PARKING_LCD = "campus/parking/lcd"
 PARKING_CARDS = "campus/parking/cards"
 PARKING_ACK = "campus/parking/ack"
 PARKING_CONFIG = "campus/parking/config"
+PARKING_TELEMETRY = "campus/parking/telemetry"
 
 # --- Smart Swimming Pool ---------------------------------------------------
 POOL_REGISTER = "campus/pool/register"
@@ -55,6 +56,7 @@ SUBSCRIBE_TOPICS: list[str] = [
     PARKING_CARDS,
     PARKING_ACK,
     PARKING_CONFIG,
+    PARKING_TELEMETRY,
     POOL_ENTRY,
     POOL_SHOWER,
     POOL_ALERT,

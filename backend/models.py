@@ -415,3 +415,16 @@ class ParkingConfigState(Base):
     updated_at: Mapped[datetime] = mapped_column(
         DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
     )
+
+
+# --------------------------------------------------------------------------
+# 18. parking02_state - Telemetry cam bien parking-02 (nhiet do, do am, gas, lua)
+# --------------------------------------------------------------------------
+class Parking02State(Base):
+    __tablename__ = "parking02_state"
+
+    node_id: Mapped[str] = mapped_column(String(64), primary_key=True)
+    data: Mapped[dict | None] = mapped_column(JSON, nullable=True)
+    updated_at: Mapped[datetime] = mapped_column(
+        DateTime, server_default=func.now(), onupdate=func.now(), nullable=False
+    )

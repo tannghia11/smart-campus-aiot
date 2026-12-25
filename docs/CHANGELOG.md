@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Parking-02: gui telemetry cam bien + 4 card gia tri + LED/coi tren web
+
+- Firmware parking_02: publish retained `campus/parking/telemetry` (temp, hum, gas, nguong,
+  gas_detected, flame, alarm, led_red, led_green, buzzer) moi 2s.
+- Backend: topic + bang `parking02_state` + handler/fast-push `parking.telemetry`;
+  `/api/parking/summary` tra them `parking02`.
+- Web Parking: 4 card KPI rieng (Nhiệt độ DHT11, Độ ẩm, Khí gas MQ-2 + ngưỡng, Cảm biến lửa)
+  dat ngay tren khoi parking-02; trong card cảnh báo có badge trạng thái + LED đỏ/xanh + còi + giờ cập nhật.
+- tsc + build OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - Smart Parking: dua parking-02 (chay/khi + TFT) len dau trang
 
 - Khoi 2 card "Trang thai node bai xe" va "Canh bao chay & khi — parking-02" (TFT ILI9341 +

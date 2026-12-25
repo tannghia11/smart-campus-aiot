@@ -27,6 +27,7 @@ uint8_t qN = 0;
 #define TOPIC_REGISTER  "campus/parking/register"
 #define TOPIC_STATUS    "campus/nodes/parking-02/status"
 #define TOPIC_ALERT     "campus/parking/alert"
+#define TOPIC_TELEMETRY "campus/parking/telemetry"
 
 static WiFiClientSecure netClient;
 static PubSubClient mqtt(netClient);
@@ -177,6 +178,27 @@ void publishHeartbeat() {
   mqtt.publish(TOPIC_STATUS, buf, true);
 }
 
+void publishTelemetry(float temp, float hum, int gasValue, bool flameDetected, bool gasDetected) {
+  if (!mqtt.connected()) return;
+  bool alarm = gasDetected || flameDetected;
+  StaticJsonDocument<384> d;
+  d["node_id"] = NODE_ID;
+  d["temp"] = isnan(temp) ? 0 : temp;
+  d["hum"] = isnan(hum) ? 0 : hum;
+  d["temp_ok"] = !isnan(temp);
+  d["hum_ok"] = !isnan(hum);
+  d["gas"] = gasValue;
+  d["gas_threshold"] = GAS_THRESHOLD;
+  d["gas_detected"] = gasDetected;
+  d["flame"] = flameDetected;
+  d["alarm"] = alarm;
+  d["led_red"] = alarm;
+  d["led_green"] = !alarm;
+  d["buzzer"] = alarm;
+  String p; serializeJson(d, p);
+  mqtt.publish(TOPIC_TELEMETRY, p.c_str(), true);
+}
+
 void publishAlertNow(const char* level, const char* code, const char* message) {
   if (!mqtt.connected()) return;
   char buf[520];
@@ -322,6 +344,8 @@ void loop() {
     // chia se trang thai cho espnow_link (master doc duoc khi offline)
     g_temp = temp; g_hum = hum; g_gasValue = gasValue;
     g_alarm = gasDetected || flameDetected;
+
+    publishTelemetry(temp, hum, gasValue, flameDetected, gasDetected);
 
     // ---------------- Buzzer + LED control (giong DOI.ino) ----------------
     if (gasDetected || flameDetected) {

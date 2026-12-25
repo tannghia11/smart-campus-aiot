@@ -317,6 +317,61 @@ export function ParkingClient() {
         </Card>
       </div>
 
+      {/* KPI cam bien parking-02 */}
+      {(() => {
+        const p02 = s.parking02;
+        const gasVal = p02?.gas;
+        const gasTh = p02?.gas_threshold ?? 600;
+        const items = [
+          {
+            label: 'Nhiệt độ (DHT11)',
+            value: p02?.temp_ok === false || p02?.temp == null ? 'N/A' : `${formatValue(Number(p02.temp), 1)}°C`,
+            hint: p02 ? 'Cảm biến DHT11 · parking-02' : 'Chưa có dữ liệu từ mạng',
+            sticker: 'sun' as const,
+            color: '#B7791F',
+          },
+          {
+            label: 'Độ ẩm (DHT11)',
+            value: p02?.hum_ok === false || p02?.hum == null ? 'N/A' : `${formatValue(Number(p02.hum), 1)}%`,
+            hint: p02 ? 'Cảm biến DHT11 · parking-02' : 'Chưa có dữ liệu từ mạng',
+            sticker: 'drop' as const,
+            color: '#2563A8',
+          },
+          {
+            label: 'Khí gas (MQ-2)',
+            value: gasVal == null ? 'N/A' : formatValue(Number(gasVal)),
+            hint: `Ngưỡng ${formatValue(gasTh)} · ${p02?.gas_detected ? 'VƯỢT NGƯỠNG!' : 'bình thường'}`,
+            sticker: 'bell' as const,
+            color: p02?.gas_detected ? '#8A2B1B' : '#0F6E6E',
+          },
+          {
+            label: 'Cảm biến lửa',
+            value: p02?.flame == null ? 'N/A' : p02.flame ? 'DETECTED!' : 'SAFE',
+            hint: p02?.['flame'] ? 'Có lửa — cảnh báo ngay' : p02 ? 'Không phát hiện lửa' : 'Chưa có dữ liệu từ mạng',
+            sticker: 'flame' as const,
+            color: p02?.flame ? '#8A2B1B' : '#1F7A4D',
+          },
+        ];
+        return (
+          <div className="mb-2.5 grid grid-cols-2 gap-2.5 xl:grid-cols-4">
+            {items.map((it) => (
+              <Card key={it.label}>
+                <CardContent className="pt-3.5">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="metric-label pt-1">{it.label}</p>
+                    <Sticker name={it.sticker} size={24} idle />
+                  </div>
+                  <p className="metric-value mt-1.5" style={{ color: it.color }}>
+                    {it.value}
+                  </p>
+                  <p className="mt-1 text-[10.5px] font-semibold text-[#6B6455]">{it.hint}</p>
+                </CardContent>
+              </Card>
+            ))}
+          </div>
+        );
+      })()}
+
       {/* parking-02: 2 node + canh bao chay khi */}
       <div className="grid grid-cols-1 gap-2.5 xl:grid-cols-2">
         <Card>
@@ -355,7 +410,55 @@ export function ParkingClient() {
               Cảnh báo cháy &amp; khí — parking-02
             </CardTitle>
           </CardHeader>
-          <CardContent>
+          <CardContent className="space-y-2.5">
+            {(() => {
+              const p02 = s.parking02;
+              const alarm = p02?.alarm === true || fireAlarm;
+              const gasVal = p02?.gas;
+              const gasTh = p02?.gas_threshold ?? 600;
+              const tiles = [
+                {
+                  label: 'Nhiệt độ',
+                  value: p02?.temp_ok === false || p02?.temp == null ? 'N/A' : `${formatValue(Number(p02.temp), 1)}°C`,
+                  tone: 'teal' as const,
+                },
+                {
+                  label: 'Độ ẩm',
+                  value: p02?.hum_ok === false || p02?.hum == null ? 'N/A' : `${formatValue(Number(p02.hum), 1)}%`,
+                  tone: 'sky' as const,
+                },
+                {
+                  label: 'Khí gas (MQ-2)',
+                  value: gasVal == null ? 'N/A' : `${formatValue(Number(gasVal))}`,
+                  hint: `ngưỡng ${formatValue(gasTh)}`,
+                  tone: p02?.gas_detected ? ('red' as const) : ('slate' as const),
+                },
+                {
+                  label: 'Cảm biến lửa',
+                  value: p02?.flame == null ? 'N/A' : p02.flame ? 'DETECTED!' : 'SAFE',
+                  tone: p02?.flame ? ('red' as const) : ('green' as const),
+                },
+              ];
+              return (
+                <>
+                  <div className="flex flex-wrap items-center gap-2 text-[11px] font-bold">
+                    <Badge tone={alarm ? 'red' : p02 ? 'green' : 'slate'} dot>
+                      {p02 ? (alarm ? 'CẢNH BÁO' : 'AN TOÀN') : 'Chưa có dữ liệu'}
+                    </Badge>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${p02?.led_red ? 'border-[#8A2B1B] bg-[#8A2B1B]/10 text-[#8A2B1B]' : 'border-[rgba(17,17,17,.12)] text-[#6B6455]'}`}>
+                      <span className={`h-2.5 w-2.5 rounded-full ${p02?.led_red ? 'bg-[#8A2B1B]' : 'bg-[#D8D0BC]'}`} />
+                      LED đỏ {p02?.led_red ? 'SÁNG' : 'tắt'}
+                    </span>
+                    <span className={`inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 ${p02?.led_green ? 'border-[#1F7A4D] bg-[#1F7A4D]/10 text-[#1F7A4D]' : 'border-[rgba(17,17,17,.12)] text-[#6B6455]'}`}>
+                      <span className={`h-2.5 w-2.5 rounded-full ${p02?.led_green ? 'bg-[#1F7A4D]' : 'bg-[#D8D0BC]'}`} />
+                      LED xanh {p02?.led_green ? 'SÁNG' : 'tắt'}
+                    </span>
+                    <span className="text-[#6B6455]">Còi: {p02?.buzzer ? 'ON' : 'OFF'}</span>
+                    {p02?.updated_at && <span className="text-[#6B6455]">· {formatDate(p02.updated_at)}</span>}
+                  </div>
+                </>
+              );
+            })()}
             <TftPanel
               alarm={fireAlarm}
               unknown={fireUnknown}
