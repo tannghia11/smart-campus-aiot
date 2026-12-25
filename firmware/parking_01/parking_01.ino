@@ -43,6 +43,7 @@
 #define TOPIC_LCD       "campus/parking/lcd"
 #define TOPIC_CARDS     "campus/parking/cards"
 #define TOPIC_ACK       "campus/parking/ack"
+#define TOPIC_CONFIG    "campus/parking/config"
 String ackId;                    // request_id cua lenh web dang xu ly
 #define TOPIC_CONTROL   "campus/control/parking-01"
 #define BAT_BUOC_CHE_IR true             // phải che cảm biến cổng mới quẹt được
@@ -423,7 +424,17 @@ void sendTelemetry() {
   if (mqtt.connected()) mqtt.publish(TOPIC_LCD, lastPayload.c_str(), true);
 }
 
-void guiCauHinh() {                              // (campus: cau hinh luu NVS, khong day len TB nua)
+void guiCauHinh() {                              // gui cau hinh hien tai len web (retained)
+  if (!mqtt.connected()) return;
+  StaticJsonDocument<256> d;
+  d["node_id"] = NODE_ID;
+  d["nguong_sang"] = ch.nguongSang;
+  d["nguong_doi"] = ch.nguongDoi;
+  d["tg_hien_sang"] = ch.tgHienSang;
+  d["tg_giu_bai"] = ch.tgGiuBai;
+  d["coi_dem"] = ch.coiDem;
+  String p; serializeJson(d, p);
+  mqtt.publish(TOPIC_CONFIG, p.c_str(), true);
 }
 
 void cho(unsigned long ms) { if (buildTelemetry() != lastPayload) sendTelemetry(); delay(ms); }   // nút bấm lúc này được ngắt giữ lại
@@ -795,6 +806,7 @@ void reconnectMQTT() {
     lastHbAt = millis();
     flushPendingQueue();                     // gửi bù sự kiện đã lưu khi mất mạng
     guiDanhSachThe();
+    guiCauHinh();
   } else {
     Serial.println("Loi, state = " + String(mqtt.state()));   // -2: không tới server, 4/5: sai user/pass
   }

@@ -5,6 +5,18 @@
 
 ---
 
+## [2026-12-24] - Smart Parking 1 (tiep): form cau hinh 5 thong so tu web
+
+- Firmware parking_01: `guiCauHinh()` phat retained `campus/parking/config`
+  (nguong_sang, nguong_doi, tg_hien_sang, tg_giu_bai, coi_dem) khi ket noi + sau khi luu.
+- Backend: topic + `ParkingConfigState` + handler/fast-push `parking.config`,
+  `/api/parking/summary` tra them `config`.
+- Web Parking: card "Cau hinh mach" (4 so co gioi han 5-95 / 2-50 / 1-60 / 1-60 + checkbox coi dem),
+  validate client, gui cmd `config` qua `/api/nodes/parking-01/command`.
+- tsc + build OK; backend parse OK.
+
+---
+
 ## [2026-12-24] - Smart Parking 1: dang ky/xoa the, danh sach the, doi man LCD, sua lich su/suc chua
 
 ### Firmware parking_01

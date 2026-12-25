@@ -171,8 +171,18 @@ def parking_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get
     except Exception:
         pass
 
+    _cfg = None
+    try:
+        from ..models import ParkingConfigState
+        _crow = db.get(ParkingConfigState, "parking-01")
+        if _crow is not None:
+            _cfg = _crow.config
+    except Exception:
+        _cfg = None
+
     return {
         "lcd": _lcd,
+        "config": _cfg,
         "nodes": nodes,
         "fire": fire,
         "inside_now": inside_now,

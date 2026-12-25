@@ -66,6 +66,11 @@ export function ParkingClient() {
   const [confirmDelete, setConfirmDelete] = useState<{ uid: string; plate: string } | null>(null);
   const [search, setSearch] = useState('');
   const [dateFilter, setDateFilter] = useState('');
+  const [cfgSang, setCfgSang] = useState('30');
+  const [cfgDoi, setCfgDoi] = useState('10');
+  const [cfgSangSec, setCfgSangSec] = useState('5');
+  const [cfgBaiSec, setCfgBaiSec] = useState('5');
+  const [cfgCoiDem, setCfgCoiDem] = useState(true);
   const pendingReqRef = useRef<string | null>(null);
   const ackTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -96,6 +101,17 @@ export function ParkingClient() {
       }),
     [queryClient]
   );
+
+  // Dong bo cau hinh tu mach
+  useEffect(() => {
+    const c = query.data?.summary.config;
+    if (!c) return;
+    if (c.nguong_sang != null) setCfgSang(String(c.nguong_sang));
+    if (c.nguong_doi != null) setCfgDoi(String(c.nguong_doi));
+    if (c.tg_hien_sang != null) setCfgSangSec(String(c.tg_hien_sang));
+    if (c.tg_giu_bai != null) setCfgBaiSec(String(c.tg_giu_bai));
+    if (c.coi_dem != null) setCfgCoiDem(Boolean(c.coi_dem));
+  }, [query.data?.summary.config]);
 
   // Tu dien ma the vua quet khi mach bao the la
   useEffect(() => {
@@ -368,54 +384,116 @@ export function ParkingClient() {
           </CardContent>
         </Card>
 
-        <Card>
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <Sticker name="grade" size={20} />
-              Đăng ký thẻ
-            </CardTitle>
-          </CardHeader>
-          <CardContent className="space-y-2 text-[12px]">
-            {cards.pending_uid && (
-              <p className="rounded-[8px] border border-[#B7791F]/50 bg-[#B7791F]/10 px-2.5 py-1.5 font-bold text-[#B7791F]">
-                Thẻ đang chờ đăng ký: <span className="font-mono">{cards.pending_uid}</span>
+        <div className="space-y-2.5">
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sticker name="grade" size={20} />
+                Đăng ký thẻ
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-[12px]">
+              {cards.pending_uid && (
+                <p className="rounded-[8px] border border-[#B7791F]/50 bg-[#B7791F]/10 px-2.5 py-1.5 font-bold text-[#B7791F]">
+                  Thẻ đang chờ đăng ký: <span className="font-mono">{cards.pending_uid}</span>
+                </p>
+              )}
+              <div>
+                <label htmlFor="reg-uid" className="metric-label mb-1 block">Mã RFID</label>
+                <input
+                  id="reg-uid"
+                  value={uid}
+                  onChange={(e) => setUid(e.target.value.toUpperCase())}
+                  placeholder={cards.pending_uid ? cards.pending_uid : 'Hãy quẹt thẻ cần đăng ký'}
+                  disabled={!canSend}
+                  className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 font-mono text-[12.5px] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <div>
+                <label htmlFor="reg-plate" className="metric-label mb-1 block">Biển số</label>
+                <input
+                  id="reg-plate"
+                  value={plate}
+                  onChange={(e) => setPlate(e.target.value.toUpperCase())}
+                  placeholder="51K - 12345"
+                  disabled={!canSend}
+                  className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px] focus:border-[#111111] focus:outline-none"
+                />
+              </div>
+              <Button size="sm" className="w-full" disabled={!canSend || !uid.trim() || !plate.trim()} onClick={registerCard}>
+                {busy === 'đăng ký thẻ' ? 'Đang gửi…' : 'Đăng ký'}
+              </Button>
+              {ackMsg && (
+                <p className={`rounded-[8px] border px-2.5 py-1.5 font-bold ${ackMsg.ok ? 'border-[#1F7A4D]/40 bg-[#1F7A4D]/10 text-[#1F7A4D]' : 'border-[#8A2B1B]/40 bg-[#8A2B1B]/10 text-[#8A2B1B]'}`}>
+                  {ackMsg.text}
+                </p>
+              )}
+              <p className="text-[10.5px] text-[#6B6455]">
+                Quẹt thẻ chưa đăng ký ở cổng → mã tự điền vào ô Mã RFID → nhập biển số dạng <code>51K - 12345</code> → bấm Đăng ký.
               </p>
-            )}
-            <div>
-              <label htmlFor="reg-uid" className="metric-label mb-1 block">Mã RFID</label>
-              <input
-                id="reg-uid"
-                value={uid}
-                onChange={(e) => setUid(e.target.value.toUpperCase())}
-                placeholder={cards.pending_uid ? cards.pending_uid : 'Hãy quẹt thẻ cần đăng ký'}
+            </CardContent>
+          </Card>
+          <Card>
+            <CardHeader>
+              <CardTitle className="flex items-center gap-2">
+                <Sticker name="gear" size={20} />
+                Cấu hình mạch
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-2 text-[12px]">
+              <div className="grid grid-cols-2 gap-2">
+                <div>
+                  <label htmlFor="cfg-sang" className="metric-label mb-1 block">Ngưỡng tối (%) · 5–95</label>
+                  <input id="cfg-sang" type="number" min={5} max={95} value={cfgSang} onChange={(e) => setCfgSang(e.target.value)} disabled={!canSend} className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px]" />
+                </div>
+                <div>
+                  <label htmlFor="cfg-doi" className="metric-label mb-1 block">Ngưỡng đổi (%) · 2–50</label>
+                  <input id="cfg-doi" type="number" min={2} max={50} value={cfgDoi} onChange={(e) => setCfgDoi(e.target.value)} disabled={!canSend} className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px]" />
+                </div>
+                <div>
+                  <label htmlFor="cfg-sangsec" className="metric-label mb-1 block">Hiện màn sáng (s) · 1–60</label>
+                  <input id="cfg-sangsec" type="number" min={1} max={60} value={cfgSangSec} onChange={(e) => setCfgSangSec(e.target.value)} disabled={!canSend} className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px]" />
+                </div>
+                <div>
+                  <label htmlFor="cfg-baisec" className="metric-label mb-1 block">Giữ màn bãi xe (s) · 1–60</label>
+                  <input id="cfg-baisec" type="number" min={1} max={60} value={cfgBaiSec} onChange={(e) => setCfgBaiSec(e.target.value)} disabled={!canSend} className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px]" />
+                </div>
+              </div>
+              <label className="flex items-center gap-2 font-bold text-[#4A4638]">
+                <input type="checkbox" checked={cfgCoiDem} onChange={(e) => setCfgCoiDem(e.target.checked)} disabled={!canSend} />
+                Còi ban đêm (bật)
+              </label>
+              <Button
+                size="sm"
+                className="w-full"
                 disabled={!canSend}
-                className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 font-mono text-[12.5px] focus:border-[#111111] focus:outline-none"
-              />
-            </div>
-            <div>
-              <label htmlFor="reg-plate" className="metric-label mb-1 block">Biển số</label>
-              <input
-                id="reg-plate"
-                value={plate}
-                onChange={(e) => setPlate(e.target.value.toUpperCase())}
-                placeholder="51K - 12345"
-                disabled={!canSend}
-                className="h-9 w-full rounded-[10px] border border-[rgba(17,17,17,.18)] bg-white px-2.5 text-[12.5px] focus:border-[#111111] focus:outline-none"
-              />
-            </div>
-            <Button size="sm" className="w-full" disabled={!canSend || !uid.trim() || !plate.trim()} onClick={registerCard}>
-              {busy === 'đăng ký thẻ' ? 'Đang gửi…' : 'Đăng ký'}
-            </Button>
-            {ackMsg && (
-              <p className={`rounded-[8px] border px-2.5 py-1.5 font-bold ${ackMsg.ok ? 'border-[#1F7A4D]/40 bg-[#1F7A4D]/10 text-[#1F7A4D]' : 'border-[#8A2B1B]/40 bg-[#8A2B1B]/10 text-[#8A2B1B]'}`}>
-                {ackMsg.text}
-              </p>
-            )}
-            <p className="text-[10.5px] text-[#6B6455]">
-              Quẹt thẻ chưa đăng ký ở cổng → mã tự điền vào ô Mã RFID → nhập biển số dạng <code>51K - 12345</code> → bấm Đăng ký.
-            </p>
-          </CardContent>
-        </Card>
+                onClick={() => {
+                  const sang = Number(cfgSang);
+                  const doi = Number(cfgDoi);
+                  const hs = Number(cfgSangSec);
+                  const gb = Number(cfgBaiSec);
+                  if (!(sang >= 5 && sang <= 95) || !(doi >= 2 && doi <= 50) || !(hs >= 1 && hs <= 60) || !(gb >= 1 && gb <= 60)) {
+                    setAckMsg({ ok: false, text: 'Giá trị ngoài giới hạn cho phép.' });
+                    return;
+                  }
+                  void sendCommand('lưu cấu hình', {
+                    cmd: 'config',
+                    params: {
+                      nguong_sang: sang,
+                      nguong_doi: doi,
+                      tg_hien_sang: hs,
+                      tg_giu_bai: gb,
+                      coi_dem: cfgCoiDem,
+                    },
+                  });
+                }}
+              >
+                Lưu cấu hình
+              </Button>
+              <p className="text-[10.5px] text-[#6B6455]">Cấu hình hiện tại lấy từ mạch (gửi khi kết nối). Giá trị ngoài giới hạn sẽ bị chặn.</p>
+            </CardContent>
+          </Card>
+        </div>
       </div>
 
       {/* Danh sach the */}

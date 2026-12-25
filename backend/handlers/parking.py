@@ -378,3 +378,40 @@ def handle_parking_ack(ctx: AppContext, db: Session, data: dict) -> None:
 
 def fast_parking_ack(ctx: AppContext, data: dict) -> None:
     handle_parking_ack(ctx, None, data)  # type: ignore[arg-type]
+
+
+def handle_parking_config(ctx: AppContext, db: Session, data: dict) -> None:
+    """Luu cau hinh 5 thong so parking-01 gui len."""
+    from ..models import ParkingConfigState
+
+    node_id = str(data.get("node_id") or "parking-01")
+    cfg = {
+        "nguong_sang": data.get("nguong_sang"),
+        "nguong_doi": data.get("nguong_doi"),
+        "tg_hien_sang": data.get("tg_hien_sang"),
+        "tg_giu_bai": data.get("tg_giu_bai"),
+        "coi_dem": data.get("coi_dem"),
+    }
+    row = db.get(ParkingConfigState, node_id)
+    if row is None:
+        row = ParkingConfigState(node_id=node_id)
+        db.add(row)
+    row.config = cfg
+    db.commit()
+    ctx.push("parking.config", {"node_id": node_id, **cfg})
+
+
+def fast_parking_config(ctx: AppContext, data: dict) -> None:
+    if not isinstance(data, dict) or data.get("_retained"):
+        return
+    ctx.push(
+        "parking.config",
+        {
+            "node_id": str(data.get("node_id") or "parking-01"),
+            "nguong_sang": data.get("nguong_sang"),
+            "nguong_doi": data.get("nguong_doi"),
+            "tg_hien_sang": data.get("tg_hien_sang"),
+            "tg_giu_bai": data.get("tg_giu_bai"),
+            "coi_dem": data.get("coi_dem"),
+        },
+    )

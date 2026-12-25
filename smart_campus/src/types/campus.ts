@@ -172,7 +172,16 @@ export interface ParkingLcdState {
   updated_at?: string | null;
 }
 
+export interface ParkingConfigState {
+  nguong_sang?: number | null;
+  nguong_doi?: number | null;
+  tg_hien_sang?: number | null;
+  tg_giu_bai?: number | null;
+  coi_dem?: boolean | null;
+}
+
 export interface ParkingSummary {
+  config?: ParkingConfigState | null;
   lcd?: ParkingLcdState | null;
   nodes?: ParkingNodeInfo[];
   fire?: ParkingFireStatus;
