@@ -163,8 +163,11 @@
 #define SOIL_RAW_WET       1400.0
 
 // Muc nuoc: bon rong -> WATER_RAW_EMPTY; bon day -> WATER_RAW_FULL.
-#define WATER_RAW_EMPTY    500.0
-#define WATER_RAW_FULL     3000.0
+// Da do thuc te tren board S3 (Serial 115200, lenh `status`):
+//   kho / ngoai khong khi = 245   -> WATER_RAW_EMPTY
+//   ngap full cam bien     = 1243  -> WATER_RAW_FULL
+#define WATER_RAW_EMPTY    245.0
+#define WATER_RAW_FULL     1243.0
 
 // ----------------------- Chu ky lam viec -----------------------
 #define SENSOR_READ_MS       2000UL   // DHT + analog doc moi 2s

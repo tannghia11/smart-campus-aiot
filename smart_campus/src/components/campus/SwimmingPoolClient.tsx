@@ -22,6 +22,7 @@ import { Sticker } from '@/components/shared/Sticker';
 import { RadialGauge, SemiCircularGauge } from '@/components/viz/Gauge';
 import { VerticalWaterTank } from '@/components/viz/Tank';
 import { BinarySensor, DonutChart, DoorIndicator, OledPanel, ShowerIndicator } from '@/components/viz/Panels';
+import { TelemetryOverview } from '@/components/campus/TelemetryOverview';
 import type { CampusNode, CampusSettings, NodesResponse, PoolLogsResponse, PoolSummary } from '@/types/campus';
 
 interface PoolData {
@@ -74,7 +75,10 @@ export function SwimmingPoolClient() {
     return { summary, logs, nodes: nodes.items, settings };
   });
 
-  const handleControl = async (payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off' }, label: string) => {
+  const handleControl = async (
+    payload: { gate?: 'open' | 'closed'; sprayer?: 'on' | 'off'; mode?: 'auto' | 'manual' },
+    label: string
+  ) => {
     const prev = queryClient.getQueryData<PoolData>(['campus', 'pool']);
     queryClient.setQueryData<PoolData>(['campus', 'pool'], (old) =>
       old
@@ -84,6 +88,7 @@ export function SwimmingPoolClient() {
               ...old.summary,
               ...(payload.gate ? { gate_status: payload.gate } : {}),
               ...(payload.sprayer ? { sprayer_state: payload.sprayer } : {}),
+              ...(payload.mode ? { mode: payload.mode } : {}),
             },
           }
         : old
@@ -134,7 +139,7 @@ export function SwimmingPoolClient() {
   const gauge = levelCm === null ? 0 : Math.max(0, Math.min(100, (levelCm / TANK_DEPTH_CM) * 100));
   const marker = (threshold / TANK_DEPTH_CM) * 100;
   const latestShower = logs.showers[0];
-  const mode = latestShower?.trigger_mode ?? null;
+  const mode = (summary.mode ?? latestShower?.trigger_mode ?? null) as 'auto' | 'manual' | null;
   const e3fDetected = summary.gate_status === 'open';
   const e18Detected = summary.person_detected;
 
@@ -179,7 +184,7 @@ export function SwimmingPoolClient() {
             <div className="flex flex-col items-center gap-2.5 sm:flex-row sm:items-start sm:justify-center">
               <VerticalWaterTank
                 level={height === null ? null : gauge}
-                valueText={height === null ? undefined : `${formatValue(height, 1)} cm`}
+                valueText={levelCm === null ? undefined : `${formatValue(levelCm, 1)} cm`}
                 label={`Bồn nước cấp (sâu ${TANK_DEPTH_CM} cm)`}
                 highMark={marker}
                 height={168}
@@ -303,8 +308,26 @@ export function SwimmingPoolClient() {
                       : 'Chưa có bản ghi chế độ từ pool-01.'}
                 </span>
               </div>
+              <div className="mt-2.5 flex flex-wrap gap-2">
+                <Button
+                  size="sm"
+                  variant={mode === 'auto' ? 'default' : 'outline'}
+                  disabled={!canControl || busy !== null || mode === 'auto'}
+                  onClick={() => void handleControl({ mode: 'auto' }, 'chuyển chế độ AUTO')}
+                >
+                  Chế độ AUTO
+                </Button>
+                <Button
+                  size="sm"
+                  variant={mode === 'manual' ? 'default' : 'outline'}
+                  disabled={!canControl || busy !== null || mode === 'manual'}
+                  onClick={() => void handleControl({ mode: 'manual' }, 'chuyển chế độ MANUAL')}
+                >
+                  Chế độ MANUAL
+                </Button>
+              </div>
               <p className="mt-2 text-[10.5px] text-[#6B6455]">
-                API điều khiển hiện có chỉ hỗ trợ cổng (gate) và vòi sen (sprayer) — không có lệnh chuyển mode riêng, giữ nguyên.
+                AUTO: firmware tự điều khiển bơm theo HC-SR04 + setpoint. MANUAL: khoá tự động, chỉ nghe lệnh cửa / vòi sen từ web hoặc nút nhấn.
               </p>
             </div>
 
@@ -594,6 +617,16 @@ export function SwimmingPoolClient() {
             )}
           </CardContent>
         </Card>
+      </div>
+
+      <div className="mt-2.5 space-y-2.5">
+        <div>
+          <h2 className="section-title">Telemetry pool-01 — biểu đồ đường &amp; bảng ghi</h2>
+          <p className="mt-1 text-[11.5px] font-semibold text-[#6B6455]">
+            Biểu đồ đường mực nước thực (cm) theo thời gian và bảng ghi các lượt cấp nước của pool-01.
+          </p>
+        </div>
+        <TelemetryOverview only={['pool-01']} />
       </div>
     </>
   );

@@ -784,6 +784,18 @@ void onMqttMessage(char* topic, byte* payload, unsigned int length) {
     needOledRefresh = true;
     needImmediatePublish = true;
     Serial.printf("[CTRL] Voi sen: %s (MANUAL)\n", state.c_str());
+  } else if (cmd == "mode") {
+    bool wantManual = (state == "manual");
+    if (manualMode != wantManual) {
+      manualMode = wantManual;
+      resetWaterControl();
+      stopBothPumpsNow();
+      lastCtrlTime = millis() - 100;
+      needOledRefresh = true;
+      needImmediatePublish = true;
+      Serial.printf("[CTRL] Mode: %s\n", manualMode ? "MANUAL" : "AUTO");
+    }
+    publishShower(true);            // bao mode moi len web ngay
   }
 }
 

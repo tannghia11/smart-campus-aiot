@@ -15,6 +15,7 @@ import {
 import { api, toErrorMessage } from '@/lib/api';
 import { AutomationFlow } from '@/components/viz/Panels';
 import { Sticker } from '@/components/shared/Sticker';
+import { TelemetryOverview } from '@/components/campus/TelemetryOverview';
 import type { CampusSettings, GardenSummary, ParkingSummary } from '@/types/campus';
 
 interface RulesData {
@@ -95,6 +96,7 @@ export function AutomationRulesClient() {
   }
 
   const { settings, garden, parking } = query.data;
+  const p02 = parking.parking02 ?? null;
   const zone = garden.zones[0];
   const gardenMode = zone?.mode ?? 'auto';
   const pumpState = zone?.pump_state ?? 'off';
@@ -201,6 +203,22 @@ export function AutomationRulesClient() {
         />
 
         <RuleCard
+          name="Cảnh báo cháy & khí (Parking-02)"
+          device="parking-02"
+          active={p02 ? Boolean(p02.alarm) : undefined}
+          condition={[
+            'Cảm biến lửa phát hiện lửa',
+            `Khí gas MQ-2 ≥ ngưỡng ${formatValue(p02?.gas_threshold ?? 600)}`,
+            `Hiện tại: nhiệt độ ${p02?.temp == null ? 'N/A' : `${formatValue(p02.temp, 1)}°C`} · độ ẩm ${p02?.hum == null ? 'N/A' : `${formatValue(p02.hum, 1)}%`} · gas ${p02?.gas == null ? 'N/A' : formatValue(p02.gas)}`,
+          ]}
+          action="Bật LED đỏ + còi cảnh báo, tạo cảnh báo hỏa hoạn / khí gas"
+          thresholds={[
+            `Trạng thái cảnh báo: ${p02 ? (p02.alarm ? 'ĐANG CẢNH BÁO' : 'AN TOÀN') : 'Chưa có dữ liệu'}`,
+            'Ngưỡng gas lấy từ telemetry parking-02; an toàn ưu tiên ở firmware',
+          ]}
+        />
+
+        <RuleCard
           name="Sức khoẻ thiết bị (Node offline)"
           device="Tất cả node"
           condition={['Không có heartbeat trong ngưỡng NODE_OFFLINE_SECONDS', 'Node đang online trước đó']}
@@ -221,6 +239,16 @@ export function AutomationRulesClient() {
           action="Mở cổng hồ (servo MG90S) + ghi nhận lượt vào hồ"
           thresholds={['Ngưỡng lấy từ Cấu hình Hệ thống', 'Từ chối nếu dưới ngưỡng (denied_height)']}
         />
+      </div>
+
+      <div className="mt-2.5 space-y-2.5">
+        <div>
+          <h2 className="section-title">Telemetry 5 module — biểu đồ đường &amp; bảng ghi</h2>
+          <p className="mt-1 text-[11.5px] font-semibold text-[#6B6455]">
+            Dữ liệu cảm biến của các node đang chạy luật, cập nhật từ API và WebSocket hiện có.
+          </p>
+        </div>
+        <TelemetryOverview />
       </div>
     </>
   );

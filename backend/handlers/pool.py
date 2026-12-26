@@ -258,6 +258,7 @@ def handle_pool_shower(ctx: AppContext, db: Session, data: dict) -> None:
     db.flush()
     set_setting(db, "pool_sprayer_state", sprayer_state)
     set_setting(db, "pool_person_detected", "1" if person_detected else "0")
+    set_setting(db, "pool_mode", trigger_mode)
     db.commit()
 
     ctx.push(

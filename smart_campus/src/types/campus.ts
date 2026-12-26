@@ -273,6 +273,7 @@ export interface PoolSummary {
   node_id: string;
   gate_status: string;
   sprayer_state: string;
+  mode?: string;
   person_detected: boolean;
   last_height_cm: number | null;
   last_pool_type: string | null;

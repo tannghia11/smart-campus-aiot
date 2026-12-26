@@ -12,6 +12,7 @@
 | Còi buzzer | GPIO4 | (tone() — buzzer thụ động) |
 | LED đỏ (bãi đầy) | GPIO16 | qua trở |
 | LED xanh (còn chỗ) | GPIO15 | qua trở |
+| LED đèn sân (tự bật khi tối) | GPIO2 | qua trở 220–330Ω xuống GND; bật khi cường độ sáng < 50% | |
 | Cảm biến ánh sáng LDR | AO → GPIO32 (ADC1) | `DO` (GPIO17) chỉ dùng khi `DUNG_LDR_DO=true` |
 | Nút nhấn | GPIO21 → GND | `INPUT_PULLUP` + ngắt |
 

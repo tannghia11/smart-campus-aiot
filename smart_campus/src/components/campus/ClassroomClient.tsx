@@ -1,8 +1,8 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Activity, BookOpen, DoorOpen, Fan, Flame, Lightbulb, Mic, MicOff, Monitor, Radio, UserCheck } from 'lucide-react';
+import { Activity, BookOpen, DoorOpen, Fan, Flame, Lightbulb, Mic, MicOff, Monitor, Radio, Ruler, UserCheck } from 'lucide-react';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
@@ -43,6 +43,41 @@ const SCENES: Array<{ status: string; label: string }> = [
   { status: 'WAITING', label: 'Chờ lớp' },
   { status: 'MAINTENANCE', label: 'Bảo trì' },
 ];
+
+/** Ngưỡng HC-SR04 coi là có người trước cửa (firmware ULTRASONIC_PERSON_CM). */
+const PERSON_NEAR_CM = 120;
+
+function SensorTile({
+  icon,
+  title,
+  tone = 'neutral',
+  children,
+}: {
+  icon: ReactNode;
+  title: string;
+  tone?: 'neutral' | 'amber' | 'red';
+  children: ReactNode;
+}) {
+  const toneClass =
+    tone === 'red'
+      ? 'border-[#8A2B1B] bg-[#8A2B1B]/8'
+      : tone === 'amber'
+        ? 'border-[#B7791F] bg-[#B7791F]/8'
+        : 'border-[rgba(17,17,17,.12)] bg-[#FBF8F0]';
+  const iconColor = tone === 'red' ? '#8A2B1B' : tone === 'amber' ? '#B7791F' : '#4A4638';
+  return (
+    <div className={`flex min-w-0 flex-col rounded-[12px] border p-3 ${toneClass}`} aria-label={title}>
+      <span
+        className="grid h-8 w-8 shrink-0 place-items-center rounded-full border border-[rgba(17,17,17,.12)] bg-white"
+        style={{ color: iconColor }}
+        title={title}
+      >
+        {icon}
+      </span>
+      <div className="flex flex-1 flex-col justify-center gap-2 pt-2">{children}</div>
+    </div>
+  );
+}
 
 function statusTone(status: string): 'green' | 'amber' | 'slate' | 'red' {
   const value = status.toUpperCase();
@@ -260,7 +295,8 @@ export function ClassroomClient() {
   const effectiveSubject = subject ?? text(state.subject);
   const effectiveTeacher = teacher ?? text(state.teacher);
   const effectiveStudents = students ?? text(state.students);
-  const hasPerson = Boolean(state.presence || state.person_near);
+  const isPir = Boolean(state.presence);
+  const isPersonNear = Boolean(state.person_near);
   const hasFlame = Boolean(state.flame_detected);
 
   return (
@@ -289,7 +325,8 @@ export function ClassroomClient() {
                 { label: 'Môn học', value: text(state.subject) },
                 { label: 'Giảng viên', value: text(state.teacher) },
                 { label: 'Sĩ số', value: text(state.students) },
-                { label: 'Có người (PIR)', value: hasPerson ? 'Có người' : 'Không' },
+                { label: 'Có người (PIR)', value: isPir ? 'Có người' : 'Không' },
+                { label: 'Có người ở cửa', value: isPersonNear ? `Có (${state.distance_cm == null ? 'HC-SR04' : `${formatValue(state.distance_cm, 0)} cm`})` : 'Không' },
                 { label: 'Báo cháy', value: hasFlame ? 'CÓ CHÁY!' : 'An toàn' },
                 { label: 'Không khí', value: state.air_quality != null ? `${formatValue(state.air_quality, 0)}` : 'N/A' },
                 { label: 'Khoảng cách', value: state.distance_cm != null ? `${formatValue(state.distance_cm, 0)} cm` : 'N/A' },
@@ -318,45 +355,78 @@ export function ClassroomClient() {
           </CardHeader>
           <CardContent className="space-y-2.5">
             <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2 xl:grid-cols-4 [&>*]:min-w-0">
-              <div className="flex flex-col items-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2">
-                <SemiCircularGauge
-                  value={state.air_quality == null ? null : Number(state.air_quality)}
-                  min={0}
-                  max={100}
-                  label="Không khí MQ135 (0–100)"
-                  size={140}
-                />
-              </div>
-              <div className="flex flex-col justify-center gap-2 rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-3">
+              <SensorTile title="MQ135" icon={<Activity className="h-4 w-4" />}>
+                <div className="flex justify-center">
+                  <SemiCircularGauge
+                    value={state.air_quality == null ? null : Number(state.air_quality)}
+                    min={0}
+                    max={100}
+                    label="MQ135 0–100"
+                    size={132}
+                  />
+                </div>
+              </SensorTile>
+              <SensorTile title="HC-SR04" icon={<Ruler className="h-4 w-4" />} tone={isPersonNear ? 'amber' : 'neutral'}>
+                <p className="flex items-baseline gap-1 tabular-nums leading-none">
+                  <span className="text-[30px] font-extrabold text-[#111111]">
+                    {state.distance_cm == null ? 'N/A' : formatValue(state.distance_cm, 0)}
+                  </span>
+                  {state.distance_cm != null && <span className="text-[13px] font-bold text-[#4A4638]">cm</span>}
+                </p>
                 <LinearGauge
-                  label="Khoảng cách HC-SR04"
+                  hideValue
                   value={state.distance_cm == null ? null : Number(state.distance_cm)}
                   min={0}
                   max={400}
-                  unit=" cm"
-                  color="#2563A8"
+                  color={isPersonNear ? '#B7791F' : '#2563A8'}
+                  markers={[{ at: PERSON_NEAR_CM, label: `ngưỡng ${PERSON_NEAR_CM} cm` }]}
                 />
-                <BinarySensor
-                  label="Có người (PIR + HC-SR04)"
-                  detected={hasPerson}
-                  activeLabel="Có người"
-                  idleLabel="Không"
-                />
-              </div>
-              <div className="flex flex-col justify-center rounded-[12px] border border-[rgba(17,17,17,.12)] bg-[#FBF8F0] p-2.5">
-                <BinarySensor
-                  label="Cảm biến lửa"
-                  detected={hasFlame}
-                  activeLabel="CÓ CHÁY!"
-                  idleLabel="An toàn"
-                  tone="red"
-                />
-              </div>
-              <div className="grid grid-cols-1 gap-2">
-                <LightIndicator on={isLightOn} hint="Đèn phòng A101" />
-                <FanIndicator on={isFanOn} hint="Quạt thông gió" />
-                <DoorIndicator open={isDoorOpen} hint="Cửa / servo MG996R" />
-              </div>
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: isPersonNear ? '#B7791F' : '#8A8371' }}
+                  />
+                  <span className="text-[15px] font-extrabold text-[#111111]">
+                    {isPersonNear ? 'Có người' : 'Không'}
+                  </span>
+                </div>
+              </SensorTile>
+              <SensorTile
+                title="PIR"
+                icon={<UserCheck className="h-4 w-4" />}
+                tone={isPir ? 'amber' : 'neutral'}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: isPir ? '#B7791F' : '#8A8371' }}
+                  />
+                  <span className="text-[15px] font-extrabold text-[#111111]">
+                    {isPir ? 'Có người' : 'Không'}
+                  </span>
+                </div>
+              </SensorTile>
+              <SensorTile
+                title="Lửa"
+                icon={<Flame className="h-4 w-4" />}
+                tone={hasFlame ? 'red' : 'neutral'}
+              >
+                <div className="flex items-center gap-2">
+                  <span
+                    className="h-2.5 w-2.5 shrink-0 rounded-full"
+                    style={{ backgroundColor: hasFlame ? '#8A2B1B' : '#1F7A4D' }}
+                  />
+                  <span className="text-[15px] font-extrabold text-[#111111]">
+                    {hasFlame ? 'CÓ CHÁY!' : 'An toàn'}
+                  </span>
+                </div>
+              </SensorTile>
+            </div>
+
+            <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-3 [&>*]:min-w-0">
+              <LightIndicator on={isLightOn} hint="Đèn phòng A101" />
+              <FanIndicator on={isFanOn} hint="Quạt thông gió" />
+              <DoorIndicator open={isDoorOpen} hint="Cửa / servo MG996R" />
             </div>
 
             <div className="flex flex-wrap items-center gap-2">

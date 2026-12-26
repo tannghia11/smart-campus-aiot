@@ -60,11 +60,12 @@ def pool_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get_ct
 
     settings = get_settings_map(
         db,
-        ("pool_gate_status", "pool_sprayer_state", "pool_person_detected"),
+        ("pool_gate_status", "pool_sprayer_state", "pool_person_detected", "pool_mode"),
         {
             "pool_gate_status": row["last_gate_status"] or "closed",
             "pool_sprayer_state": row["last_sprayer_state"] or "off",
             "pool_person_detected": "1" if row["last_person_detected"] else "0",
+            "pool_mode": "auto",
         },
     )
 
@@ -73,6 +74,7 @@ def pool_summary(db: Session = Depends(get_db), ctx: AppContext = Depends(get_ct
         "gate_status": settings["pool_gate_status"],
         "sprayer_state": settings["pool_sprayer_state"],
         "person_detected": settings["pool_person_detected"] == "1",
+        "mode": settings["pool_mode"],
         "last_height_cm": float(row["last_height_cm"]) if row["last_height_cm"] is not None else None,
         "last_pool_type": row["last_pool_type"],
         "entries_today": int(row["entries_today"] or 0),
@@ -140,6 +142,7 @@ def pool_logs(
 class PoolControl(BaseModel):
     gate: Literal["open", "closed"] | None = None
     sprayer: Literal["on", "off"] | None = None
+    mode: Literal["auto", "manual"] | None = None
 
 
 @router.post("/control")
@@ -149,16 +152,17 @@ def pool_control(
     ctx: AppContext = Depends(get_ctx),
     _user: AuthAccount = Depends(require_controller),
 ) -> dict:
-    if payload.gate is None and payload.sprayer is None:
-        raise HTTPException(status_code=422, detail="Can it nhat gate hoac sprayer")
+    if payload.gate is None and payload.sprayer is None and payload.mode is None:
+        raise HTTPException(status_code=422, detail="Can it nhat gate, sprayer hoac mode")
 
     current = get_settings_map(
         db,
-        ("pool_gate_status", "pool_sprayer_state"),
-        {"pool_gate_status": "closed", "pool_sprayer_state": "off"},
+        ("pool_gate_status", "pool_sprayer_state", "pool_mode"),
+        {"pool_gate_status": "closed", "pool_sprayer_state": "off", "pool_mode": "auto"},
     )
     gate_status = current["pool_gate_status"]
     sprayer_state = current["pool_sprayer_state"]
+    mode = current["pool_mode"]
     commands: list[dict] = []
 
     if payload.gate is not None:
@@ -169,6 +173,10 @@ def pool_control(
         sprayer_state = payload.sprayer
         set_setting(db, "pool_sprayer_state", sprayer_state)
         commands.append({"cmd": "sprayer", "state": sprayer_state})
+    if payload.mode is not None:
+        mode = payload.mode
+        set_setting(db, "pool_mode", mode)
+        commands.append({"cmd": "mode", "state": mode})
 
     db.commit()
     results = [
@@ -180,6 +188,7 @@ def pool_control(
         "delivered": bool(results) and all(results),
         "gate_status": gate_status,
         "sprayer_state": sprayer_state,
+        "mode": mode,
     }
 
 

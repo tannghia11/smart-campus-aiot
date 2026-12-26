@@ -14,6 +14,7 @@ static String scene = "WAITING";
 static String deviceMode = "auto";        // auto | manual
 static unsigned long manualUntil = 0;     // het han override manual
 static unsigned long doorManualUntil = 0;
+static bool lastMqttConnected = false;    // phat hien vua mat Internet -> ep ve AUTO
 
 // Noi dung OLED tu Master (topic display)
 static OledData oled;
@@ -499,6 +500,14 @@ void logic_handle_message(const String& topic, const String& payload) {
 }
 
 void logic_update() {
+  // Vua mat Internet (MQTT rot) -> tu dong ve AUTO de phong hoc chay theo cam bien tai cho
+  bool mqttNow = mqtt_connected();
+  if (!mqttNow && lastMqttConnected) {
+    deviceMode = "auto";
+    manualUntil = 0;
+  }
+  lastMqttConnected = mqttNow;
+
   // Het han override manual -> tu ve auto
   if (deviceMode == "manual" && manualUntil != 0 && millis() > manualUntil) {
     deviceMode = "auto";

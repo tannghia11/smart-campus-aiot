@@ -394,6 +394,11 @@ interface LinearGaugeProps {
   label?: string;
   color?: string;
   thresholds?: Threshold[];
+  /** Vach moc (vd. nguong phat hien nguoi <= 120 cm) ve truc tiep tren thanh. */
+  markers?: { at: number; label?: string; color?: string }[];
+  /** An dong chu (label + so) o tren thanh — dung khi da co so lon rieng. */
+  hideValue?: boolean;
+  size?: 'sm' | 'md';
 }
 
 /** Thanh ngang 3D: ranh khum + fill gradient + vet sang. */
@@ -405,6 +410,9 @@ export function LinearGauge({
   label,
   color = '#0F6E6E',
   thresholds = [],
+  markers = [],
+  hideValue = false,
+  size = 'md',
 }: LinearGaugeProps) {
   const ratio = ratioOf(value, min, max);
   const pct = ratio === null ? 0 : ratio * 100;
@@ -417,13 +425,17 @@ export function LinearGauge({
   })();
   return (
     <div className="w-full">
-      {(label || ratio !== null) && (
+      {!hideValue && (label || ratio !== null) && (
         <div className="mb-1.5 flex min-w-0 items-center justify-between gap-2 text-[11px] font-bold">
           <span className="min-w-0 truncate text-[#4A4638]" title={label}>{label}</span>
           <span className="shrink-0 whitespace-nowrap tabular-nums text-[#111111]">{ratio === null ? 'N/A' : `${(value as number).toFixed(0)}${unit}`}</span>
         </div>
       )}
-      <div className="relative h-3 w-full overflow-hidden rounded-full border border-[rgba(17,17,17,.10)] bg-gradient-to-b from-[#DCD4C2] via-[#EFE8D8] to-[#FAF6EC] shadow-[inset_0_2px_4px_rgba(17,17,17,.16)]">
+      <div
+        className={`relative w-full overflow-hidden rounded-full border border-[rgba(17,17,17,.10)] bg-gradient-to-b from-[#DCD4C2] via-[#EFE8D8] to-[#FAF6EC] shadow-[inset_0_2px_4px_rgba(17,17,17,.16)] ${
+          size === 'sm' ? 'h-2' : 'h-3'
+        }`}
+      >
         <div
           className="relative h-full rounded-full transition-[width] duration-500"
           style={{
@@ -433,7 +445,36 @@ export function LinearGauge({
             boxShadow: `0 0 8px ${activeColor}55`,
           }}
         />
+        {markers.map((m) => {
+          const mp = ratioOf(m.at, min, max);
+          if (mp === null) return null;
+          return (
+            <span
+              key={`tick-${m.at}`}
+              aria-hidden
+              className="absolute inset-y-0 w-[2px] -translate-x-1/2"
+              style={{ left: `${mp * 100}%`, backgroundColor: m.color ?? '#8A2B1B', opacity: 0.75 }}
+            />
+          );
+        })}
       </div>
+      {markers.length > 0 && (
+        <div className="relative mt-1 h-3">
+          {markers.map((m) => {
+            const mp = ratioOf(m.at, min, max);
+            if (mp === null) return null;
+            return (
+              <span
+                key={`label-${m.at}`}
+                className="absolute top-0 -translate-x-1/2 whitespace-nowrap text-[9.5px] font-bold leading-none"
+                style={{ left: `${Math.min(96, Math.max(4, mp * 100))}%`, color: m.color ?? '#8A2B1B' }}
+              >
+                {m.label ?? m.at}
+              </span>
+            );
+          })}
+        </div>
+      )}
     </div>
   );
 }

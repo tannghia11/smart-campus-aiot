@@ -55,6 +55,7 @@ const int MAX_SLOTS = 3, MAX_XE = 50, MAX_LS = 10;
 #define BUZZER     4
 #define LED_DO     16
 #define LED_XANH   15
+#define LED_DEN    2                     // G2 - den san: tu BAT khi cuong do sang < 50%, TAT khi >= 50%
 #define LDR_AO_PIN 32                    // G32 - ADC1, đọc được cả khi đang bật WiFi
 #define LDR_DO_PIN 17                    // G17 - chỉ dùng khi DUNG_LDR_DO = true
 #define NUT_PIN    21                    // G21 - nút nhấn: 1 chân vào G21, 1 chân xuống GND
@@ -75,6 +76,7 @@ Preferences pref;
 #define DUNG_LDR_DO   false              // true: SÁNG/TỐI lấy theo chân DO (chỉnh biến trở trên module)
 #define DO_MUC_SANG   LOW                // module LM393 thông dụng: DO = LOW khi sáng
 #define IN_ADC_SERIAL true               // in ADC ra Serial 2 s/lần để hiệu chỉnh (xong thì để false)
+#define DEN_NGUONG   50                  // % cường độ sáng: dưới ngưỡng này -> BẬT đèn G2, từ ngưỡng trở lên -> TẮT
 
 // --- MÀN HÌNH LCD ---
 #define SO_MH       3
@@ -106,6 +108,7 @@ unsigned long hetHan = 0, lastVe = 0, lastVeHet = 0, xemTayDen = 0;   // hetHan:
 
 float adcLoc = -1;                       // ADC đã lọc
 int   phanTram = 0, pctHT = 0;           // cường độ %, và giá trị đem hiển thị (lọc rung ±1 %)
+bool  denBat = false;                    // trạng thái đèn sân G2 theo ngưỡng DEN_NGUONG
 int   pctMoc = 0, pctTruoc = 0;          // mốc để so thay đổi, và giá trị trước lần đổi gần nhất
 bool  coSang = true;
 unsigned long tDocSang = 0, tBatDauDoi = 0, tInAdc = 0;
@@ -287,6 +290,15 @@ bool tinhCoSang() {
   return coSang ? phanTram >= ch.nguongSang - TRE_SANG : phanTram >= ch.nguongSang + TRE_SANG;
 }
 
+// Den san tren G2: cuong do sang duoi DEN_NGUONG (50%) -> BAT, tu 50% tro len -> TAT
+void capNhatDen() {
+  bool moi = phanTram < DEN_NGUONG;
+  if (moi == denBat) return;
+  denBat = moi;
+  digitalWrite(LED_DEN, denBat ? HIGH : LOW);
+  Serial.printf("[DEN] %s (anh sang %d%%)\n", denBat ? "BAT" : "TAT", phanTram);
+}
+
 void suKienAnhSang();
 void baoDoiAnhSang();
 
@@ -410,6 +422,7 @@ String buildTelemetry() {
   d["irVao"] = (int)(digitalRead(IR_VAO_PIN) == LOW);  d["irRa"] = (int)(digitalRead(IR_RA_PIN) == LOW);
   d["ledXanh"] = (int)(n < MAX_SLOTS);  d["ledDo"] = (int)(n >= MAX_SLOTS);  d["coi"] = (int)coiKeu;
   d["anhSang"] = pctHT;  d["coAnhSang"] = (int)coSang;  d["mucSang"] = mucSang(pctHT);
+  d["denSan"] = (int)denBat;
   d["manHinh"] = manHinh + 1;
   d["lcd1"] = choWeb(lcdBuf[0]); d["lcd2"] = choWeb(lcdBuf[1]); d["lcd3"] = choWeb(lcdBuf[2]); d["lcd4"] = choWeb(lcdBuf[3]);
   String p; serializeJson(d, p);
@@ -891,6 +904,7 @@ void setup() {
   mfrc522.PCD_Init();
   pinMode(IR_VAO_PIN, INPUT); pinMode(IR_RA_PIN, INPUT);
   pinMode(BUZZER, OUTPUT); pinMode(LED_DO, OUTPUT); pinMode(LED_XANH, OUTPUT);
+  pinMode(LED_DEN, OUTPUT); digitalWrite(LED_DEN, LOW);   // G2: den san (mac dinh TAT)
   pinMode(NUT_PIN, INPUT_PULLUP);
   attachInterrupt(digitalPinToInterrupt(NUT_PIN), nutISR, CHANGE);
   pinMode(LDR_DO_PIN, INPUT);
@@ -905,6 +919,8 @@ void setup() {
   }
   phanTram = pctHT = tinhPhanTram(adcLoc);
   coSang = DUNG_LDR_DO ? digitalRead(LDR_DO_PIN) == DO_MUC_SANG : phanTram >= ch.nguongSang;
+  denBat = phanTram < DEN_NGUONG;               // den san G2 theo nguong 50%
+  digitalWrite(LED_DEN, denBat ? HIGH : LOW);
 
   delay(500);
   lcd.begin(20, 4); delay(50); lcd.begin(20, 4);   // khởi tạo 2 lần cho ổn định
@@ -959,6 +975,7 @@ void loop() {
   if (coiKeu   && (long)(millis() - coiTatLuc) >= 0) coiKeu = false;
 
   docAnhSang();
+  capNhatDen();                                    // G2: < 50% -> bat den, >= 50% -> tat den
   docNut();
 
   // 0.5s kiểm tra 1 lần: chỉ gửi khi có thay đổi, hoặc 30s gửi lại cho biết mạch còn sống

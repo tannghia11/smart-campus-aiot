@@ -190,10 +190,10 @@ function EquipmentShell({
           <span className={spin && active ? 'sticker-spin-wrap' : undefined}>
             <Sticker name={sticker} size={28} idle={active} className={spin && active ? 'viz-fan-spin' : undefined} />
           </span>
-          <p className="truncate text-[12.5px] font-extrabold text-[#111111]">{title}</p>
+          <p className="min-w-0 text-[12.5px] font-extrabold leading-tight text-[#111111]">{title}</p>
         </div>
         <span
-          className={`rounded-full px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wide ${
+          className={`shrink-0 rounded-full px-2 py-0.5 text-[10.5px] font-extrabold uppercase tracking-wide ${
             tone === 'red'
               ? 'bg-[#8A2B1B] text-white'
               : tone === 'amber'
